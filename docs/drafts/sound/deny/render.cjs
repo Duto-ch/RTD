@@ -1,6 +1,6 @@
 // 경고음 시안 렌더 (2026-12-01): 빌드 + `npx vite preview --port 4173` 를 띄운 뒤 `node docs/drafts/sound/deny/render.cjs`
-// 인자: [시안, 시각] JSON · 파일 이름 (예: node render.cjs '[["b1",0]]' deny_b_fast)
-// 게임의 audio 클래스를 OfflineAudioContext 로 새로 만들어 시안 3종(a·b·c)을 각각 2번씩 이어 붙여 렌더 → deny_sampler.mp3 (미리 듣기용으로 +10dB)
+// 인자: [아무 이름, 시각] JSON · 파일 이름 — 지금은 결정된 audio.deny() 하나만 렌더 (시안 기록은 README)
+// 게임의 audio 클래스를 OfflineAudioContext 로 새로 만들어 이어 붙여 렌더 → <이름>.mp3 (미리 듣기용으로 +10dB)
 const { chromium } = require('playwright');
 const { writeFileSync } = require('fs');
 const { execSync } = require('child_process');

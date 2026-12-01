@@ -75,6 +75,7 @@ export class ShopSystem {
     const cost = priceOf(char);
     if (this.scene.gold < cost) {
       this.scene.toast('골드 부족');
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return null;
     }
     // 필드 인원이 가득 차거나 같은 캐릭터가 이미 필드에 있으면 대기석으로 (2026-11-21 · 2026-11-26) — 대기석도 차면 못 산다 (별 승급이 되는 3장째는 예외)
@@ -83,6 +84,7 @@ export class ShopSystem {
     const toBench = inWave || this.scene.mercs.length >= this.cap || !this.scene.emptyCell(char) || this.scene.formation.onField(char.id);
     if (toBench && this.scene.freeReserve() < 0 && !this.completesStar(char.id)) {
       this.scene.toast(inWave ? '대기석 가득' : `필드(${this.cap}명)·대기석 가득`, '#ff9a7a');
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       this.scene.tut.show('estate');
       return null;
     }
@@ -107,6 +109,7 @@ export class ShopSystem {
       // 칸이 없어도 별 승급이 되면 놓을 수 있게: 승급 재료 한 장 자리를 잠깐 쓴다
       if (!this.completesStar(char.id)) {
         this.scene.toast('빈 칸 없음');
+        audio.deny(); // 명령 실패 경고음 (2026-12-01)
         return null;
       }
       const m0 = this.scene.allUnits.find((m) => m.char.id === char.id && m.star === 1);
@@ -193,6 +196,7 @@ export class ShopSystem {
     const cost = this.rerollPrice;
     if (this.scene.gold < cost) {
       this.scene.toast(`골드 부족 · 리롤 ${cost}G`);
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     if (this.scene.freeRerolls > 0) this.scene.freeRerolls -= 1;
@@ -224,6 +228,7 @@ export class ShopSystem {
     if (cost == null || this.scene.over) return false;
     if (this.scene.gold < cost) {
       this.scene.toast(`골드 부족 · 레벨 업 ${cost}G`);
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     this.scene.gold -= cost;

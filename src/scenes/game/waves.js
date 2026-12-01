@@ -106,7 +106,8 @@ export class WaveDirector {
 
   /** 바로 시작: 정비 시간에 남은 시간을 건너뛰고 다음 웨이브 (실수 연타 방지 0.6초) */
   callNextWave() {
-    if (this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal || this.inWave || !this.canCallNextWave) return;
+    if (this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal) return;
+    if (this.inWave || !this.canCallNextWave) return void audio.deny(); // 웨이브 중 바로 시작 → 경고음 (2026-12-01)
     const now = this.scene.time.now;
     if (now - (this.lastCall || 0) < 600) return;
     this.lastCall = now;

@@ -214,6 +214,7 @@ class Chiptune {
     o.connect(g).connect(dest);
     o.start(t);
     o.stop(t + dur + 0.02);
+    return o;
   }
 
   noise(dest, t, dur, vol, type = 'highpass', freq = 6000, to) {
@@ -229,6 +230,7 @@ class Chiptune {
     src.connect(f).connect(g).connect(dest);
     src.start(t, Math.random() * 0.5);
     src.stop(t + dur + 0.02);
+    return src;
   }
 
   throttle(key, gap) {
@@ -530,9 +532,15 @@ class Chiptune {
   click() {
     if (!this.ready || !this.throttle('click', 0.04)) return;
     const t = this.ctx.currentTime;
-    this.tone(this.sfx, 'triangle', 1500, t, 0.035, 0.22, { to: 900, attack: 0.002 });
-    this.tone(this.sfx, 'sine', 3000, t, 0.02, 0.06, { attack: 0.001 });
-    this.noise(this.sfx, t, 0.015, 0.06, 'highpass', 5000);
+    // 같은 순간 실패하면 deny() 가 끊을 수 있게 노드를 남긴다
+    this.clickNodes = {
+      at: t,
+      nodes: [
+        this.tone(this.sfx, 'triangle', 1500, t, 0.035, 0.22, { to: 900, attack: 0.002 }),
+        this.tone(this.sfx, 'sine', 3000, t, 0.02, 0.06, { attack: 0.001 }),
+        this.noise(this.sfx, t, 0.015, 0.06, 'highpass', 5000)
+      ]
+    };
   }
 
   /** 웨이브가 끝나 상점이 새로 채워질 때 (2026-11-22): 카드 넘기는 '샥샥샥' + 올라가는 두 음 '띠링' */
@@ -699,45 +707,18 @@ class Chiptune {
   }
 
   /**
-   * 명령 실패 경고음 (2026-12-01 시안 — 골드 부족·칸 가득·못 하는 동작). 0.25초 간격.
-   * 시안: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-'(0.2초) · 'b1' 짧은 버저 '붓' · 'b2' 빠른 두 번 '부붓' · 'b3'·'b4' 두 번 '부부' · 'c' 부드러운 나무 두드림 '톡톡'
+   * 명령 실패 경고음 '부부' (2026-12-01 사용자 결정 — 시안 b3): 낮은 버저 0.09초 × 2, 사이 0.05초 (0.25초 간격).
+   * 골드·마정석·명성 부족 · 칸 가득 · 못 하는 동작. 같은 순간 막 울린 클릭음 '톡'은 끊고 경고음만 (시안 `docs/drafts/sound/deny/`)
    */
-  deny(kind = 'a') {
-    if (!this.ready || !this.throttle('deny', 0.25)) return;
+  deny() {
+    if (!this.ready) return;
     const t = this.ctx.currentTime;
-    if (kind === 'b1') {
-      // B 빠르게 ① 짧게 한 번 '붓' (0.11초)
-      this.tone(this.sfx, 'sawtooth', 118, t, 0.11, 0.17);
-      this.tone(this.sfx, 'sawtooth', 124, t, 0.11, 0.17);
-      this.tone(this.sfx, 'square', 59, t, 0.11, 0.1);
-    } else if (kind === 'b2') {
-      // B 빠르게 ② 짧게 두 번 '부붓' (0.06초 × 2, 사이 0.03초)
-      for (const at of [0, 0.09]) {
-        this.tone(this.sfx, 'sawtooth', 118, t + at, 0.06, 0.17);
-        this.tone(this.sfx, 'sawtooth', 124, t + at, 0.06, 0.17);
-        this.tone(this.sfx, 'square', 59, t + at, 0.06, 0.1);
-      }
-    } else if (kind === 'b3' || kind === 'b4') {
-      // '부부' — 같은 길이 버저 두 번 (b3: 0.09초 × 2 · 사이 0.05초 / b4: 0.11초 × 2 · 사이 0.07초)
-      const [len, gap] = kind === 'b3' ? [0.09, 0.05] : [0.11, 0.07];
-      for (const at of [0, len + gap]) {
-        this.tone(this.sfx, 'sawtooth', 118, t + at, len, 0.17);
-        this.tone(this.sfx, 'sawtooth', 124, t + at, len, 0.17);
-        this.tone(this.sfx, 'square', 59, t + at, len, 0.1);
-      }
-    } else if (kind === 'b') {
-      this.tone(this.sfx, 'sawtooth', 118, t, 0.2, 0.16);
-      this.tone(this.sfx, 'sawtooth', 124, t, 0.2, 0.16);
-      this.tone(this.sfx, 'square', 59, t, 0.2, 0.1);
-    } else if (kind === 'c') {
-      this.tone(this.sfx, 'triangle', hz('E4'), t, 0.07, 0.3, { to: hz('C4'), attack: 0.002 });
-      this.noise(this.sfx, t, 0.02, 0.08, 'bandpass', 1200);
-      this.tone(this.sfx, 'triangle', hz('B3'), t + 0.1, 0.1, 0.3, { to: hz('G3'), attack: 0.002 });
-      this.noise(this.sfx, t + 0.1, 0.02, 0.08, 'bandpass', 900);
-    } else {
-      this.tone(this.sfx, 'p25', hz('E4'), t, 0.08, 0.16);
-      this.tone(this.sfx, 'p25', hz('A#3'), t + 0.1, 0.16, 0.16, { to: hz('A3') });
-      this.tone(this.sfx, 'triangle', hz('A#2'), t + 0.1, 0.16, 0.14);
+    if (this.clickNodes && t - this.clickNodes.at < 0.06) for (const n of this.clickNodes.nodes) try { n.stop(); } catch { /* 이미 끝남 */ }
+    if (!this.throttle('deny', 0.25)) return;
+    for (const at of [0, 0.14]) {
+      this.tone(this.sfx, 'sawtooth', 118, t + at, 0.09, 0.17);
+      this.tone(this.sfx, 'sawtooth', 124, t + at, 0.09, 0.17);
+      this.tone(this.sfx, 'square', 59, t + at, 0.09, 0.1);
     }
   }
 

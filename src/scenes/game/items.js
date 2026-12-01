@@ -15,6 +15,7 @@ export class ItemSystem {
   giveItem(id, x, y) {
     if (this.scene.bench.length >= ITEM_RULES.bench) {
       this.scene.toast('아이템 띠 가득', '#ff9a7a');
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     this.scene.bench.push(id);
@@ -53,12 +54,14 @@ export class ItemSystem {
     const trait = emblemOf(result || id);
     if (trait && (trait === merc.cls || trait === merc.origin || merc.extraTraits.includes(trait))) {
       this.scene.toast(`${merc.heroName} · 이미 ${TRAITS[trait].name}`, '#ff9a7a');
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     if (result) merc.items[slot] = result;
     else if (merc.items.length < ITEM_RULES.slots) merc.items.push(id);
     else {
       this.scene.toast(`${merc.heroName} · 아이템 칸 가득 (${ITEM_RULES.slots})`, '#ff9a7a');
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     this.scene.bench.splice(benchIndex, 1);
@@ -86,6 +89,7 @@ export class ItemSystem {
     const cost = this.smithCost;
     if (this.scene.gold < cost) {
       this.scene.toast(`골드 부족 · 재료 ${cost}G`);
+      audio.deny(); // 명령 실패 경고음 (2026-12-01)
       return false;
     }
     if (this.scene.bench.length >= ITEM_RULES.bench) return this.giveItem(null) && false;

@@ -108,7 +108,7 @@ export class LobbyScene extends Phaser.Scene {
     if (this.menu) return;
     if (this.leaving || this.transitioning) return; // 영지가 아직 디졸브로 나타나는 중이면 무시
     // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정)
-    if (scene === 'Game' && !deckFull(meta.deck)) return this.toast(`출전 덱 ${DECK_RULES.max}명 필요 → 병영`);
+    if (scene === 'Game' && !deckFull(meta.deck)) return audio.deny(), this.toast(`출전 덱 ${DECK_RULES.max}명 필요 → 병영`); // 실패 경고음 (2026-12-01)
     this.leaving = true;
     audio.init();
     if (!dissolveTo(this, scene, data)) this.leaving = false; // 출전(전투)도 디졸브 (2026-11-23)

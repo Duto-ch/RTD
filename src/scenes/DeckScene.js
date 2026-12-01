@@ -259,10 +259,10 @@ export class DeckScene extends Phaser.Scene {
     if (i >= 0) {
       this.deck.splice(i, 1);
     } else {
-      if (!this.owned(c.id)) return this.toast('미고용 · 술집에서 고용');
+      if (!this.owned(c.id)) return audio.deny(), this.toast('미고용 · 술집에서 고용'); // 실패 경고음 (2026-12-01)
       const next = [...this.deck, c.id];
-      if (next.length > DECK_RULES.max) return this.toast(`덱 최대 ${DECK_RULES.max}명`);
-      if (!deckValid(next)) return this.toast(`레어 최대 ${DECK_RULES.rare} · 유니크 최대 ${DECK_RULES.unique}`);
+      if (next.length > DECK_RULES.max) return audio.deny(), this.toast(`덱 최대 ${DECK_RULES.max}명`); // 실패 경고음 (2026-12-01)
+      if (!deckValid(next)) return audio.deny(), this.toast(`레어 최대 ${DECK_RULES.rare} · 유니크 최대 ${DECK_RULES.unique}`); // 실패 경고음 (2026-12-01)
       this.deck.push(c.id);
     }
     audio.toggle(i < 0);
@@ -334,8 +334,8 @@ export class DeckScene extends Phaser.Scene {
 
   leave() {
     // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정) — 모자라면 병영을 나갈 수 없다
-    if (this.deck.length !== DECK_RULES.max) return this.toast(`출전 덱 ${DECK_RULES.max}명 필요 · 지금 ${this.deck.length}명`);
-    if (!meta.setDeck(this.deck)) return this.toast(`레어 최대 ${DECK_RULES.rare} · 유니크 최대 ${DECK_RULES.unique}`);
+    if (this.deck.length !== DECK_RULES.max) return audio.deny(), this.toast(`출전 덱 ${DECK_RULES.max}명 필요 · 지금 ${this.deck.length}명`); // 실패 경고음 (2026-12-01)
+    if (!meta.setDeck(this.deck)) return audio.deny(), this.toast(`레어 최대 ${DECK_RULES.rare} · 유니크 최대 ${DECK_RULES.unique}`); // 실패 경고음 (2026-12-01)
     audio.init();
     dissolveTo(this, 'Lobby'); // 영지로 디졸브 (2026-11-23, 이전 옆으로 밀기)
   }
