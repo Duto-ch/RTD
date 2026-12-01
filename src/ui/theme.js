@@ -35,7 +35,6 @@ export const CSS = {
 };
 
 // 양피지 위에서 읽히는 속성색
-export const ATTR_CSS_DARK = { red: '#c0362c', blue: '#2f62c4', green: '#2a8a3e' };
 
 // 아트 픽셀 단위 스타일. layers: 바깥→안쪽 순서로 1px씩 채움
 const STYLES = {
@@ -247,13 +246,6 @@ export function closeButton(scene, x, y, onClick) {
   return c;
 }
 
-/** 화면 배경: 픽셀 UI 에선 월드 배경이 그대로 보이게 투명 */
-export function backdropKey(scene, w, h) {
-  const key = `pui_backdrop_${w}x${h}`;
-  if (!scene.textures.exists(key)) scene.textures.createCanvas(key, 1, 1).refresh();
-  return key;
-}
-
 /** UI 글자 (픽셀 글꼴). weight: '700' / 'bold' 는 굵게 */
 // 글자 크기 한 단계 작게 (2026-11-25 사용자 결정: 글자 최소 10) — 본문 크기(16.5 이하)를 한 단계 아래로. ?fontstep=0 이면 예전 크기
 const FONT_STEPS = [10, 11, 12, 13, 14, 15, 16.5];
@@ -448,25 +440,6 @@ function traitTipBox(s, badge) {
   box.auditOk = true; // 잠깐 뜨는 툴팁 (ui-audit 제외)
   return box;
 }
-
-/**
- * 화면 끝에 붙는 바 (2026-11-22 사용자 요청: 위·아래 UI 바를 좌우 끝까지, 화면 끝은 둥근 모서리 없이).
- * 크림 판 + 화면 안쪽 가장자리에만 테두리 선과 옅은 그림자. edge = 'top'(화면 위에 붙음) | 'bottom'
- */
-export function edgeBar(scene, x, y, w, h, edge = 'top') {
-  const g = scene.add.graphics();
-  g.layerName = edge === 'top' ? '위 바 판' : '아래 바 판'; // 이름표 (tools/export-psd.cjs)
-  g.fillStyle(0xfbf7ec, 1).fillRect(x, y, w, h);
-  if (edge === 'top') {
-    g.fillStyle(0x785f32, 0.14).fillRect(x, y + h, w, 3); // 아래 그림자
-    g.fillStyle(0xe3d6b6, 1).fillRect(x, y + h - 2, w, 2);
-  } else {
-    g.fillStyle(0x785f32, 0.1).fillRect(x, y - 3, w, 3); // 위 그림자
-    g.fillStyle(0xe3d6b6, 1).fillRect(x, y, w, 2);
-  }
-  return g;
-}
-
 
 // ── 화면 위·아래 바 (2026-11-25 시안: 성탑·병영·술집을 영지처럼) ──
 export const SCREEN_TOP_H = 48;

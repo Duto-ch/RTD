@@ -152,10 +152,6 @@ export function skillOptions(attr, cls, level) {
   }));
 }
 
-export function isDamaging(s) {
-  return !!(s.fx && (s.fx.dmg || s.fx.execute || s.fx.dot));
-}
-
 const pct = (v) => `${Math.round(v * 100)}%`;
 
 /** 스킬 설명 자동 생성 */

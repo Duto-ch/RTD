@@ -10,6 +10,3 @@ export const BOSS_ABILITIES = [
   { id: 'terror', name: '공포', cd: 14, dur: 2.5, effect: { stun: true }, desc: '행동 불가' }
 ];
 
-export function describeBossAbility(a) {
-  return `${a.desc} ${a.dur}초 (${a.cd}초마다)`;
-}

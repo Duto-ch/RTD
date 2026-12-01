@@ -5,7 +5,6 @@ const X0 = FIELD_X - PATH_OFF;
 const Y0 = FIELD_Y - PATH_OFF;
 const SIDE = FIELD_SIZE + PATH_OFF * 2;
 export const PATH_LENGTH = SIDE * 4;
-export const PATH_START = { x: X0, y: Y0 };
 
 /** 경로 위 거리 d 의 좌표와 진행 방향. lane: 길 가운데에서 바깥(+)·안(-)으로 비켜 걷는 거리 — 한 변이 SIDE+2·lane 인 사각형을 돈다 */
 export function pathPoint(d, lane = 0) {

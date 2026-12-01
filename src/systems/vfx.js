@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { PX, DOT, DEPTH, GAME_W, GAME_H, WORLD_W } from '../config.js';
+import { PX, DOT, DEPTH, GAME_H, WORLD_W } from '../config.js';
 import { dotImage, dotKey } from '../art/textures.js';
 import { ATTR_INFO } from '../data/elements.js';
 import { FX, FX_SCALE, HIT_FX, fxTexture, fxAnim, FX_SETS, setTexture, setAnim, SET_SCALE, FX_SIG, sigTexture, sigAnim } from '../data/fx.js';

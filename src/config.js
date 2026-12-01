@@ -4,8 +4,6 @@ export const PX = 4;
 //  전장(배경·필드·몬스터·용병·이펙트) = 월드 좌표 WORLD_W x WORLD_H(1920x1080), 도트 아트 1px = 2px (DOT).
 //  UI(HUD·창·로비·병영 …) = UI 좌표 GAME_W x GAME_H(1280x720) 를 UI_SCALE(1.5)배로 그린다 → UI 도트는 3px, 글자는 1.5배.
 //  GameScene 은 카메라를 나눠(전장 zoom RES, UI zoom RES×1.5) 깊이로 나눠 그린다 (src/systems/hires.js)
-export const WIDE = true; // 예전 가로 배치 분기 이름 — 이제 늘 가로
-export const LAYOUT = 'wide';
 export const UI_SCALE = 1.5;
 export const WORLD_W = 1920;
 export const WORLD_H = 1080;
