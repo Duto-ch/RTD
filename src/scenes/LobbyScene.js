@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { hiRes } from '../systems/hires.js';
 import { GAME_W, GAME_H, UI_PX } from '../config.js';
-import { Button } from '../ui/Button.js';
 import { addLobbyWind } from '../ui/lobbyWind.js';
 import { createParade } from '../ui/lobbyParade.js';
 import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFrame } from '../ui/theme.js';
@@ -14,7 +13,7 @@ import { Kinetic } from '../ui/kinetic.js';
 import { dissolveTo } from '../ui/dissolve.js';
 import { openSettingsMenu, quitApp } from '../ui/settingsMenu.js';
 
-// 로비 = 용병단 영지. 메뉴: 성탑(스킬 노드) · 병영(덱 편성) · 술집(마정석 고용) · 유물 공방(마정석 유물 생산·장착). 출전은 아래 덱 줄의 버튼
+// 로비 = 용병단 영지. 메뉴: 성탑(스킬 노드) · 병영(덱 편성) · 술집(마정석 고용) · 유물 공방(마정석 유물 생산·장착). 출전은 병영·술집 사이 아래 마름모 (2026-12-01)
 // 2026-11-22 사용자 결정: 배경 = 사용자 그림(해 질 녘 호숫가 성, public/assets/lobby/lobby_bg.webp — 원본 941x1672 그대로, 도트로 줄이지 않음)
 //   메뉴 버튼은 그림 위 건물 자리 대신 **오른쪽 정렬 세로 줄**, 누르면 디졸브로 넘어간다(src/ui/dissolve.js, 2026-11-23 — 이전 옆으로 밀기)
 
@@ -22,7 +21,16 @@ import { openSettingsMenu, quitApp } from '../ui/settingsMenu.js';
 const SPOTS = ['tower', 'barracks', 'tent', 'forge'];
 const ROW_GAP = 16; // 가로 1열 마름모 꼭짓점 사이 (2026-11-25)
 // 메뉴 마름모 (2026-11-25 시안): 한 변 · 모서리 둥글기 · 이웃과 간격 · 대형 가운데
-const DIAMOND = { side: 92, r: 16, cx: GAME_W / 2, cy: (48 + 598) / 2 }; // 위 바 아래 ~ 아래 독 위 가운데
+// 2026-12-01 사용자 요청: 출전 = 병영·술집 사이 아래 마름모 → 두 줄(4 + 1) 묶음이 위 바 아래 ~ 아래 독 위 가운데에 오도록 위 줄을 ROW_DROP/2 만큼 올림
+const DIAMOND = { side: 92, r: 16, cx: GAME_W / 2, cy: (48 + 598) / 2 };
+const HALF = (DIAMOND.side * Math.SQRT2) / 2; // 가운데 → 꼭짓점
+const STEP = HALF * 2 + ROW_GAP; // 가로 이웃 가운데 사이
+const ROW_DROP = STEP / 2; // 출전 마름모가 아래로 내려간 만큼 (이웃 마름모와 변이 나란하게 맞물림)
+// 마름모 색: 메뉴 = 크림 · 출전 = 금색 (gold 버튼과 같은 계열)
+const DIAMOND_PAL = {
+  menu: { lip: '#6b4e2a', rim: ['#7a5a30', '#634626'], face: ['#fffcf3', '#f9f2e0', '#efe2c3'], disc: 0x1f6f66, iconColor: 0xfff3c4, text: null },
+  go: { lip: '#7a5410', rim: ['#b8861e', '#8f6512'], face: ['#ffe9a8', '#f4cd62', '#e2a93a'], disc: 0x8a2f1c, iconColor: 0xffe9a8, text: '#3a2608' }
+};
 // 위 바·아래 독 (2026-11-24 사용자 시안: 전투 화면과 같은 가운데 탭 바)
 const TOP = { h: 48, tab: { x0: GAME_W / 2, x1: GAME_W / 2, depth: 0, slope: 0 } }; // 2026-11-25 시안: 탭 없이 일직선
 const DOCK = { y: 598, tab: { x0: 380, x1: 900, depth: 28, slope: 44 } };
@@ -31,7 +39,8 @@ const LABELS = {
   tower: ['성탑', '스킬 노드', 'tower'],
   tent: ['술집', '용병 고용', 'userplus'],
   barracks: ['병영', '덱 편성', 'sword'],
-  forge: ['유물 공방', '유물 생산·장착', 'gem']
+  forge: ['유물 공방', '유물 생산·장착', 'gem'],
+  go: ['출 전', '', 'play']
 };
 
 export class LobbyScene extends Phaser.Scene {
@@ -60,7 +69,9 @@ export class LobbyScene extends Phaser.Scene {
     }
 
     this.createTop();
-    SPOTS.forEach((id, i) => this.createSpot(id, i));
+    SPOTS.forEach((id, i) => this.createSpot(id, (i - (SPOTS.length - 1) / 2) * STEP, -ROW_DROP / 2));
+    // 출전 (2026-12-01 사용자 요청): 병영·술집 사이 아래 마름모 — 위 바 버튼 대신
+    this.goBtn = this.createSpot('go', 0, ROW_DROP / 2);
     this.createDeckStrip();
     this.input.keyboard?.on('keydown-ENTER', () => !this.menu && this.go('Game'));
     this.input.keyboard?.on('keydown-SPACE', () => !this.menu && this.go('Game'));
@@ -98,9 +109,6 @@ export class LobbyScene extends Phaser.Scene {
     discImage(this, 40, H / 2, { r: 16, fill: 0xf2c14e, line: 0xa8801c, lw: 2, icon: 'crown', iconColor: 0x6b4505 }); // 미리 그린 원 (2026-11-23)
     const nm = uiText(this, 64, H / 2, '용병단 영지', 18, CSS.ink, 'bold').setOrigin(0, 0.5);
     uiText(this, nm.x + nm.width + 12, H / 2, `최고 WAVE ${best}`, 13, CSS.primary, 'bold').setOrigin(0, 0.5);
-    // 출전 (2026-11-25 시안: 위 바 가운데 탭)
-    // 위아래 여백 같게 (2026-11-25 사용자 요청): 버튼 아래 입술(3)과 바 아래 금색 선 몫만큼 7/3(화면 3.5px) 올린다 — 버튼 위 ~ 바 위 = 입술 아래 ~ 금색 선
-    this.goBtn = new Button(this, GAME_W / 2, H / 2 - 7 / 3, 120, 34, '출 전', () => this.go('Game'), { variant: 'gold', fontSize: 18 });
 
     // 재화: 명성(노드) · 마정석(보스 처치 → 술집·유물 공방, 룰 v2)
     const cur = [
@@ -122,14 +130,13 @@ export class LobbyScene extends Phaser.Scene {
    * 메뉴 버튼 (2026-11-25 시안): 모서리 둥근 마름모 4개를 화면 가운데에 마름모 대형으로 — 위 성탑 · 왼쪽 병영 · 오른쪽 술집 · 아래 유물 공방.
    * 마름모 안: 아이콘 원 + 이름 (부제 없음 — UI 문구 개조식). 누르는 영역도 마름모
    */
-  createSpot(id, i) {
+  createSpot(id, dx, dy) {
     const [name, , icon] = LABELS[id];
     const S = DIAMOND.side;
-    const half = (S * Math.SQRT2) / 2; // 꼭짓점까지
+    const half = HALF;
+    const pal = DIAMOND_PAL[id === 'go' ? 'go' : 'menu'];
     // 2026-11-25 사용자 요청: 마름모 4개를 화면 가운데 가로 1열로 (꼭짓점 사이 ROW_GAP) — 왼쪽부터 성탑 · 병영 · 술집 · 유물 공방
-    const step = half * 2 + ROW_GAP;
-    const pos = [(i - (SPOTS.length - 1) / 2) * step, 0];
-    const c = this.add.container(Math.round(DIAMOND.cx + pos[0]), Math.round(DIAMOND.cy + pos[1]));
+    const c = this.add.container(Math.round(DIAMOND.cx + dx), Math.round(DIAMOND.cy + dy));
     const draw = (ctx) => {
       ctx.rotate(Math.PI / 4);
       // 아래 입술(진한 갈색) → 테두리 → 바탕 (menu 스타일과 같은 색)
@@ -139,7 +146,7 @@ export class LobbyScene extends Phaser.Scene {
       ctx.rotate(Math.PI / 4);
       ctx.beginPath();
       ctx.roundRect(-S / 2, -S / 2, S, S, DIAMOND.r);
-      ctx.fillStyle = '#6b4e2a';
+      ctx.fillStyle = pal.lip;
       ctx.fill();
       ctx.restore();
       // 그라데이션 톤 (2026-11-25 시안): 화면 위 꼭짓점 → 아래 꼭짓점 방향. 돌린 좌표에서 (-a,-a) = 위, (a,a) = 아래
@@ -151,11 +158,11 @@ export class LobbyScene extends Phaser.Scene {
       };
       ctx.beginPath();
       ctx.roundRect(-S / 2, -S / 2, S, S, DIAMOND.r);
-      ctx.fillStyle = vert([[0, '#7a5a30'], [1, '#634626']]); // 2026-11-25 사용자 결정: 그라데이션 살짝 약하게
+      ctx.fillStyle = vert([[0, pal.rim[0]], [1, pal.rim[1]]]); // 2026-11-25 사용자 결정: 그라데이션 살짝 약하게
       ctx.fill();
       ctx.beginPath();
       ctx.roundRect(-S / 2 + 3, -S / 2 + 3, S - 6, S - 6, DIAMOND.r - 3);
-      ctx.fillStyle = vert([[0, '#fffcf3'], [0.45, '#f9f2e0'], [1, '#efe2c3']]);
+      ctx.fillStyle = vert([[0, pal.face[0]], [0.45, pal.face[1]], [1, pal.face[2]]]);
       ctx.fill();
       // 위쪽 안 테두리 반짝임 (위 두 변만 밝게)
       ctx.save();
@@ -166,9 +173,9 @@ export class LobbyScene extends Phaser.Scene {
       ctx.stroke();
       ctx.restore();
     };
-    c.add(shapeImage(this, 0, 0, `lobby_diamond_g2_${S}_${DIAMOND.r}`, half * 2 + 4, half * 2 + 12, draw));
-    c.add(discImage(this, 0, -16, { r: 16.5, fill: 0x1f6f66, line: 0x6b4e2a, lw: 3, icon, iconColor: 0xfff3c4 }));
-    c.add(uiText(this, 0, 20, name, 16.5, CSS.ink, 'bold').setOrigin(0.5));
+    c.add(shapeImage(this, 0, 0, `lobby_diamond_g2_${id === 'go' ? 'go_' : ''}${S}_${DIAMOND.r}`, half * 2 + 4, half * 2 + 12, draw));
+    c.add(discImage(this, 0, -16, { r: 16.5, fill: pal.disc, line: parseInt(pal.lip.slice(1), 16), lw: 3, icon, iconColor: pal.iconColor }));
+    c.add(uiText(this, 0, 20, name, 16.5, pal.text || CSS.ink, 'bold').setOrigin(0.5));
     // 살 수 있는 노드 수 (성탑)
     if (id === 'tower') {
       const n = UPGRADES.filter((u) => meta.status(u.id) === 'ok').length;
@@ -189,6 +196,7 @@ export class LobbyScene extends Phaser.Scene {
     });
     c.add(hit);
     this.spots = { ...this.spots, [id]: c };
+    return c;
   }
 
   openSpot(id) {
@@ -196,6 +204,7 @@ export class LobbyScene extends Phaser.Scene {
     if (id === 'barracks') return this.go('Deck');
     if (id === 'tent') return this.go('Tavern');
     if (id === 'forge') return this.go('Workshop');
+    if (id === 'go') return this.go('Game');
   }
 
   toast(msg) {

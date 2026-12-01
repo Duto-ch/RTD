@@ -320,3 +320,4 @@
 - 2026-11-26 시작 화면(Plan_D · '시작합니다' 캡슐 버튼) 추가 — 누르면 소리 켜짐 + 타이틀 페이드 인·4x4 블록 디졸브, 웹 타이틀 곡이 처음부터 들림 (`GateScene`)
 - 2026-11-26 시작 화면 수정: Plan_D 절반 크기 + 깜빡임, 버튼 'Start' 도트 글자(깜빡임 없음), 디졸브 16x16 블록 가운데부터 원형
 - 2026-12-01 죽은 코드 정리 (사용자 결정 "모든 세션에서 죽은 코드 지워"): 안 쓰는 export 8개(`WIDE`·`LAYOUT`·`describeBossAbility`·`isDamaging`·`PATH_START`·`backdropKey`·`edgeBar`·`ATTR_CSS_DARK`)·안 쓰는 import 18개·내부 상수 `SHIELD` 삭제 + `tests/unit/dead-code.test.js`(모든 세션의 PR 에서 검사) · AGENTS.md 작업 규칙
+- 2026-12-01 영지 출전 버튼: 위 바 가운데 → 병영·술집 사이 아래 금색 마름모 (메뉴 두 줄 묶음 세로 가운데)

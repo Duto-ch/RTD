@@ -432,6 +432,10 @@ test('명성 강화 트리: 노드를 눌러 선택 → 강화 → 게임에 반
   expect(await game(page, () => !!window.game.scene.getScene('Upgrade').startBtn)).toBe(false);
   await clickAt(page, () => { const b = window.game.scene.getScene('Upgrade').lobbyBtn; return { x: b.x, y: b.y }; });
   await settled(page, 'Lobby');
+  // 출전 = 병영·술집 사이 아래 마름모 (2026-12-01)
+  const gp = await game(page, () => { const l = window.game.scene.getScene('Lobby'); const { barracks: b, tent: t, go: g } = l.spots; return { mid: (b.x + t.x) / 2, gx: g.x, below: g.y > b.y && g.y > t.y }; });
+  expect(Math.abs(gp.gx - gp.mid)).toBeLessThanOrEqual(1);
+  expect(gp.below).toBe(true);
   await clickAt(page, () => { const b = window.game.scene.getScene('Lobby').goBtn; return { x: b.x, y: b.y }; });
   await settled(page, 'Game');
   expect(await game(page, () => window.game.scene.getScene('Game').bonus.dmg)).toBeCloseTo(0.15);
