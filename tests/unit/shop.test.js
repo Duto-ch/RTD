@@ -3,7 +3,7 @@ import { SHOP, priceOf, rerollCost, levelUpCost, rollSlot, refillShop, findStarU
 import { ROSTER_BY_ID } from '../../src/data/roster.js';
 import { TRAITS, countTraits, tierIndex, activeTier, CLASS_IDS, ORIGIN_IDS } from '../../src/data/synergy.js';
 
-// 룰 v2 (2026-11-20 사용자 결정): 상점 6칸 · 리롤·잠금 · 영지 레벨(인원 3→12, 상점 확률 — Lv10 유니크 25%) · 3장 → 별 승급
+// 룰 v2 (2026-11-20 사용자 결정): 상점 6칸 · 리롤·잠금 · 영지 레벨(인원 3→12, 상점 확률 — 유니크 최대 10%, 2026-12-01) · 3장 → 별 승급
 describe('상점 · 영지 레벨', () => {
   it('6칸, 값 = 등급 단위 × 10골드, 영지 Lv1 3명 → Lv10 12명', () => {
     expect(SHOP.slots).toBe(6);
@@ -19,7 +19,8 @@ describe('상점 · 영지 레벨', () => {
   it('영지 레벨별 확률 합 100%, Lv1 커먼만, Lv10 유니크 25%', () => {
     for (const o of SHOP.odds) expect(o.reduce((a, b) => a + b, 0)).toBe(100);
     expect(SHOP.odds[0]).toEqual([100, 0, 0, 0]);
-    expect(SHOP.odds[9][3]).toBe(25);
+    expect(SHOP.odds[9][3]).toBe(10); // 2026-12-01 유니크 최대 10%
+    for (const o of SHOP.odds) expect(o[3]).toBeLessThanOrEqual(SHOP.uniqueMax);
   });
 
   it('리롤 값: 기본 2단위 + 잠근 칸마다 등급별 추가', () => {
@@ -39,11 +40,19 @@ describe('상점 · 영지 레벨', () => {
   it('굴리기: 등급 확률 → 덱 안 그 등급 중 하나, 없으면 아래 등급 → 위 등급', () => {
     const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
     const deck = ['helga', 'siri', 'elva', 'ragnar'];
-    expect(rollSlot(deck, 10, seq([0.99, 0])).id).toBe('ragnar'); // Lv10: 75%~ 유니크
-    expect(rollSlot(deck, 10, seq([0.5, 0])).id).toBe('elva'); // 25~75% 레어
+    expect(rollSlot(deck, 10, seq([0.99, 0])).id).toBe('ragnar'); // Lv10: 90%~ 유니크 (2026-12-01 최대 10%)
+    expect(rollSlot(deck, 10, seq([0.5, 0])).id).toBe('elva'); // 32~90% 레어
     expect(rollSlot(deck, 1, seq([0.5, 0])).id).toBe('helga'); // Lv1: 커먼만
     expect(rollSlot(['ragnar'], 1, seq([0.5, 0])).id).toBe('ragnar'); // 덱에 커먼이 없으면 위 등급
     expect(rollSlot(deck, 1, seq([0.5, 0]), new Set(['helga'])).id).not.toBe('helga'); // 3성은 안 나옴
+  });
+
+  it('유니크 최대 10% (2026-12-01): 명성 유니크 확률을 더해도 Lv10 유니크 칸은 90~100%', () => {
+    const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
+    const deck = ['helga', 'siri', 'elva', 'ragnar'];
+    expect(rollSlot(deck, 10, seq([0.895, 0]), new Set(), { uniqueChance: 0.03 }).id).toBe('elva'); // 상한이 없으면 87%~ 유니크
+    expect(rollSlot(deck, 10, seq([0.905, 0]), new Set(), { uniqueChance: 0.03 }).id).toBe('ragnar');
+    expect(rollSlot(deck, 4, seq([0.985, 0]), new Set(), { uniqueChance: 0.03 }).id).toBe('ragnar'); // Lv4 1% + 3%p = 96%~
   });
 
   it('새로 채우기: 잠근 칸은 남고 나머지는 새로', () => {
