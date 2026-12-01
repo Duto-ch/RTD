@@ -257,7 +257,6 @@ export class DeckScene extends Phaser.Scene {
   toggle(c) {
     const i = this.deck.indexOf(c.id);
     if (i >= 0) {
-      if (this.deck.length <= 1) return this.toast('덱 최소 1명');
       this.deck.splice(i, 1);
     } else {
       if (!this.owned(c.id)) return this.toast('미고용 · 술집에서 고용');
@@ -334,7 +333,9 @@ export class DeckScene extends Phaser.Scene {
   }
 
   leave() {
-    if (!meta.setDeck(this.deck)) return this.toast(`덱을 저장할 수 없습니다 (1~${DECK_RULES.max}명 · 레어 ${DECK_RULES.rare} · 유니크 ${DECK_RULES.unique} 이하)`);
+    // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정) — 모자라면 병영을 나갈 수 없다
+    if (this.deck.length !== DECK_RULES.max) return this.toast(`출전 덱 ${DECK_RULES.max}명 필요 · 지금 ${this.deck.length}명`);
+    if (!meta.setDeck(this.deck)) return this.toast(`레어 최대 ${DECK_RULES.rare} · 유니크 최대 ${DECK_RULES.unique}`);
     audio.init();
     dissolveTo(this, 'Lobby'); // 영지로 디졸브 (2026-11-23, 이전 옆으로 밀기)
   }
@@ -342,7 +343,7 @@ export class DeckScene extends Phaser.Scene {
   refresh() {
     const n = this.deck.length;
     const cnt = (g) => this.deck.filter((id) => ROSTER_BY_ID[id].grade === g).length;
-    this.ptText.setText(`출전 덱 ${n} / ${DECK_RULES.max}`).setColor(n > DECK_RULES.max ? CSS.red : CSS.ink);
+    this.ptText.setText(`출전 덱 ${n} / ${DECK_RULES.max}`).setColor(n !== DECK_RULES.max ? CSS.red : CSS.ink); // 30명이 아니면 빨강 (2026-12-01)
     const by = [1, 2, 3, 4].map((g) => `${GRADES[g].name} ${cnt(g)}${g === 3 ? `/${DECK_RULES.rare}` : g === 4 ? `/${DECK_RULES.unique}` : ''}`).join(' · ');
     this.ptSub.setText(by);
     this.top.right[0].setText(`보유 ${ROSTER.filter((c) => this.owned(c.id)).length} / ${ROSTER.length}`);

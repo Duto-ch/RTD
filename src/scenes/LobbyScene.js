@@ -7,7 +7,7 @@ import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFra
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { UPGRADES } from '../data/upgrades.js';
-import { ROSTER_BY_ID, DECK_RULES } from '../data/roster.js';
+import { ROSTER_BY_ID, DECK_RULES, deckFull } from '../data/roster.js';
 import { charImage } from '../objects/Mercenary.js';
 import { Kinetic } from '../ui/kinetic.js';
 import { dissolveTo } from '../ui/dissolve.js';
@@ -95,6 +95,8 @@ export class LobbyScene extends Phaser.Scene {
   go(scene, data) {
     if (this.menu) return;
     if (this.leaving || this.transitioning) return; // 영지가 아직 디졸브로 나타나는 중이면 무시
+    // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정)
+    if (scene === 'Game' && !deckFull(meta.deck)) return this.toast(`출전 덱 ${DECK_RULES.max}명 필요 → 병영`);
     this.leaving = true;
     audio.init();
     if (!dissolveTo(this, scene, data)) this.leaving = false; // 출전(전투)도 디졸브 (2026-11-23)

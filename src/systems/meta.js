@@ -2,7 +2,7 @@
 // (웹 = localStorage, 데스크톱·Steam = 파일 → Steam 클라우드, 2026-11-23). 저장소를 못 쓰는 환경에서도 게임은 돌아가고 이번 실행 동안만 유지된다.
 // 저장이 깨지면 직전 저장(.bak)으로 되살린다
 import { UPGRADE_BY_ID, upgradeCost, metaBonus } from '../data/upgrades.js';
-import { DEFAULT_DECK, deckValid, ROSTER_BY_ID } from '../data/roster.js';
+import { DEFAULT_DECK, deckFull, ROSTER_BY_ID } from '../data/roster.js';
 import { RELICS, RELIC_RULES, relicBonus, addBonus } from '../data/relics.js';
 import { TAVERN, hireCost, tavernRerollCost, nextRefresh, rollTavernSlots } from '../data/tavern.js';
 import { storage } from './storage.js';
@@ -64,10 +64,10 @@ export const meta = {
   // ── 덱 (가진 캐릭터 중 최대 30명 · 레어 9 · 유니크 3) ──
   get deck() {
     const d = (this.data.deck || []).filter((id) => this.owns(id));
-    return deckValid(d) ? d : DEFAULT_DECK.filter((id) => this.owns(id));
+    return deckFull(d) ? d : DEFAULT_DECK.filter((id) => this.owns(id)); // 30명이 아닌 덱은 기본 덱으로
   },
   setDeck(ids) {
-    if (!deckValid(ids) || !ids.every((id) => this.owns(id))) return false;
+    if (!deckFull(ids) || !ids.every((id) => this.owns(id))) return false; // 꼭 30명 (2026-12-01)
     this.data.deck = [...ids];
     this.save();
     return true;

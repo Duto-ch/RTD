@@ -396,6 +396,11 @@ export function deckValid(ids) {
   return n(3) <= DECK_RULES.rare && n(4) <= DECK_RULES.unique;
 }
 
+/** 출전할 수 있는 덱: 규칙에 맞고 꼭 30명 (2026-12-01 사용자 결정 — 30명 미만이면 병영을 나갈 수도, 출전할 수도 없다) */
+export function deckFull(ids) {
+  return deckValid(ids) && ids.length === DECK_RULES.max;
+}
+
 /**
  * 기준 그림(art-ref/mannequin.png — 2등신 회색 마네킹)과 함께 쓰는 프롬프트 (2026-11-17).
  * 모자·왕관이 있으면 모델이 머리를 줄이는 문제 때문에, 두상 크기·눈높이·발 위치·도트 크기를 기준 그림에 고정한다

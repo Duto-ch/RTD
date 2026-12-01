@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Mercenary } from '../../objects/Mercenary.js';
 import { ROSTER_BY_ID } from '../../data/roster.js';
 import { MAX_STAR } from '../../data/stars.js';
-import { SHOP, priceOf, rerollCost, levelUpCost, refillShop, findStarUp } from '../../data/shop.js';
+import { SHOP, shopOdds, priceOf, rerollCost, levelUpCost, refillShop, findStarUp } from '../../data/shop.js';
 import { ITEM_RULES } from '../../data/items.js';
 import { audio } from '../../systems/audio.js';
 
@@ -68,7 +68,7 @@ export class ShopSystem {
 
   /** 상점 칸 사기 */
   buy(i) {
-    if (this.scene.over || this.scene.lockedInWave('용병 구매')) return null;
+    if (this.scene.over) return null;
     const slot = this.scene.shop[i];
     if (!slot || slot.sold) return null;
     const char = ROSTER_BY_ID[slot.id];
@@ -78,9 +78,11 @@ export class ShopSystem {
       return null;
     }
     // 필드 인원이 가득 차거나 같은 캐릭터가 이미 필드에 있으면 대기석으로 (2026-11-21 · 2026-11-26) — 대기석도 차면 못 산다 (별 승급이 되는 3장째는 예외)
-    const toBench = this.scene.mercs.length >= this.cap || !this.scene.emptyCell(char) || this.scene.formation.onField(char.id);
+    // 웨이브 중에도 살 수 있다 — 산 캐릭터는 언제나 대기석으로 (2026-12-01 사용자 결정, 이전: 웨이브 중 구매 불가)
+    const inWave = this.scene.inWave;
+    const toBench = inWave || this.scene.mercs.length >= this.cap || !this.scene.emptyCell(char) || this.scene.formation.onField(char.id);
     if (toBench && this.scene.freeReserve() < 0 && !this.completesStar(char.id)) {
-      this.scene.toast(`필드(${this.cap}명)·대기석 가득`, '#ff9a7a');
+      this.scene.toast(inWave ? '대기석 가득' : `필드(${this.cap}명)·대기석 가득`, '#ff9a7a');
       this.scene.tut.show('estate');
       return null;
     }
@@ -224,7 +226,7 @@ export class ShopSystem {
     this.scene.gold -= cost;
     this.scene.estate += 1;
     audio.promote();
-    this.scene.showBanner(`영지 Lv.${this.scene.estate}`, `놓을 수 있는 인원 ${this.cap}명 · 상점 확률 ${SHOP.odds[this.scene.estate - 1].map((p, g) => (p ? `${['커먼', '언커먼', '레어', '유니크'][g]} ${p}%` : '')).filter(Boolean).join(' · ')}`, '#f2c14e');
+    this.scene.showBanner(`영지 Lv.${this.scene.estate}`, `놓을 수 있는 인원 ${this.cap}명 · 상점 확률 ${shopOdds(this.scene.estate).map((p, g) => (p ? `${['커먼', '언커먼', '레어', '유니크'][g]} ${p}%` : '')).filter(Boolean).join(' · ')}`, '#f2c14e');
     this.scene.refreshShop();
     this.scene.refreshHud();
     return true;

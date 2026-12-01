@@ -36,7 +36,7 @@ export const TUTORIAL_STEPS = {
   },
   item: {
     title: '아이템 조합',
-    text: '· 획득: 정예·보스 처치 · 대장장이 구매\n· 캐릭터에 끌어 놓기 → 장착\n· 같은 캐릭터 재료 2개 → 자동 조합\n· 빼기: 해제 도구',
+    text: '· 획득: 정예·보스 처치 · 대장장이 구매\n· 캐릭터에 끌어 놓기 → 장착\n· 같은 캐릭터 재료 2개 → 자동 조합\n· 캐릭터마다 2칸 · 장착 후 해제 불가',
     rect: () => ({ x: HUD.bench.x - 4, y: HUD.bench.y - 4, w: HUD.bench.w + 8, h: HUD.bench.h + 8 })
   },
   reserve: {
@@ -79,7 +79,7 @@ export const TUTORIAL_STEPS = {
   },
   prep: {
     title: '정비 시간',
-    text: '· 웨이브 중: 용병 구매 불가 (배치·아이템 장착은 됨)\n· 필드에는 같은 캐릭터 1명만 → 나머지는 대기석\n· 몬스터 전멸 → 정비 시간 30초 (F 바로 시작)',
+    text: '· 웨이브 중 구매 → 대기석으로\n· 필드에는 같은 캐릭터 1명만 → 나머지는 대기석\n· 몬스터 전멸 → 정비 시간 30초 (F 바로 시작)',
     rect: () => ({ x: HUD.shop.x - 4, y: HUD.shop.y - 4, w: HUD.shop.w + 8, h: HUD.shop.h + 8 })
   },
   special: {

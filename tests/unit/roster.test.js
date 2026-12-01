@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROSTER, ROSTER_BY_ID, GRADES, DECK_RULES, DEFAULT_DECK, deckValid } from '../../src/data/roster.js';
+import { ROSTER, ROSTER_BY_ID, GRADES, DECK_RULES, DEFAULT_DECK, deckValid, deckFull } from '../../src/data/roster.js';
 import { STAR_STAT, starSkill, maxMana, MANA, regradeSkill } from '../../src/data/stars.js';
 import { STYLES } from '../../src/data/roster.js';
 
@@ -35,6 +35,11 @@ describe('캐릭터 70명 · 등급 재배분 · 덱 30', () => {
     expect(DEFAULT_DECK).toHaveLength(30);
     expect(deckValid(DEFAULT_DECK)).toBe(true);
     expect(deckValid([])).toBe(false);
+    // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정)
+    expect(DEFAULT_DECK.length).toBe(30);
+    expect(deckFull(DEFAULT_DECK)).toBe(true);
+    expect(deckFull(DEFAULT_DECK.slice(0, 29))).toBe(false);
+    expect(deckValid(DEFAULT_DECK.slice(0, 29))).toBe(true); // 편성 중에는 30명 아래도 됨
     expect(deckValid(ROSTER.filter((c) => c.grade === 4).slice(0, 4).map((c) => c.id))).toBe(false); // 유니크 4명
     expect(deckValid(ROSTER.filter((c) => c.grade === 3).slice(0, 10).map((c) => c.id))).toBe(false); // 레어 10명
     expect(deckValid(ROSTER.filter((c) => c.grade === 1).map((c) => c.id).concat(ROSTER.filter((c) => c.grade === 2).slice(0, 9).map((c) => c.id)))).toBe(false); // 31명

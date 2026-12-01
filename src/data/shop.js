@@ -13,15 +13,18 @@ export const SHOP = {
   rerollWaveStep: 1, // 2026-11-22 사용자 결정: 10웨이브마다 기본 리롤 값 +1단위(10G) — W1~9 20G · W10~19 30G … ⚠️ 가안 수치
   lockExtra: { 1: 1, 2: 1, 3: 2, 4: 4 }, // 잠근 칸 하나마다 리롤 값 + (등급별 단위)
   sellRefund: 0.7, // 판매: 산 값(별 승급에 들어간 장수 포함)의 70%
-  maxLevel: 10,
+  maxLevel: 23, // 2026-12-01 사용자 결정: 전투 안 최대 25명 배치(필드 5x5 전부) → Lv23 (이전 Lv10 · 12명)
   reserve: 8, // 대기석 칸 (2026-11-21 사용자 결정: 필드 아래) — 대기석 캐릭터는 공격·시너지·마나 없음, 별 승급에는 센다
-  /** 영지 레벨별 놓을 수 있는 인원: Lv1 3명 → Lv10 12명 */
-  cap: (lv) => Math.min(12, lv + 2),
-  /** 다음 레벨로 올리는 값(골드) — 초반 싸게, 후반(Lv9~10) 비싸게 = 후반 골드 소비처 */
-  levelCost: [20, 40, 70, 110, 170, 260, 400, 650, 1000], // Lv1→2 … Lv9→10
+  /** 영지 레벨별 놓을 수 있는 인원: Lv1 3명 → Lv10 12명 → Lv23 25명 */
+  cap: (lv) => Math.min(25, lv + 2),
+  /**
+   * 다음 레벨로 올리는 값(골드) — 초반 싸게, 후반 비싸게 = 후반 골드 소비처.
+   * Lv10 부터(2026-12-01 추가, 가안 ⚠️)는 한 단계마다 약 1.25배
+   */
+  levelCost: [20, 40, 70, 110, 170, 260, 400, 650, 1000, 1250, 1550, 1950, 2450, 3050, 3800, 4750, 5950, 7450, 9300, 11600, 14500, 18000], // Lv1→2 … Lv22→23
   /**
    * 영지 레벨별 상점 등급 확률(%) [커먼, 언커먼, 레어, 유니크] — 2026-12-01 사용자 결정: 유니크 최대 10% (이전 Lv10 25%).
-   * 유니크를 레벨마다 0.4배로 줄이고 줄인 몫은 레어·언커먼에 반씩
+   * 유니크를 레벨마다 0.4배로 줄이고 줄인 몫은 레어·언커먼에 반씩. Lv11 부터는 Lv10 확률 그대로 (`shopOdds`)
    */
   odds: [
     [100, 0, 0, 0], [75, 25, 0, 0], [55, 35, 10, 0], [45, 35, 19, 1], [35, 36, 27, 2],
@@ -29,6 +32,11 @@ export const SHOP = {
   ],
   uniqueMax: 10 // 유니크 확률 상한(%) — 명성 '전설의 계보' 를 더해도 넘지 않는다
 };
+
+/** 영지 레벨의 상점 등급 확률(%) — Lv10 위로는 Lv10 그대로 */
+export function shopOdds(level) {
+  return SHOP.odds[Math.max(1, Math.min(SHOP.odds.length, level)) - 1];
+}
 
 /** 캐릭터 한 장의 값(골드) */
 export function priceOf(c) {
@@ -59,7 +67,7 @@ export function levelUpCost(lv, discount = 0) {
 export function rollSlot(deckIds, level, rand = Math.random, exclude = new Set(), bonus = {}) {
   const chars = deckIds.map((id) => ROSTER_BY_ID[id]).filter((c) => c && !exclude.has(c.id));
   if (!chars.length) return null;
-  const o = [...SHOP.odds[Math.max(1, Math.min(SHOP.maxLevel, level)) - 1]];
+  const o = [...shopOdds(level)];
   // 명성 강화: 레어·유니크 확률 +%p (그 등급이 이 레벨에서 나올 수 있을 때만, 커먼에서 뺀다)
   const add = (g, p) => {
     if (o[g - 1] <= 0 || !p) return;

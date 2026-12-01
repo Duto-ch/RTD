@@ -80,16 +80,9 @@ export class WaveDirector {
     this.scene.refreshShop();
   }
 
-  /** 웨이브 중인가 — 용병 구매는 정비 시간에만 (2026-11-24 사용자 결정 · 배치·아이템 장착은 2026-11-26 부터 웨이브 중에도) */
+  /** 웨이브 중인가 — 웨이브 중에 산 용병은 대기석으로 (2026-12-01 사용자 결정 · 이전: 구매는 정비 시간에만) */
   get inWave() {
     return this.scene.phase === 'wave';
-  }
-
-  /** 웨이브 중이면 막고 알린다 (막았으면 true) */
-  lockedInWave(what) {
-    if (!this.inWave) return false;
-    this.scene.toast(`웨이브 중 ${what} 불가 → 정비 시간에`);
-    return true;
   }
 
   /** 웨이브 몬스터를 모두 잡았다 → 상점 새로 고침 + 정비 시간 */

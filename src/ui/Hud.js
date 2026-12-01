@@ -58,7 +58,7 @@ export const HUD = {
       // 시너지 (2026-11-24 사용자 시안): 위 바 가운데 탭 안에 상징 한 줄 + 아래 숫자 — 왼쪽 세로 목록 대신
       syn: { x: TOP_TAB.x0, y: HUD_TOP_H, w: TOP_TAB.x1 - TOP_TAB.x0, h: TOP_TAB.depth, cx: GAME_W / 2, iy: HUD_TOP_H + 10, step: 34 },
       // 아이템 띠 5×2 (2026-11-24 사용자 시안: 오른쪽 아래, 아래 독 바로 위)
-      bench: { x: 1054, y: 448, w: 210, h: 140, smith: { x: 1206, y: 469, w: 96, h: 30 }, tool: { x: 1159, y: 572 } },
+      bench: { x: 1054, y: 448, w: 210, h: 140, smith: { x: 1206, y: 469, w: 96, h: 30 } },
       // 대기석 8칸 (2026-11-22 PC 전환): 오른쪽 칸(시너지 목록과 마주 보게) 4×2 — 칸 44x48 (월드 66x72, 용병 그림 48px)
       // 대기석 8칸 (2026-11-24 사용자 시안): 아래 독 가운데 탭 안에 한 줄 — 칸 34x34 (화면 51px, 캐릭터는 칸 모양으로 잘림)
       reserve: { x: BOTTOM_TAB.x0, y: HUD_DOCK_Y - BOTTOM_TAB.depth, w: BOTTOM_TAB.x1 - BOTTOM_TAB.x0, h: BOTTOM_TAB.depth, cols: 8, tab: true, slot: { x0: GAME_W / 2 - 151, y0: HUD_DOCK_Y - 36, step: 38, stepY: 0, w: 34, h: 34, style: 'slotSq', r: 9 } }
@@ -362,7 +362,6 @@ export class Hud {
       this.drawHpBar(hpN, s.wallMax, s.wallShield);
     }
     this.nextWaveBtn.setEnabled(!s.inWave && s.canCallNextWave);
-    this.shopBox.setAlpha(s.inWave ? 0.55 : 1); // 웨이브 중에는 살 수 없다 — 상점을 옅게 (2026-11-24)
     this.refreshShopButtons();
     if (s.selected) this.refreshInfo();
   }
@@ -592,7 +591,6 @@ export class Hud {
     uiText(s, B.x + 18, B.y + 16, '아이템', 15, CSS.primary, 'bold').setDepth(D);
     const sb = B.smith;
     this.smithBtn = new Button(s, sb.x, sb.y, sb.w, sb.h, '', () => s.smithBuy(), { variant: 'gold', icon: 'anvil', fontSize: 12 });
-    this.toolText = uiText(s, B.tool.x, B.tool.y, '', 12, CSS.ink, 'bold').setOrigin(0.5).setDepth(D);
     this.benchRow = s.add.container(0, 0).setDepth(D + 1);
     this.refreshBench();
   }
@@ -707,7 +705,6 @@ export class Hud {
       this.benchRow.add(ic);
     });
     this.smithBtn?.setLabel(`재료 ${s.smithCost}G`).setEnabled(s.gold >= s.smithCost && s.bench.length < ITEM_RULES.bench);
-    this.toolText?.setText(`해제 도구 ${s.tools}개`);
   }
 
   /**
@@ -906,9 +903,8 @@ export class Hud {
     const bx = B.x + B.w - 64;
     this.skillBtn = new Button(s, bx, B.y + B.h / 2 - 20, 108, 32, '스킬 정보', () => s.selected && this.showSkillPopup(s.selected), { variant: 'primary', fontSize: 12 });
     this.sellBtn = new Button(s, bx, B.y + B.h / 2 + 20, 108, 32, '판매', () => s.selected && s.sell(s.selected), { variant: 'danger', fontSize: 12 });
-    this.toolBtn = new Button(s, bx - 108, B.y + B.h / 2 - 20, 92, 32, '해제 도구', () => s.selected && s.useTool(s.selected), { variant: 'gold', fontSize: 12 });
     this.itemRow = s.add.container(0, 0);
-    c.add([this.infoAvatar, this.infoPortrait, this.infoTitle, this.infoSub, this.infoBody, this.manaBar, this.skillBtn, this.sellBtn, this.toolBtn, this.itemRow]);
+    c.add([this.infoAvatar, this.infoPortrait, this.infoTitle, this.infoSub, this.infoBody, this.manaBar, this.skillBtn, this.sellBtn, this.itemRow]);
   }
 
   /** 배속 버튼 표시: 정지 중이면 '정지'(정지 아이콘), 아니면 'x1~x3' */
@@ -968,13 +964,10 @@ export class Hud {
     this.manaText.setPosition(mx + mw + 8, my + 4).setText(`${Math.floor(m.mana)}/${m.maxMana} 「${m.def.name}」`);
     this.fitText(this.manaText, textW - mw - 8);
     this.sellBtn.setLabel(`판매 +${Math.floor(m.invested * s.sellRefund)}G`);
-    // 아이템 칸 (최대 3) — 마우스를 올리면 효과. 상징 배지 오른쪽(4px 이상)에, 바뀔 때만 다시 만든다
+    // 아이템 칸 (최대 2) — 마우스를 올리면 효과. 상징 배지 오른쪽(4px 이상)에, 바뀔 때만 다시 만든다
     //   (매번 다시 만들면 올려 둔 아이콘이 사라져 pointerout 이 안 와 툴팁이 남았다, 2026-11-22)
     const iKey = `${m.char.id}|${m.star}|${this.infoTitle.text}|${m.items.join(',')}|${m.x},${m.y}`;
-    if (this.infoItemKey === iKey) {
-      this.toolBtn.setVisible(s.tools > 0 && m.items.length > 0);
-      return;
-    }
+    if (this.infoItemKey === iKey) return;
     this.infoItemKey = iKey;
     this.hideRelicTip();
     this.itemRow.removeAll(true);
@@ -988,7 +981,6 @@ export class Hud {
       ic.on('pointerout', () => this.hideRelicTip());
       this.itemRow.add(ic);
     });
-    this.toolBtn.setVisible(s.tools > 0 && m.items.length > 0);
   }
 
   // ───────────────────────── 창 ─────────────────────────

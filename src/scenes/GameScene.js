@@ -83,10 +83,9 @@ export class GameScene extends Phaser.Scene {
     this.shop = [];
     this.freeRerolls = 0; // 황금 길드 9: 웨이브마다 무료 리롤
     this.syn = { counts: {}, tiers: {} };
-    // 아이템 조합 (룰 v2 ②): 아이템 띠 · 해제 도구 · 판 안 대장장이
+    // 아이템 조합 (룰 v2 ②): 아이템 띠 · 판 안 대장장이 (해제 도구 폐지 2026-12-01)
     this.bench = [];
     this.reserve = Array(SHOP.reserve).fill(null); // 대기석 (필드 아래 8칸) — Mercenary, reserved = true
-    this.tools = 0;
     // 유물 (룰 v2 ③): 영지 유물 공방에서 장착한 것 — 판 안에서는 바뀌지 않는다 (효과는 meta.bonus 가 this.bonus 에 합쳐 둠)
     this.ownedRelics = meta.equipped.map((id) => ({ id, level: meta.relicLevel(id), active: true }));
     this.relics = {};
@@ -243,14 +242,14 @@ export class GameScene extends Phaser.Scene {
 
 // 시스템 메서드를 장면에서도 그대로 부를 수 있게 (Hud·Mercenary·테스트·밸런스 봇이 g.buy() 처럼 쓴다)
 delegate(GameScene, 'wall', Wall, ['wallMax', 'checkLaps', 'hitWall']);
-delegate(GameScene, 'waveDir', WaveDirector, ['updateWaves', 'startWave', 'inWave', 'lockedInWave', 'endWave', 'canCallNextWave', 'callNextWave', 'spawnMonster', 'cleanupMonsters']);
+delegate(GameScene, 'waveDir', WaveDirector, ['updateWaves', 'startWave', 'inWave', 'endWave', 'canCallNextWave', 'callNextWave', 'spawnMonster', 'cleanupMonsters']);
 delegate(GameScene, 'field', BattlefieldView, ['createFieldLayers', 'changeBiome']);
 delegate(GameScene, 'formation', Formation, ['fieldSlots', 'mercs', 'allUnits', 'freeReserve', 'unplace', 'toReserve', 'toField', 'emptyCell', 'handleDrop']);
 delegate(GameScene, 'combat', Combat, ['monstersInRange', 'updateMercs', 'atHitFrame', 'hit', 'kindOf', 'chainFrom', 'damageMonster', 'killMonster']);
 delegate(GameScene, 'skills', SkillCaster, ['castSkill']);
 delegate(GameScene, 'foes', MonsterAbilities, ['updateAuras', 'updateEliteSkills', 'updateStunners', 'updateBosses']);
 delegate(GameScene, 'store', ShopSystem, ['conscript', 'cap', 'estateCost', 'rerollPrice', 'sellRefund', 'maxedIds', 'completesStar', 'hire', 'buy', 'reroll', 'toggleLock', 'levelUpEstate', 'sell', 'refillShopNow']);
-delegate(GameScene, 'forge', ItemSystem, ['giveItem', 'returnItems', 'equip', 'smithCost', 'smithBuy', 'useTool', 'dropItems', 'waveItems']);
+delegate(GameScene, 'forge', ItemSystem, ['giveItem', 'returnItems', 'equip', 'smithCost', 'smithBuy', 'dropItems', 'waveItems']);
 delegate(GameScene, 'synergy', SynergySystem, ['recomputeSynergy', 'waveSynergy', 'updateRoots']);
 delegate(GameScene, 'progress', RunProgress, ['watchUpgrades', 'canUpgrade', 'openUpgrades', 'applyBonus', 'maxRelics', 'activeRelicCount', 'addRelic', 'earnStones', 'enhanceOf', 'earnFame', 'creditFame', 'celebrateCycle']);
 delegate(GameScene, 'clock', TimeControl, ['setSpeed', 'cycleSpeed', 'syncFreeze', 'resetAnimClock', 'togglePause']);

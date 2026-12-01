@@ -264,7 +264,7 @@ test('시너지: 서로 다른 캐릭터 수로 단계가 켜지고 효과가 �
   expect(errors).toEqual([]);
 });
 
-test('아이템 조합: 대장장이에서 재료 구매 → 끌어다 장착 → 같은 캐릭터에 재료 2개면 자동 조합 · 문장으로 시너지 +1 · 해제 도구 · 판매하면 띠로', async ({ page }) => {
+test('아이템 조합: 대장장이에서 재료 구매 → 끌어다 장착 → 같은 캐릭터에 재료 2개면 자동 조합 · 문장으로 시너지 +1 · 캐릭터마다 2칸(해제 도구 없음) · 판매하면 띠로', async ({ page }) => {
   const errors = await startGame(page);
   const r = await game(page, () => {
     const g = window.game.scene.getScene('Game');
@@ -295,10 +295,12 @@ test('아이템 조합: 대장장이에서 재료 구매 → 끌어다 장착 �
     g.equip(g.bench.indexOf('seal'), helga, 'knight'); g.equip(g.bench.indexOf('seal'), helga, 'knight');
     const st = leo.getStats(g.relics, g.gameTime);
     const out = { leo: leo.items, helga: helga.items, knight: [knightBefore, g.syn.counts.knight], bench: g.bench.length, dmgItem: st.item.dmg };
-    // 해제 도구: 아이템이 띠로
-    g.tools = 1;
-    out.tool = g.useTool(leo);
-    out.afterTool = { leo: leo.items.length, bench: [...g.bench] };
+    // 캐릭터마다 2칸 (2026-12-01): 조합 아이템 2개로 꽉 차면 더 못 낌 (해제 도구 폐지)
+    leo.items = ['giant_sword', 'giant_sword'];
+    g.giveItem('whet');
+    out.third = g.equip(g.bench.indexOf('whet'), leo);
+    out.useTool = typeof g.useTool;
+    out.afterFull = [...leo.items];
     // 판매: 아이템은 띠로
     g.sell(helga);
     out.afterSell = [...g.bench];
@@ -308,9 +310,10 @@ test('아이템 조합: 대장장이에서 재료 구매 → 끌어다 장착 �
   expect(s.helga).toEqual(['emblem_knight']);
   expect(s.knight).toEqual([1, 2]);
   expect(s.dmgItem).toBeCloseTo(0.4);
-  expect(s.tool).toBe(true);
-  expect(s.afterTool).toEqual({ leo: 0, bench: ['giant_sword'] });
-  expect(s.afterSell).toEqual(['giant_sword', 'emblem_knight']);
+  expect(s.third).toBe(false);
+  expect(s.useTool).toBe('undefined');
+  expect(s.afterFull).toEqual(['giant_sword', 'giant_sword']);
+  expect(s.afterSell).toEqual(['whet', 'emblem_knight']);
   await page.waitForTimeout(400);
   await page.screenshot({ path: SHOT('07-items') });
   expect(errors).toEqual([]);
@@ -1076,7 +1079,7 @@ test('전용 효과음 채우기 (2026-11-24): 판매·잠금·리롤·아이템
     const a = window.__rtd.audio;
     const g = window.game.scene.getScene('Game');
     const calls = {};
-    const names = ['sell', 'lock', 'reroll', 'itemGet', 'itemEquip', 'itemCombine', 'itemRemove', 'wallHit', 'wallWarn', 'waveStart', 'regionChange', 'gem', 'place', 'synergy'];
+    const names = ['sell', 'lock', 'reroll', 'itemGet', 'itemEquip', 'itemCombine', 'wallHit', 'wallWarn', 'waveStart', 'regionChange', 'gem', 'place', 'synergy'];
     for (const k of names) {
       const o = a[k].bind(a);
       a[k] = (...x) => { calls[k] = (calls[k] || 0) + 1; a.last = {}; o(...x); };
@@ -1099,8 +1102,6 @@ test('전용 효과음 채우기 (2026-11-24): 판매·잠금·리롤·아이템
     g.smithBuy();
     g.equip(0, m1);
     g.equip(0, m1); // 재료 두 개 → 조합
-    g.tools = 1;
-    g.useTool(m1);
     g.earnStones(2, 400, 400);
     g.startWave(11); // 일반 웨이브 + 지역 바뀜
     g.startWave(15); // 정예 웨이브
@@ -1116,7 +1117,7 @@ test('전용 효과음 채우기 (2026-11-24): 판매·잠금·리롤·아이템
     g.sell(m2);
     return { calls, moved, items: m1.items.length };
   });
-  for (const k of ['sell', 'reroll', 'itemGet', 'itemEquip', 'itemCombine', 'itemRemove', 'wallWarn', 'regionChange', 'gem', 'synergy']) expect(r.calls[k], k).toBeGreaterThanOrEqual(1);
+  for (const k of ['sell', 'reroll', 'itemGet', 'itemEquip', 'itemCombine', 'wallWarn', 'regionChange', 'gem', 'synergy']) expect(r.calls[k], k).toBeGreaterThanOrEqual(1);
   expect(r.calls.lock).toBe(2);
   expect(r.calls.waveStart).toBe(2);
   expect(r.calls.wallHit).toBeGreaterThanOrEqual(2);
@@ -1248,9 +1249,18 @@ test('영지(로비) → 병영에서 덱 편성 (가진 캐릭터 중 30명 · 
   });
   expect(r).toEqual({ n0: 30, full: false, n: 29, isolde: true, arthur: false, william: false });
   await page.screenshot({ path: SHOT('33-deck') });
+  // 출전 덱은 꼭 30명 (2026-12-01): 29명이면 병영을 나갈 수 없다 → 헬가를 다시 넣어 30명이면 나감
+  const blocked = await game(page, () => {
+    const d = window.game.scene.getScene('Deck');
+    d.leave();
+    const stay = d.scene.isActive() && !d.transitioning && window.__rtd.meta.deck.includes('bridget');
+    d.toggle(window.__rtd.ROSTER.find((c) => c.id === 'helga'));
+    return { stay, n: d.deck.length };
+  });
+  expect(blocked).toEqual({ stay: true, n: 30 });
   await game(page, () => window.game.scene.getScene('Deck').leave());
   await settled(page, 'Lobby');
-  expect(await game(page, () => window.__rtd.meta.deck.length)).toBe(29);
+  expect(await game(page, () => ({ n: window.__rtd.meta.deck.length, isolde: window.__rtd.meta.deck.includes('isolde'), bridget: window.__rtd.meta.deck.includes('bridget') }))).toEqual({ n: 30, isolde: true, bridget: false });
   await page.keyboard.press('Space');
   await settled(page, 'Game');
   const shopOk = await game(page, () => {
@@ -1259,7 +1269,7 @@ test('영지(로비) → 병영에서 덱 편성 (가진 캐릭터 중 30명 · 
     for (let i = 0; i < 20; i++) g.reroll();
     for (let i = 0; i < 9; i++) g.levelUpEstate();
     for (let i = 0; i < 20; i++) g.reroll();
-    return g.shop.every((x) => !x || g.deck.includes(x.id)) && !g.deck.includes('helga');
+    return g.shop.every((x) => !x || g.deck.includes(x.id)) && !g.deck.includes('bridget');
   });
   expect(shopOk).toBe(true);
   expect(errors).toEqual([]);
@@ -1279,7 +1289,7 @@ test('영지 화면: 재화 2종 오른쪽 위 · 메뉴 버튼 4개(성문 없�
     const ys = new Set(cards.map((o) => o.y));
     return { spots: Object.keys(l.spots).sort(), cards: cards.length, oneRow: ys.size === 1 };
   });
-  expect(r).toEqual({ spots: ['barracks', 'forge', 'tent', 'tower'], cards: 30, oneRow: true });
+  expect(r).toEqual({ spots: ['barracks', 'forge', 'go', 'tent', 'tower'], cards: 30, oneRow: true });
   // 밀기: 덱 줄을 왼쪽으로 끌면 넘어가고 병영으로 가지 않는다
   // 덱 줄 = UI y 650 (아래 판 572~704 안 카드 줄)
   await page.mouse.move(600 * UI, 650 * UI);
@@ -1584,7 +1594,7 @@ test('필드에는 같은 캐릭터 1명만 (2026-11-26): 두 번째는 대기�
   expect(errors).toEqual([]);
 });
 
-test('정비 시간 (2026-11-24 · 2026-11-26 30초): 구매는 정비 시간에만 — 웨이브 중엔 구매만 막히고 배치·아이템 장착은 됨, 몬스터를 다 잡으면 다시 30초 정비 · F 로 바로 시작', async ({ page }) => {
+test('정비 시간 (2026-11-24 · 2026-11-26 30초 · 2026-12-01 웨이브 중 구매 → 대기석): 웨이브 중에도 구매·배치·아이템 장착 됨, 몬스터를 다 잡으면 다시 30초 정비 · F 로 바로 시작', async ({ page }) => {
   const errors = await startGame(page);
   const before = await game(page, () => {
     const g = window.game.scene.getScene('Game');
@@ -1606,7 +1616,9 @@ test('정비 시간 (2026-11-24 · 2026-11-26 30초): 구매는 정비 시간에
     const i = g.shop.findIndex((s) => s && !s.sold);
     const m = g.mercs[0];
     const pos = { x: m.x, y: m.y };
-    const r = { phase: g.phase, wave: g.wave, buy: g.buy(i), equip: g.equip(0, m), items: m.items.length, gold: g.gold === gold, label: g.hud.timerText.text, shopAlpha: g.hud.shopBox.alpha };
+    const fieldN = g.mercs.length;
+    const bought = g.buy(i);
+    const r = { phase: g.phase, wave: g.wave, buy: !!bought, toReserve: !!bought?.reserved, field: g.mercs.length === fieldN, equip: g.equip(0, m), items: m.items.length, gold: g.gold < gold, label: g.hud.timerText.text };
     // 끌어서 옮기기는 웨이브 중에도 된다 (2026-11-26)
     g.input.emit('dragstart', g.input.activePointer, m);
     r.dragging = !!m.dragging;
@@ -1617,7 +1629,7 @@ test('정비 시간 (2026-11-24 · 2026-11-26 30초): 구매는 정비 시간에
     r.nextEnabled = g.hud.nextWaveBtn.enabled;
     return r;
   });
-  expect(during).toMatchObject({ phase: 'wave', wave: 1, buy: null, equip: true, items: 1, gold: true, dragging: true, pos: 0, shopAlpha: 0.55, nextEnabled: false });
+  expect(during).toMatchObject({ phase: 'wave', wave: 1, buy: true, toReserve: true, field: true, equip: true, items: 1, gold: true, dragging: true, pos: 0, nextEnabled: false });
   expect(during.label).toMatch(/^남은 \d+기$/);
   // 30초가 지나도 다음 웨이브가 겹쳐 오지 않는다 (몬스터를 다 잡아야 끝)
   const still = await game(page, () => {
@@ -1801,7 +1813,6 @@ test('PC 1080p 배치 (2026-11-22): 전장은 1배(도트 2px) · UI 는 1.5배 
   const res = await page.evaluate(() => {
     const g = window.game.scene.getScene('Game');
     for (const id of g.deck) if (g.mercs.length < g.cap && id !== 'helga' && !g.mercs.some((m) => m.char.id === id)) g.hire(id); // 필드에는 같은 캐릭터 1명만
-    g.phase = 'prep'; // 구매는 정비 시간에만 (2026-11-24) — 위에서 웨이브를 시작해 두었다
     g.shop[0] = { id: 'helga', locked: false, sold: false };
     g.buy(0);
     const u = g.reserve.find(Boolean);
@@ -2633,5 +2644,22 @@ test('용병 이름 툴팁 · 웨이브 끝 상점 (2026-12-01): 필드·대기�
     return { before, info: g.hud.infoBox.visible, shop: g.hud.shopBox.visible };
   });
   expect(r).toEqual({ before: true, info: false, shop: true });
+  expect(errors).toEqual([]);
+});
+
+test('영지 Lv23 · 25명 (2026-12-01): 영지 레벨을 끝까지 올리면 필드 5x5 를 모두 채운다', async ({ page }) => {
+  const errors = await startGame(page);
+  const r = await game(page, () => {
+    const g = window.game.scene.getScene('Game');
+    g.gold = 999999;
+    while (g.estateCost != null) g.levelUpEstate();
+    for (const id of g.deck) if (g.mercs.length < g.cap) g.hire(id);
+    g.refreshHud();
+    return { estate: g.estate, cap: g.cap, field: g.mercs.length, label: g.hud.estateBtn.label.text };
+  });
+  expect(r.estate).toBe(23);
+  expect(r.cap).toBe(25);
+  expect(r.field).toBe(25);
+  expect(r.label).toMatch(/최고/);
   expect(errors).toEqual([]);
 });
