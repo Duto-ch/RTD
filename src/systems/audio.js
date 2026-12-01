@@ -700,7 +700,7 @@ class Chiptune {
 
   /**
    * 명령 실패 경고음 (2026-12-01 시안 — 골드 부족·칸 가득·못 하는 동작). 0.25초 간격.
-   * 시안: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-'(0.2초) · 'b1' 짧은 버저 '붓' · 'b2' 빠른 두 번 '부붓' · 'c' 부드러운 나무 두드림 '톡톡'
+   * 시안: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-'(0.2초) · 'b1' 짧은 버저 '붓' · 'b2' 빠른 두 번 '부붓' · 'b3'·'b4' 두 번 '부부' · 'c' 부드러운 나무 두드림 '톡톡'
    */
   deny(kind = 'a') {
     if (!this.ready || !this.throttle('deny', 0.25)) return;
@@ -716,6 +716,14 @@ class Chiptune {
         this.tone(this.sfx, 'sawtooth', 118, t + at, 0.06, 0.17);
         this.tone(this.sfx, 'sawtooth', 124, t + at, 0.06, 0.17);
         this.tone(this.sfx, 'square', 59, t + at, 0.06, 0.1);
+      }
+    } else if (kind === 'b3' || kind === 'b4') {
+      // '부부' — 같은 길이 버저 두 번 (b3: 0.09초 × 2 · 사이 0.05초 / b4: 0.11초 × 2 · 사이 0.07초)
+      const [len, gap] = kind === 'b3' ? [0.09, 0.05] : [0.11, 0.07];
+      for (const at of [0, len + gap]) {
+        this.tone(this.sfx, 'sawtooth', 118, t + at, len, 0.17);
+        this.tone(this.sfx, 'sawtooth', 124, t + at, len, 0.17);
+        this.tone(this.sfx, 'square', 59, t + at, len, 0.1);
       }
     } else if (kind === 'b') {
       this.tone(this.sfx, 'sawtooth', 118, t, 0.2, 0.16);
