@@ -448,7 +448,7 @@ export const SCREEN_TOP_H = 48;
  * right: [[이름, 값(문자열/숫자), 원 색, 아이콘]] — 영지 재화와 같은 모양(작은 원 + '이름 값' 한 줄).
  * 돌려줌: { sub, right: [글자…] } (값을 바꿀 때 setText)
  */
-export function screenTop(scene, { icon, title, sub = '', right = [], iconFill = 0x1f6f66, depth = 0 }) {
+export function screenTop(scene, { icon, title, sub = '', right = [], iconFill = 0x1f6f66, depth = 0, close = null }) {
   const H = SCREEN_TOP_H;
   const out = { objs: [] };
   const add = (o) => (out.objs.push(o.setDepth?.(depth) || o), o);
@@ -458,14 +458,36 @@ export function screenTop(scene, { icon, title, sub = '', right = [], iconFill =
   out.sub = add(uiText(scene, nm.x + nm.width + 12, H / 2, sub, 13, CSS.primary, 'bold').setOrigin(0, 0.5));
   const w = 150;
   const gap = 12;
+  // close: 오른쪽 끝 동그란 X (영지로, 2026-12-01) — 재화 칸은 그만큼 왼쪽으로
+  const xr = close ? GAME_W - 16 - ROUND_BTN_R * 2 - gap : GAME_W - 16;
+  if (close) out.close = add(roundIconButton(scene, GAME_W - 16 - ROUND_BTN_R, H / 2, 'cross', close));
   out.right = right.map(([label, n, col, ic], i) => {
-    const x = GAME_W - 16 - (right.length - i) * w - (right.length - 1 - i) * gap;
+    const x = xr - (right.length - i) * w - (right.length - 1 - i) * gap;
     add(discImage(scene, x + 14, H / 2, { r: 11, fill: col, icon: ic }));
     const t = add(uiText(scene, x + 32, H / 2, `${label} ${typeof n === 'number' ? n.toLocaleString() : n}`, 15, CSS.ink, 'bold').setOrigin(0, 0.5));
     t.label = label;
     return t;
   });
   return out;
+}
+
+/**
+ * 동그란 아이콘 버튼 (2026-12-01 사용자 요청: 영지 메뉴 · 각 화면 오른쪽 위 X = 영지로). 미리 그린 원(discImage) + 누르면 살짝 줄었다 놓으면 실행
+ */
+export const ROUND_BTN_R = 15;
+export function roundIconButton(scene, x, y, icon, onClick, { r = ROUND_BTN_R, fill = 0xfbf7ec, line = 0x6b4e2a, iconColor = 0x6b4e2a } = {}) {
+  const c = scene.add.container(x, y);
+  c.add(discImage(scene, 0, 0, { r, fill, line, lw: 2, icon, iconColor }));
+  c.setSize(r * 2 + 4, r * 2 + 4).setInteractive({ useHandCursor: true });
+  c.auditBox = { x: -r - 1, y: -r - 1, w: 2 * r + 2, h: 2 * r + 2 }; // tools/ui-audit.cjs 여백 검사
+  c.on('pointerdown', () => c.setScale(0.92));
+  c.on('pointerout', () => c.setScale(1));
+  c.on('pointerup', () => {
+    c.setScale(1);
+    audio.click();
+    onClick();
+  });
+  return c;
 }
 
 /** 영지와 같은 아래 독 (y 부터 화면 아래까지) + 가운데 탭(tab: {x0, x1, depth, slope}) · 탭 안 글자(label, 없으면 '') */

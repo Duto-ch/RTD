@@ -2757,3 +2757,30 @@ test('안내 튜토리얼 (2026-12-01): 완전 처음이면 타이틀 → 전투
   expect(await game(page, () => ({ guide: window.__rtd.meta.data.tutorial.guide, stage: window.game.scene.getScene('Game').tutorialStage }))).toEqual({ guide: { battle: true, upgrade: true, lobby: true }, stage: false });
   expect(errors).toEqual([]);
 });
+
+test('오른쪽 위 버튼 (2026-12-01): 영지 = 마정석 오른쪽 동그란 메뉴 버튼(ESC 메뉴) · 병영·술집·유물 공방·성탑 = 동그란 X → 영지로', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await settled(page, 'Title');
+  await game(page, () => window.game.scene.getScene('Title').scene.start('Lobby'));
+  await settled(page, 'Lobby');
+  const mb = await game(page, () => { const b = window.game.scene.getScene('Lobby').menuBtn; return { x: b.x, y: b.y }; });
+  expect(mb.x).toBeGreaterThan(1200);
+  await uiClick(page, mb.x, mb.y);
+  expect(await game(page, () => !!window.game.scene.getScene('Lobby').menu)).toBe(true);
+  await page.keyboard.press('Escape');
+  for (const [spot, key] of [['barracks', 'Deck'], ['tent', 'Tavern'], ['forge', 'Workshop'], ['tower', 'Upgrade']]) {
+    await game(page, (s) => window.game.scene.getScene('Lobby').openSpot(s), spot);
+    await settled(page, key);
+    const x = await game(page, (k) => {
+      const s = window.game.scene.getScene(k);
+      const b = s.top?.close || s.children.list.find((o) => o.type === 'Container' && o.input && o.x > 1240 && o.y < 60);
+      return { x: b.x, y: b.y };
+    }, key);
+    expect(x.x).toBeGreaterThan(1240);
+    await uiClick(page, x.x, x.y);
+    await settled(page, 'Lobby');
+  }
+  expect(errors).toEqual([]);
+});

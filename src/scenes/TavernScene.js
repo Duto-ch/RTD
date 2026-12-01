@@ -35,7 +35,7 @@ export class TavernScene extends Phaser.Scene {
       this.add.rectangle(0, 0, GAME_W, GAME_H, 0x1a0f08, TAVERN_DIM).setOrigin(0);
     } else this.add.rectangle(0, 0, GAME_W, GAME_H, 0x3a2416).setOrigin(0);
     // 2026-11-25 시안: 영지처럼 위 바(이름·남은 시간·마정석) + 아래 바(일직선, 오른쪽 영지로) · 리롤은 카드 밑 가운데
-    this.top = screenTop(this, { icon: 'userplus', title: '술집', right: [['마정석', meta.stones, 0x2fbfb2, 'gem']] });
+    this.top = screenTop(this, { icon: 'userplus', title: '술집', right: [['마정석', meta.stones, 0x2fbfb2, 'gem']], close: () => this.leave() }); // 오른쪽 위 X = 영지로 (2026-12-01)
     this.timerText = this.top.sub;
     this.cards = this.add.container(0, 0);
     screenDock(this, DOCK.y, DOCK.tab, null);

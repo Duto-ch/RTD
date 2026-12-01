@@ -3,7 +3,7 @@ import { hiRes } from '../systems/hires.js';
 import { GAME_W, GAME_H, UI_PX } from '../config.js';
 import { addLobbyWind } from '../ui/lobbyWind.js';
 import { createParade } from '../ui/lobbyParade.js';
-import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFrame } from '../ui/theme.js';
+import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFrame, roundIconButton, ROUND_BTN_R } from '../ui/theme.js';
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { UPGRADES } from '../data/upgrades.js';
@@ -131,8 +131,11 @@ export class LobbyScene extends Phaser.Scene {
     ];
     const w = 150;
     const gap = 12;
+    // 2026-12-01 사용자 요청: 마정석 오른쪽에 메뉴 버튼 (ESC 메뉴) — 재화는 그만큼 왼쪽으로
+    this.menuBtn = roundIconButton(this, GAME_W - 16 - ROUND_BTN_R, H / 2, 'menu', () => !this.guide?.modal && this.toggleMenu());
+    const xr = GAME_W - 16 - ROUND_BTN_R * 2 - gap;
     cur.forEach(([label, n, col, icon], i) => {
-      const x = GAME_W - 16 - (cur.length - i) * w - (cur.length - 1 - i) * gap;
+      const x = xr - (cur.length - i) * w - (cur.length - 1 - i) * gap;
       // 2026-11-25 시안: 아이콘 작게 · 글자 한 줄
       discImage(this, x + 14, H / 2, { r: 11, fill: col, icon });
       uiText(this, x + 32, H / 2, `${label} ${n.toLocaleString()}`, 15, CSS.ink, 'bold').setOrigin(0, 0.5);
