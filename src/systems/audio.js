@@ -700,12 +700,24 @@ class Chiptune {
 
   /**
    * 명령 실패 경고음 (2026-12-01 시안 — 골드 부족·칸 가득·못 하는 동작). 0.25초 간격.
-   * 시안 3종: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-' · 'c' 부드러운 나무 두드림 '톡톡'
+   * 시안: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-'(0.2초) · 'b1' 짧은 버저 '붓' · 'b2' 빠른 두 번 '부붓' · 'c' 부드러운 나무 두드림 '톡톡'
    */
   deny(kind = 'a') {
     if (!this.ready || !this.throttle('deny', 0.25)) return;
     const t = this.ctx.currentTime;
-    if (kind === 'b') {
+    if (kind === 'b1') {
+      // B 빠르게 ① 짧게 한 번 '붓' (0.11초)
+      this.tone(this.sfx, 'sawtooth', 118, t, 0.11, 0.17);
+      this.tone(this.sfx, 'sawtooth', 124, t, 0.11, 0.17);
+      this.tone(this.sfx, 'square', 59, t, 0.11, 0.1);
+    } else if (kind === 'b2') {
+      // B 빠르게 ② 짧게 두 번 '부붓' (0.06초 × 2, 사이 0.03초)
+      for (const at of [0, 0.09]) {
+        this.tone(this.sfx, 'sawtooth', 118, t + at, 0.06, 0.17);
+        this.tone(this.sfx, 'sawtooth', 124, t + at, 0.06, 0.17);
+        this.tone(this.sfx, 'square', 59, t + at, 0.06, 0.1);
+      }
+    } else if (kind === 'b') {
       this.tone(this.sfx, 'sawtooth', 118, t, 0.2, 0.16);
       this.tone(this.sfx, 'sawtooth', 124, t, 0.2, 0.16);
       this.tone(this.sfx, 'square', 59, t, 0.2, 0.1);
