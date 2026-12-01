@@ -698,6 +698,29 @@ class Chiptune {
     ['D5', 'A5', 'E6'].forEach((n) => this.tone(this.sfx, 'triangle', hz(n), t + 0.4, 1.1, 0.06, { attack: 0.3 }));
   }
 
+  /**
+   * 명령 실패 경고음 (2026-12-01 시안 — 골드 부족·칸 가득·못 하는 동작). 0.25초 간격.
+   * 시안 3종: 'a' 내려가는 두 음 '뚜-둥' · 'b' 낮은 버저 '부-' · 'c' 부드러운 나무 두드림 '톡톡'
+   */
+  deny(kind = 'a') {
+    if (!this.ready || !this.throttle('deny', 0.25)) return;
+    const t = this.ctx.currentTime;
+    if (kind === 'b') {
+      this.tone(this.sfx, 'sawtooth', 118, t, 0.2, 0.16);
+      this.tone(this.sfx, 'sawtooth', 124, t, 0.2, 0.16);
+      this.tone(this.sfx, 'square', 59, t, 0.2, 0.1);
+    } else if (kind === 'c') {
+      this.tone(this.sfx, 'triangle', hz('E4'), t, 0.07, 0.3, { to: hz('C4'), attack: 0.002 });
+      this.noise(this.sfx, t, 0.02, 0.08, 'bandpass', 1200);
+      this.tone(this.sfx, 'triangle', hz('B3'), t + 0.1, 0.1, 0.3, { to: hz('G3'), attack: 0.002 });
+      this.noise(this.sfx, t + 0.1, 0.02, 0.08, 'bandpass', 900);
+    } else {
+      this.tone(this.sfx, 'p25', hz('E4'), t, 0.08, 0.16);
+      this.tone(this.sfx, 'p25', hz('A#3'), t + 0.1, 0.16, 0.16, { to: hz('A3') });
+      this.tone(this.sfx, 'triangle', hz('A#2'), t + 0.1, 0.16, 0.14);
+    }
+  }
+
   /** 치명타: 날카로운 '칭' (자주 나니 짧고 작게, 0.1초 간격) */
   crit() {
     if (!this.ready || !this.throttle('crit', 0.1)) return;
