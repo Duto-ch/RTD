@@ -326,3 +326,4 @@
 - 2026-12-01 VHS 효과 기본 켜짐 (저장값 없으면 켬 · 자동화 브라우저는 꺼짐, `src/systems/vhs.js`)
 - 2026-12-01 ponytail 플러그인 설치 (사용자 요청 — 모든 세션): `.claude/settings.json` 에 마켓플레이스 `DietrichGebert/ponytail` + `ponytail@ponytail` 켬 (작업 방식 = 가장 작은 변경, 스킬 6개·훅 — 기록은 로컬 `~/.config/ponytail/` 만, 웹훅 없음)
 - 2026-12-01 전투: 필드·대기석 용병 마우스 오버 → 이름·별·시너지 상징 툴팁 · 웨이브 끝나면 아래 독 용병 카드 → 상점
+- 2026-12-01 로그라이트 빚 갚기 기획서 초안 `docs/drafts/roguelite-debt/DRAFT.md` (사용자 아이디어 — 게임 미적용, 정할 것 5개)
