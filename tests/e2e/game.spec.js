@@ -2603,3 +2603,35 @@ test('시작 화면 → 타이틀 (타이틀 곡)', async ({ page }) => {
   expect(a.track).toBe('title');
   expect(a.gate).toBe(false);
 });
+
+test('용병 이름 툴팁 · 웨이브 끝 상점 (2026-12-01): 필드·대기석 용병에 마우스를 올리면 이름·시너지 상징 · 웨이브가 끝나면 용병 카드 대신 상점', async ({ page }) => {
+  const errors = await startGame(page);
+  const pos = await game(page, () => {
+    const g = window.game.scene.getScene('Game');
+    g.gold = 9999;
+    for (let k = 0; k < 4; k++) { for (let i = 0; i < 6; i++) g.buy(i); g.reroll(); }
+    const all = g.children.list.filter((o) => o.heroName);
+    const f = all.find((m) => !m.reserved);
+    const r = all.find((m) => m.reserved);
+    return { f: [f.x, f.y], r: r ? [r.x, r.y] : null };
+  });
+  for (const at of [pos.f, pos.r].filter(Boolean)) {
+    await page.mouse.move(at[0], at[1]);
+    await page.waitForFunction(() => !!window.game.scene.getScene('Game').hud.mercHover);
+    const h = await game(page, () => { const { merc, container } = window.game.scene.getScene('Game').hud.mercHover; return { name: merc.heroName, texts: container.list.filter((o) => o.text).map((o) => o.text), badges: container.list.filter((o) => o.traitKey).map((o) => o.traitKey), cls: merc.char.cls, origin: merc.char.origin }; });
+    expect(h.texts[0].startsWith(h.name)).toBe(true);
+    expect(h.badges).toEqual([h.cls, h.origin]);
+  }
+  await page.mouse.move(5, 540);
+  await page.waitForFunction(() => !window.game.scene.getScene('Game').hud.mercHover);
+  // 용병 카드를 보고 있다가 웨이브가 끝나면 상점으로
+  const r = await game(page, () => {
+    const g = window.game.scene.getScene('Game');
+    g.select(g.children.list.find((o) => o.heroName && !o.reserved));
+    const before = g.hud.infoBox.visible;
+    g.endWave();
+    return { before, info: g.hud.infoBox.visible, shop: g.hud.shopBox.visible };
+  });
+  expect(r).toEqual({ before: true, info: false, shop: true });
+  expect(errors).toEqual([]);
+});

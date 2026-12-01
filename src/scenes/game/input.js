@@ -52,16 +52,21 @@ export class BattleInput {
       if (!objs.length) this.select(null);
     });
     this.scene.input.on('gameobjectover', (_p, obj) => {
-      if (obj instanceof Mercenary) this.hovered = obj;
+      if (!(obj instanceof Mercenary)) return;
+      this.hovered = obj;
+      if (!obj.dragging) this.scene.hud.showMercHover(obj); // 이름·시너지 상징 (2026-12-01 사용자 요청)
     });
     this.scene.input.on('gameobjectout', (_p, obj) => {
-      if (this.hovered === obj) this.hovered = null;
+      if (this.hovered !== obj) return;
+      this.hovered = null;
+      this.scene.hud.hideMercHover();
     });
     // 용병 끌기: 월드 좌표로 (포인터의 worldX 는 마지막에 맞은 카메라 좌표라 UI 위에서는 다르다 — 직접 바꾼다)
     this.scene.input.on('dragstart', (p, obj) => {
       if (!(obj instanceof Mercenary) || this.scene.over) return;
       const w = worldPoint(this.scene, p);
       obj.dragging = true;
+      this.scene.hud.hideMercHover();
       audio.pick();
       obj.setReserveClip(null); // 대기석에서 끌어내면 칸 모양 자르기 풀기 (2026-11-24)
       obj.dragOff = { x: obj.x - w.x, y: obj.y - w.y };
@@ -90,6 +95,11 @@ export class BattleInput {
     const g = this.scene.rangeGfx;
     g.clear();
     // PC (2026-11-22): 고른 용병이 없으면 마우스를 올린 용병의 사거리
+    // 올려 둔 용병이 팔려 사라지면 이름 툴팁도 닫는다
+    if (this.hovered && !this.hovered.active) {
+      this.hovered = null;
+      this.scene.hud.hideMercHover();
+    }
     const m = this.scene.selected?.active ? this.scene.selected : this.hovered;
     if (!m || !m.active || m.reserved || m.dragging) return;
     const st = m.getStats(this.scene.relics, this.scene.gameTime);

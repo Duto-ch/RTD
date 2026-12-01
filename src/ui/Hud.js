@@ -424,6 +424,46 @@ export class Hud {
     this.relicTip = null;
   }
 
+  /**
+   * 필드·대기석 용병 이름 툴팁 (2026-12-01 사용자 요청): 마우스를 올리면 머리 위에 이름(별) + 계열·출신 상징.
+   * 용병은 월드 좌표 → UI 좌표(÷ UI_SCALE). 위 바에 걸리면 발 아래로
+   */
+  showMercHover(m) {
+    const s = this.s;
+    this.hideMercHover();
+    if (!m?.active) return;
+    const name = uiText(s, 0, 0, `${m.heroName} ${'★'.repeat(m.star)}`, 12, m.isHero ? CSS.gold : CSS.ink, 'bold').setOrigin(0, 0.5);
+    const r = 8;
+    const pad = 8;
+    const gap = 4;
+    const w = Math.ceil(pad + name.width + gap + (r * 2 + 2) * 2 + gap + pad);
+    const h = 28;
+    const ux = m.x / UI_SCALE;
+    const uy = m.y / UI_SCALE;
+    const left = Math.round(Phaser.Math.Clamp(ux - w / 2, 6, GAME_W - 6 - w));
+    let top = Math.round(uy - 22 - h);
+    if (top < HUD.syn.y + HUD.syn.h + 4) top = Math.round(uy + 22);
+    const c = s.add.container(0, 0).setDepth(DEPTH.overlay - 0.6); // 글자·배지는 화면 좌표로 놓고 springTip 이 축 기준으로 옮긴다
+    c.add(panelImage(s, left + w / 2, top + h / 2, 'strip', w, h));
+    name.setPosition(left + pad, top + h / 2);
+    c.add(name);
+    let bx = left + pad + name.width + gap + r + 1;
+    for (const k of [m.char.cls, m.char.origin]) {
+      const b = traitBadge(s, bx, top + h / 2, k, r, true, { tip: false });
+      b.traitKey = k;
+      c.add(b);
+      bx += r * 2 + 2 + gap;
+    }
+    c.auditOk = true; // 잠깐 뜨는 툴팁 (ui-audit 제외)
+    springTip(s, c, left + w / 2, top + h);
+    this.mercHover = { merc: m, container: c };
+  }
+
+  hideMercHover() {
+    this.mercHover?.container.destroy();
+    this.mercHover = null;
+  }
+
   // ───────────────────────── 하단: 상점 6칸 + 영지·리롤 + 배속·메뉴·강화 (룰 v2, 2026-11-20) ─────────────────────────
   createBottom() {
     const s = this.s;
