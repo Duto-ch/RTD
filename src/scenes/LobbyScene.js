@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import { hiRes } from '../systems/hires.js';
-import { GAME_W, GAME_H, UI_PX, PX } from '../config.js';
+import { GAME_W, GAME_H, UI_PX } from '../config.js';
 import { Button } from '../ui/Button.js';
 import { addLobbyWind } from '../ui/lobbyWind.js';
 import { createParade } from '../ui/lobbyParade.js';
-import { panel, uiText, drawIcon, CSS, C, coverImage, discImage, tabBar, shapeImage, gradeFrame } from '../ui/theme.js';
+import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFrame } from '../ui/theme.js';
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { UPGRADES } from '../data/upgrades.js';
-import { ROSTER_BY_ID, GRADES, DECK_RULES } from '../data/roster.js';
+import { ROSTER_BY_ID, DECK_RULES } from '../data/roster.js';
 import { charImage } from '../objects/Mercenary.js';
 import { Kinetic } from '../ui/kinetic.js';
 import { dissolveTo } from '../ui/dissolve.js';

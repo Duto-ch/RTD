@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { hiRes } from '../systems/hires.js';
 import { GAME_W, GAME_H, DOT } from '../config.js';
 import { Button } from '../ui/Button.js';
-import { panel, panelImage, uiText, drawIcon, CSS, discImage } from '../ui/theme.js';
+import { panel, panelImage, uiText, CSS, discImage } from '../ui/theme.js';
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { metaBonus } from '../data/upgrades.js';

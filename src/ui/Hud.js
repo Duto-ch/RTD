@@ -7,10 +7,10 @@ import { GAME_W, GAME_H, PX, UI_PX, UI_SCALE, COZY, FIELD_X, FIELD_Y, FIELD_SIZE
 import { charImage } from '../objects/Mercenary.js';
 import { Button } from './Button.js';
 import { meta } from '../systems/meta.js';
-import { panel, panelKey, panelImage, titleTab, closeButton, uiText, drawIcon, onLight, traitBadge, edgeBar, tabBar, discImage, pillImage, gradeFrame, C, CSS, ATTR_CSS_DARK } from './theme.js';
+import { panel, panelKey, panelImage, titleTab, closeButton, uiText, drawIcon, onLight, traitBadge, tabBar, discImage, pillImage, gradeFrame, C, CSS } from './theme.js';
 export { traitBadge };
 import { describeSkill } from '../data/skills.js';
-import { STYLES, TRAIT_TEXT, GRADES, ROSTER_BY_ID } from '../data/roster.js';
+import { STYLES, TRAIT_TEXT, ROSTER_BY_ID } from '../data/roster.js';
 import { starSkill, MAX_STAR } from '../data/stars.js';
 import { TRAITS, tierIndex, sortedTraits } from '../data/synergy.js';
 import { SHOP, priceOf } from '../data/shop.js';
@@ -21,7 +21,7 @@ import { PATH_LENGTH } from '../systems/path.js';
 import { setArt, playBase } from '../systems/customArt.js';
 import { audio } from '../systems/audio.js';
 import { vhs } from '../systems/vhs.js';
-import { worldPoint, uiPoint, toUi } from '../systems/hires.js';
+import { worldPoint, uiPoint } from '../systems/hires.js';
 
 // 몬스터 길 바깥 가장자리 (필드를 둘러싼 사각형)
 // 위·아래 바 = 화면 좌우 끝까지, 화면 끝은 각지게 (2026-11-22 사용자 요청)

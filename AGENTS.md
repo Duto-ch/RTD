@@ -38,6 +38,7 @@
 ## 작업 규칙
 - 이 프로젝트 폴더 밖의 파일(다른 프로젝트)은 수정하지 않는다.
 - 밸런스 수치는 코드에 흩지 말고 `config.js` 의 BALANCE 또는 `src/data/` 에 둔다.
+- **죽은 코드 금지 (2026-12-01 사용자 결정)**: 안 쓰는 import·어디서도 안 부르는 export·최상위 함수·상수는 남기지 않고 바로 지운다(주석 처리·`_` 이름으로 남기기도 금지). `tests/unit/dead-code.test.js` 가 `src/` 를 검사해 PR 의 GitHub 테스트에서 걸린다 — 도구·테스트·`docs/drafts` 에서만 쓰는 export 는 쓰는 것으로 친다
 - 사용자가 정한 규칙(웨이브·비용·상성 등)을 바꾸면 `tests/unit/` 의 해당 테스트도 함께 고친다. 테스트를 지워서 통과시키지 않는다.
 - 새 기능에는 `tests/e2e/game.spec.js` 에 실제 조작 테스트를 하나 추가한다.
 - PixelLab·OpenAI 토큰은 저장소에 넣지 않는다 (`.mcp.json` 의 `Bearer proxy-injected` 자리에 환경 비밀값이 들어간다).

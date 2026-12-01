@@ -3,7 +3,7 @@ import { hiRes } from '../systems/hires.js';
 import { Kinetic } from '../ui/kinetic.js';
 import { GAME_W, GAME_H } from '../config.js';
 import { Button } from '../ui/Button.js';
-import { panel, uiText, drawIcon, CSS, screenTop, screenDock } from '../ui/theme.js';
+import { panel, uiText, CSS, screenTop, screenDock } from '../ui/theme.js';
 
 // 우주 배경 아트 640x360 → UI 1280x720 (×2) → 화면 1920x1080 에서 아트 1px = 3x3 (2026-11-23 사용자 요청)
 const SPACE_PX = GAME_W / 640;

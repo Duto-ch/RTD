@@ -23,7 +23,6 @@ export const GRADE_COLORS = Object.fromEntries(
 );
 const LV5 = 0xffe066;
 const DIGIT = { 1: ['.w.', 'ww.', '.w.', '.w.', 'www'], 2: ['ww.', '..w', '.w.', 'w..', 'www'], 3: ['ww.', '..w', '.w.', '..w', 'ww.'], 4: ['w.w', 'w.w', 'www', '..w', '..w'], 5: ['www', 'w..', 'ww.', '..w', 'ww.'] };
-const SHIELD = ['ooooooooo', 'olllllllo', 'olbbbbbbo', 'olbbbbbbo', 'olbbbbbbo', 'olbbbbbbo', '.obbbbbo.', '..obbbo..', '...ooo...'];
 
 /** 받침 고리 도트 [[x, y, color]] — part: 'back'(캐릭터 뒤) | 'front'(앞). 2도트 두께 + 진한 외곽선 */
 export function ringPixels(grade, part) {
