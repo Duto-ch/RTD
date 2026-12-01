@@ -1,7 +1,7 @@
 // VHS 홈비디오 효과 (2026-11-24 시험판, 사용자 요청) — 주사선·색 번짐(색수차)·잡음 알갱이·가끔 지나가는 노이즈 띠·트래킹 떨림·바랜 색·옅은 비네트
 // 전투 장면은 카메라가 4개라 카메라마다 후처리를 걸면 효과가 겹친다 → 게임 캔버스를 매 프레임 한 장으로 받아
 // 그 위에 덮은 WebGL 캔버스에서 셰이더를 한 번만 돌린다(화면 전환·창까지 모두 같은 효과). 포인터는 아래 게임 캔버스로 그대로 간다.
-// 켜기: ESC 메뉴 'VHS 효과' 또는 주소 ?vhs=1 (저장 키 rtd-vhs)
+// 기본 켜짐 (2026-12-01, 자동화 브라우저는 꺼짐) · ESC 메뉴 'VHS 효과' 로 끄고 켜기 · 주소 ?vhs=1/0 (저장 키 rtd-vhs)
 import { storage } from './storage.js';
 
 const KEY = 'rtd-vhs';
@@ -73,7 +73,9 @@ export const vhs = {
   init(game) {
     this.game = game;
     const q = new URLSearchParams(window.location.search).get('vhs');
-    this.enabled = q != null ? q !== '0' : storage.get(KEY) === '1';
+    // 2026-12-01 사용자 결정: 기본 켜짐 — 저장값이 없으면 켬. 자동화 브라우저(테스트·ui-audit)는 화면 검사를 위해 기본 꺼짐
+    const saved = storage.get(KEY);
+    this.enabled = q != null ? q !== '0' : saved != null ? saved === '1' : !navigator.webdriver;
     game.events.on('postrender', () => this.draw());
   },
 

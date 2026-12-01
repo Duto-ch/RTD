@@ -432,6 +432,10 @@ test('명성 강화 트리: 노드를 눌러 선택 → 강화 → 게임에 반
   expect(await game(page, () => !!window.game.scene.getScene('Upgrade').startBtn)).toBe(false);
   await clickAt(page, () => { const b = window.game.scene.getScene('Upgrade').lobbyBtn; return { x: b.x, y: b.y }; });
   await settled(page, 'Lobby');
+  // 출전 = 병영·술집 사이 아래 마름모 (2026-12-01)
+  const gp = await game(page, () => { const l = window.game.scene.getScene('Lobby'); const { barracks: b, tent: t, go: g } = l.spots; return { mid: (b.x + t.x) / 2, gx: g.x, below: g.y > b.y && g.y > t.y }; });
+  expect(Math.abs(gp.gx - gp.mid)).toBeLessThanOrEqual(1);
+  expect(gp.below).toBe(true);
   await clickAt(page, () => { const b = window.game.scene.getScene('Lobby').goBtn; return { x: b.x, y: b.y }; });
   await settled(page, 'Game');
   expect(await game(page, () => window.game.scene.getScene('Game').bonus.dmg)).toBeCloseTo(0.15);
@@ -2523,7 +2527,7 @@ test('버그 회귀 (2026-11-23): 전투 중 강화 창 → 닫고 전투로 버
   expect(errors).toEqual([]);
 });
 
-test('VHS 효과 시험판 (2026-11-24): 기본은 꺼짐 · ESC 메뉴에서 켜면 게임 화면 위에 효과 캔버스(포인터는 통과) · 다시 누르면 꺼짐 · 저장', async ({ page }) => {
+test('VHS 효과 (2026-11-24 · 2026-12-01 기본 켜짐 — 자동화 브라우저는 꺼짐): 자동화에서 기본은 꺼짐 · ESC 메뉴에서 켜면 게임 화면 위에 효과 캔버스(포인터는 통과) · 다시 누르면 꺼짐 · 저장', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
