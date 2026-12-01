@@ -2527,7 +2527,7 @@ test('버그 회귀 (2026-11-23): 전투 중 강화 창 → 닫고 전투로 버
   expect(errors).toEqual([]);
 });
 
-test('VHS 효과 시험판 (2026-11-24): 기본은 꺼짐 · ESC 메뉴에서 켜면 게임 화면 위에 효과 캔버스(포인터는 통과) · 다시 누르면 꺼짐 · 저장', async ({ page }) => {
+test('VHS 효과 (2026-11-24 · 2026-12-01 기본 켜짐 — 자동화 브라우저는 꺼짐): 자동화에서 기본은 꺼짐 · ESC 메뉴에서 켜면 게임 화면 위에 효과 캔버스(포인터는 통과) · 다시 누르면 꺼짐 · 저장', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
