@@ -21,8 +21,8 @@ import { openSettingsMenu, quitApp } from '../ui/settingsMenu.js';
 const SPOTS = ['tower', 'barracks', 'tent', 'forge'];
 const ROW_GAP = 16; // 가로 1열 마름모 꼭짓점 사이 (2026-11-25)
 // 메뉴 마름모 (2026-11-25 시안): 한 변 · 모서리 둥글기 · 이웃과 간격 · 대형 가운데
-// 2026-12-01 사용자 요청: 출전 = 병영·술집 사이 아래 마름모 → 두 줄(4 + 1) 묶음이 위 바 아래 ~ 아래 독 위 가운데에 오도록 위 줄을 ROW_DROP/2 만큼 올림
-const DIAMOND = { side: 92, r: 16, cx: GAME_W / 2, cy: (48 + 598) / 2 };
+// 2026-12-01 사용자 요청: 출전 = 병영·술집 사이 아래 마름모 → 두 줄(4 + 1) 묶음 가운데 = cy (위 줄 ROW_DROP/2 위 · 출전 아래)
+const DIAMOND = { side: 92, r: 16, cx: GAME_W / 2, cy: (48 + 598) / 2 + 24 }; // 2026-12-01 사용자 요청: 묶음 전체 조금 아래로 (+24)
 const HALF = (DIAMOND.side * Math.SQRT2) / 2; // 가운데 → 꼭짓점
 const STEP = HALF * 2 + ROW_GAP; // 가로 이웃 가운데 사이
 const ROW_DROP = STEP / 2; // 출전 마름모가 아래로 내려간 만큼 (이웃 마름모와 변이 나란하게 맞물림)
@@ -174,7 +174,7 @@ export class LobbyScene extends Phaser.Scene {
       ctx.restore();
     };
     c.add(shapeImage(this, 0, 0, `lobby_diamond_g2_${id === 'go' ? 'go_' : ''}${S}_${DIAMOND.r}`, half * 2 + 4, half * 2 + 12, draw));
-    c.add(discImage(this, 0, -16, { r: 16.5, fill: pal.disc, line: parseInt(pal.lip.slice(1), 16), lw: 3, icon, iconColor: pal.iconColor }));
+    c.add(discImage(this, 0, -16, { r: 16.5, fill: pal.disc, line: parseInt(pal.lip.slice(1), 16), lw: 3, icon, iconColor: pal.iconColor, iconDx: id === 'go' ? 1 : 0 })); // 출전 재생 삼각형은 왼쪽으로 쏠린 모양 → 한 칸 오른쪽 (2026-12-01)
     c.add(uiText(this, 0, 20, name, 16.5, pal.text || CSS.ink, 'bold').setOrigin(0.5));
     // 살 수 있는 노드 수 (성탑)
     if (id === 'tower') {

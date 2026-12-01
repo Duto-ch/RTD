@@ -633,14 +633,14 @@ export function gradeFrame(scene, x, y, w, h, grade, { r = 10, lw = 3, fill = '#
 const hex = (c) => `#${(c >>> 0).toString(16).padStart(6, '0')}`;
 
 /** 캔버스에 도트 아이콘(theme ICONS, 7칸 × 2 논리 px)을 가운데 (0,0) 에 */
-export function paintIcon(ctx, type, color) {
+export function paintIcon(ctx, type, color, dx = 0) {
   const map = ICONS[type];
   if (!map) return;
   map.forEach((row, j) =>
     [...row].forEach((ch, i) => {
       if (ch === '.') return;
       ctx.fillStyle = ch === 'y' ? '#ffd36a' : hex(color);
-      ctx.fillRect(-7 + i * 2, -7 + j * 2, 2, 2);
+      ctx.fillRect(-7 + (i + dx) * 2, -7 + j * 2, 2, 2); // dx = 아이콘 도트 칸 단위 가로 이동 (모양 무게 중심 맞추기)
     })
   );
 }
@@ -716,12 +716,12 @@ export function discImage(scene, x, y, o) {
   const lw = o.line != null ? o.lw ?? 2 : 0;
   const ring = o.ring ? o.ring.w : 0;
   const outer = o.r + lw / 2 + ring;
-  const id = o.id || `disc_${o.r}_${o.fill}_${o.line}_${lw}_${o.ring?.color}_${ring}_${o.icon}_${o.iconColor}`;
+  const id = o.id || `disc_${o.r}_${o.fill}_${o.line}_${lw}_${o.ring?.color}_${ring}_${o.icon}_${o.iconColor}${o.iconDx ? `_dx${o.iconDx}` : ''}`;
   const layers = [];
   if (ring) layers.push({ sdf: circleSdf(outer * R), color: o.ring.color });
   if (lw) layers.push({ sdf: circleSdf((o.r + lw / 2) * R), color: o.line });
   layers.push({ sdf: circleSdf((o.r - lw / 2) * R), color: o.fill });
-  const top = o.icon || o.draw ? (ctx) => { if (o.icon) paintIcon(ctx, o.icon, o.iconColor ?? 0xffffff); o.draw?.(ctx); } : null;
+  const top = o.icon || o.draw ? (ctx) => { if (o.icon) paintIcon(ctx, o.icon, o.iconColor ?? 0xffffff, o.iconDx || 0); o.draw?.(ctx); } : null;
   const key = sdfKey(scene, id, outer * 2, outer * 2, { layers, top, clip: circleSdf((o.r - lw / 2) * R), world: o.world, odd: o.icon ? iconOdd(o.world) : false });
   const img = scene.add.image(x, y, key).setScale(1 / R);
   if (o.icon) img.iconName = o.icon;
