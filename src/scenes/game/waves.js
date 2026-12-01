@@ -97,6 +97,8 @@ export class WaveDirector {
     this.scene.phase = 'prep';
     this.scene.waveTimer = BALANCE.prepTime;
     if (!this.scene.shopRefreshed) this.scene.refillShopNow();
+    // 2026-12-01 사용자 요청: 아래 독에 용병 카드(다른 정보)를 보고 있었으면 바로 상점으로
+    if (this.scene.selected) this.scene.select(null);
     this.scene.toast(`웨이브 클리어 · 정비 시간 ${BALANCE.prepTime}초`);
     this.scene.refreshShop();
     this.scene.refreshHud();
