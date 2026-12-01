@@ -25,6 +25,14 @@ export function splitCams(scene) {
   const W = scene.scale.width;
   const H = scene.scale.height;
   const world = scene.cameras.main.setOrigin(0, 0).setZoom(RES);
+  // 시안 (2026-12-01): 전장 확대 ?bz=1.5 — 도트 2px → 3px (정수라 픽셀이 일그러지지 않음). 필드 가운데를 위·아래 바 사이 가운데에
+  const bz = Number(new URLSearchParams(window.location.search).get('bz')) || 1;
+  if (bz !== 1) {
+    world.setZoom(RES * bz);
+    // 필드 가운데(월드 960,540)가 화면 (960, sy) 에 오게 — sy 492: 바깥 길 위 끝이 시너지 탭 아래, 아래 끝이 대기석 탭 위
+    const sy = Number(new URLSearchParams(window.location.search).get('bzy')) || 492;
+    world.setScroll(960 - 960 / bz, 540 - sy / bz);
+  }
   const ui = scene.cameras.add(0, 0, W, H).setOrigin(0, 0).setZoom(RES * UI_SCALE);
   const top = scene.cameras.add(0, 0, W, H).setOrigin(0, 0).setZoom(RES);
   const over = scene.cameras.add(0, 0, W, H).setOrigin(0, 0).setZoom(RES * UI_SCALE);
