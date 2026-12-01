@@ -20,7 +20,7 @@ export class WaveDirector {
 
   updateWaves(dt) {
     // 정비 시간이 끝나면 다음 웨이브 (웨이브 중에는 시간이 흐르지 않는다 — 몬스터를 다 잡아야 끝)
-    if (!this.inWave) {
+    if (!this.inWave && !this.scene.tutorialStage) { // 튜토리얼 스테이지는 안내가 웨이브를 부른다
       this.scene.waveTimer -= dt;
       if (this.scene.waveTimer <= 0) this.startWave(this.scene.wave + 1);
     }
@@ -92,6 +92,8 @@ export class WaveDirector {
     if (!this.scene.shopRefreshed) this.scene.refillShopNow();
     // 2026-12-01 사용자 요청: 아래 독에 용병 카드(다른 정보)를 보고 있었으면 바로 상점으로
     if (this.scene.selected) this.scene.select(null);
+    this.scene.guide?.notify('waveClear');
+    if (this.scene.tutorialStage === false && this.scene.wave === 0) this.scene.endTutorialStage(); // 연습 웨이브 도중 건너뛴 경우
     this.scene.toast(`웨이브 클리어 · 정비 시간 ${BALANCE.prepTime}초`);
     this.scene.refreshShop();
     this.scene.refreshHud();
@@ -104,18 +106,35 @@ export class WaveDirector {
 
   /** 바로 시작: 정비 시간에 남은 시간을 건너뛰고 다음 웨이브 (실수 연타 방지 0.6초) */
   callNextWave() {
-    if (this.scene.menuOpen || this.scene.tut.open || this.inWave || !this.canCallNextWave) return;
+    if (this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal || this.inWave || !this.canCallNextWave) return;
     const now = this.scene.time.now;
     if (now - (this.lastCall || 0) < 600) return;
     this.lastCall = now;
+    if (this.scene.tutorialStage) {
+      if (this.scene.guide?.waiting('waveStart')) this.startPracticeWave();
+      return;
+    }
     this.startWave(this.scene.wave + 1);
     audio.coin();
     this.scene.refreshHud();
   }
 
+  /** 튜토리얼 연습 웨이브 (2026-12-01): 1웨이브 몬스터 10기 — 웨이브 번호는 그대로 0 */
+  startPracticeWave() {
+    this.scene.phase = 'wave';
+    this.scene.shopRefreshed = false;
+    this.scene.spawnQueue.push(...Array(10).fill('normal'));
+    this.spawnInterval = 0.7;
+    this.spawnTimer = 0;
+    audio.waveStart('normal', 1);
+    this.scene.showBanner('연습 웨이브', '몬스터 10기');
+    this.scene.guide?.notify('waveStart');
+    this.scene.refreshHud();
+  }
+
   spawnMonster(entry) {
     const [kind, variant = null] = entry.split(':'); // 특수 몬스터는 'normal:<종류>' (2026-11-24)
-    const m = new Monster(this.scene, kind, Phaser.Utils.Array.GetRandom(this.waveAttrs), this.scene.wave, kind === 'boss' && isMilestoneWave(this.scene.wave), variant);
+    const m = new Monster(this.scene, kind, Phaser.Utils.Array.GetRandom(this.waveAttrs), Math.max(1, this.scene.wave), kind === 'boss' && isMilestoneWave(this.scene.wave), variant);
     this.scene.monsters.push(m);
     if (variant && kind === 'normal') this.scene.tut.show('special');
     if (m.eliteSkill) {

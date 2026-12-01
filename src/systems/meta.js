@@ -23,6 +23,9 @@ export const meta = {
   load() {
     const saved = storage.getJSON(KEY);
     this.data = saved && typeof saved === 'object' ? { ...fresh(), ...saved } : fresh();
+    // 안내 튜토리얼 (2026-12-01): 이미 해 본 사람(기록·명성이 있는 저장)은 처음 안내를 건너뛴다
+    const t = this.data.tutorial || {};
+    if (!t.guide && ((this.data.best?.normal || 0) > 0 || (this.data.totalFame || 0) > 0)) this.data.tutorial = { seen: {}, off: false, ...t, guide: { battle: true, lobby: true, upgrade: true } };
     return this;
   },
 
@@ -46,9 +49,30 @@ export const meta = {
     this.data.tutorial = { seen: {}, ...this.data.tutorial, off: v };
     this.save();
   },
-  /** 처음부터 다시 보기 */
+  /** 처음부터 다시 보기 — 안내 튜토리얼(전투 스테이지·영지·성탑)도 다시 */
   resetTutorial() {
-    this.data.tutorial = { seen: {}, off: false };
+    this.data.tutorial = { seen: {}, off: false, guide: {}, guideStep: {} };
+    this.save();
+  },
+
+  // ── 안내 튜토리얼 (2026-12-01): 'battle' 전투 튜토리얼 스테이지 · 'lobby' 영지 · 'upgrade' 성탑 ──
+  guideDone(name) {
+    return !!this.data.tutorial?.guide?.[name];
+  },
+  setGuideDone(name) {
+    const t = { seen: {}, off: false, ...this.data.tutorial };
+    t.guide = { ...t.guide, [name]: true };
+    this.data.tutorial = t;
+    this.save();
+  },
+  /** 장면을 넘어가는 안내(영지 → 성탑 → 영지)가 이어서 시작할 단계 */
+  guideStep(name) {
+    return this.data.tutorial?.guideStep?.[name] || 0;
+  },
+  setGuideStep(name, i) {
+    const t = { seen: {}, off: false, ...this.data.tutorial };
+    t.guideStep = { ...t.guideStep, [name]: i };
+    this.data.tutorial = t;
     this.save();
   },
 

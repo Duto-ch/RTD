@@ -759,7 +759,7 @@ test('배속 버튼 하나로: x1 → x2 → x3 → 정지 → x1 (정지 버튼
   const step = async () => {
     const b = await game(page, () => { const b = window.game.scene.getScene('Game').hud.speedBtn; return { x: b.x, y: b.y }; });
     await page.mouse.click(b.x * UI, b.y * UI);
-    return game(page, () => { const g = window.game.scene.getScene('Game'); return `${g.paused ? '정지' : 'x' + g.speed}:${g.hud.speedBtn.label.text}`; });
+    return game(page, () => { const g = window.game.scene.getScene('Game'); return `${g.paused ? '정지' : 'x' + g.speed}:${g.hud.speedBtn.label.text.split('\n')[0]}`; });
   };
   expect(await game(page, () => window.game.scene.getScene('Game').hud.pauseBtn)).toBeUndefined();
   expect(await step()).toBe('x2:x2');
@@ -771,7 +771,7 @@ test('배속 버튼 하나로: x1 → x2 → x3 → 정지 → x1 (정지 버튼
   await page.screenshot({ path: SHOT('35-speed-paused') });
   expect(await step()).toBe('x1:x1');
   // 단축키 1·2·3: 속도 바로 선택, 정지 중이면 풀린다
-  const now = () => game(page, () => { const g = window.game.scene.getScene('Game'); return `${g.paused ? '정지' : 'x' + g.speed}:${g.hud.speedBtn.label.text}`; });
+  const now = () => game(page, () => { const g = window.game.scene.getScene('Game'); return `${g.paused ? '정지' : 'x' + g.speed}:${g.hud.speedBtn.label.text.split('\n')[0]}`; });
   await page.keyboard.press('3'); expect(await now()).toBe('x3:x3');
   await page.keyboard.press('1'); expect(await now()).toBe('x1:x1');
   await step(); await step(); await step(); expect(await now()).toBe('정지:정지');
@@ -1489,7 +1489,11 @@ test('영지 술집: 3명 · 마정석 고용(새 캐릭터 → 보유, 중복 �
 });
 
 test('튜토리얼: 기능을 처음 만나면 한 번만 뜨고 전투가 멈춘다 · 확인 · 끄기 · 다시 보기', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('rtd_tutorial_test', '1'));
+  // 안내 튜토리얼(전투 스테이지·영지)은 끝낸 저장으로 — 기능별 팁만 본다 (2026-12-01)
+  await page.addInitScript(() => {
+    localStorage.setItem('rtd_tutorial_test', '1');
+    if (!localStorage.getItem('rtd_meta_v3')) localStorage.setItem('rtd_meta_v3', JSON.stringify({ tutorial: { seen: {}, off: false, guide: { battle: true, lobby: true, upgrade: true } } }));
+  });
   const errors = await startGame(page);
   const tut = () => game(page, () => window.game.scene.getScene('Game').tut.open);
   await page.waitForFunction(() => window.game.scene.getScene('Game').tut.open === 'shop', null, { timeout: 5000 });
@@ -2661,5 +2665,95 @@ test('영지 Lv23 · 25명 (2026-12-01): 영지 레벨을 끝까지 올리면 �
   expect(r.cap).toBe(25);
   expect(r.field).toBe(25);
   expect(r.label).toMatch(/최고/);
+  expect(errors).toEqual([]);
+});
+
+test('안내 튜토리얼 (2026-12-01): 완전 처음이면 타이틀 → 전투 튜토리얼 스테이지 · 행동을 해야 다음 단계 · 연습 웨이브 → 끝나면 진짜 1웨이브 정비 · 첫 판 뒤 영지 안내 → 성탑 → 영지 → 출전', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem('rtd_tutorial_test', '1'));
+  await page.goto('/');
+  await settled(page, 'Title');
+  await page.mouse.click(960, 900);
+  await page.waitForFunction(() => window.game.scene.isActive('Game') && window.game.scene.getScene('Game').guide?.step, null, { timeout: 15000 });
+  expect(await game(page, () => ({ stage: window.game.scene.getScene('Game').tutorialStage, lobby: window.game.scene.isActive('Lobby') }))).toEqual({ stage: true, lobby: false });
+  const step = () => game(page, () => window.game.scene.getScene('Game').guide.step?.id);
+  // 설명 단계: '다음' 을 눌러야 넘어가고, 떠 있는 동안 전투 시간이 멈춘다
+  expect(await step()).toBe('intro');
+  const t0 = await game(page, () => window.game.scene.getScene('Game').gameTime);
+  await page.waitForTimeout(300);
+  expect(await game(page, () => window.game.scene.getScene('Game').gameTime)).toBe(t0);
+  for (let i = 0; i < 2; i++) {
+    const nb = await game(page, () => { const b = window.game.scene.getScene('Game').guide.nextBtn; return { x: b.x, y: b.y }; });
+    await page.mouse.click(nb.x * UI, nb.y * UI);
+    await page.waitForTimeout(150);
+  }
+  expect(await step()).toBe('buy');
+  // 행동 단계: 정비 시간이 흐르지 않고, 다른 행동으로는 넘어가지 않는다 → 상점 카드를 실제로 눌러 사면 다음
+  await game(page, () => window.game.scene.getScene('Game').reroll());
+  await page.waitForTimeout(400);
+  expect(await step()).toBe('buy');
+  expect(await game(page, () => window.game.scene.getScene('Game').waveTimer)).toBe(30);
+  await page.mouse.click(SHOP_X(0), 664 * UI);
+  await page.waitForFunction(() => window.game.scene.getScene('Game').guide.step?.id === 'move', null, { timeout: 5000 });
+  // 나머지는 행동을 코드로 (안내 순서대로)
+  const act = async (fn) => { await game(page, fn); await page.waitForTimeout(1300); };
+  await act(() => { const g = window.game.scene.getScene('Game'); const m = g.mercs[0]; g.handleDrop(m, m.x + 56, m.y); });
+  expect(await step()).toBe('star');
+  await act(() => { const g = window.game.scene.getScene('Game'); const id = g.mercs[0].char.id; for (let i = 0; i < 6; i++) if (g.shop[i] && !g.shop[i].sold && g.shop[i].id === id) g.buy(i); });
+  expect(await game(page, () => window.game.scene.getScene('Game').mercs[0].star)).toBe(2);
+  expect(await step()).toBe('synergy');
+  await act(() => window.game.scene.getScene('Game').guide.next());
+  await act(() => window.game.scene.getScene('Game').reroll());
+  await act(() => window.game.scene.getScene('Game').levelUpEstate());
+  expect(await step()).toBe('wave');
+  await page.keyboard.press('f'); // 바로 시작(F) → 연습 웨이브 (웨이브 번호는 그대로 0)
+  await page.waitForFunction(() => window.game.scene.getScene('Game').guide.step?.id === 'watch', null, { timeout: 5000 });
+  expect(await game(page, () => ({ phase: window.game.scene.getScene('Game').phase, wave: window.game.scene.getScene('Game').wave }))).toEqual({ phase: 'wave', wave: 0 });
+  await game(page, () => { const g = window.game.scene.getScene('Game'); g.spawnQueue = []; for (const m of [...g.monsters]) g.killMonster(m, null); g.cleanupMonsters(); });
+  await page.waitForFunction(() => window.game.scene.getScene('Game').guide.step?.id === 'select', null, { timeout: 5000 });
+  await act(() => { const g = window.game.scene.getScene('Game'); g.select(g.mercs[0]); });
+  await act(() => { const g = window.game.scene.getScene('Game'); g.equip(g.bench.indexOf('whet'), g.mercs[0]); });
+  expect(await step()).toBe('controls');
+  await act(() => window.game.scene.getScene('Game').guide.next());
+  await act(() => window.game.scene.getScene('Game').guide.next()); // 준비 완료 → 시작
+  const after = await game(page, () => { const g = window.game.scene.getScene('Game'); return { stage: g.tutorialStage, phase: g.phase, wave: g.wave, done: window.__rtd.meta.guideDone('battle'), seen: window.__rtd.meta.tutorialSeen('shop') }; });
+  expect(after).toEqual({ stage: false, phase: 'prep', wave: 0, done: true, seen: true });
+  // 단축키 표시 (2026-12-01): 단축키가 있는 버튼은 괄호로
+  const labels = await game(page, () => { const h = window.game.scene.getScene('Game').hud; return [h.nextWaveBtn, h.rerollBtn, h.estateBtn, h.speedBtn, h.menuBtn].map((b) => b.label.text); });
+  expect(labels[0]).toContain('(F)');
+  expect(labels[1]).toContain('(R)');
+  expect(labels[2]).toContain('(E)');
+  expect(labels[3]).toContain('(1·2·3)');
+  expect(labels[4]).toContain('(ESC)');
+  // 첫 판이 끝나 영지로 → 영지 안내
+  await game(page, () => { window.__rtd.meta.addFame(10); window.game.scene.getScene('Game').scene.start('Lobby'); });
+  await page.waitForFunction(() => window.game.scene.getScene('Lobby')?.guide?.step, null, { timeout: 15000 });
+  await game(page, () => window.game.scene.getScene('Lobby').guide.next());
+  await page.waitForTimeout(200);
+  await game(page, () => window.game.scene.getScene('Lobby').guide.next());
+  await page.waitForFunction(() => window.game.scene.getScene('Lobby').guide.step?.id === 'tower');
+  // 안내 중 Space 출전은 막힌다 (출전 단계에서만)
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(400);
+  expect(await game(page, () => window.game.scene.isActive('Lobby') && !window.game.scene.isActive('Game'))).toBe(true);
+  const tw = await game(page, () => { const c = window.game.scene.getScene('Lobby').spots.tower; return { x: c.x, y: c.y }; });
+  await page.mouse.click(tw.x * UI, tw.y * UI);
+  await page.waitForFunction(() => window.game.scene.isActive('Upgrade') && window.game.scene.getScene('Upgrade').guide?.step, null, { timeout: 15000 });
+  await game(page, () => window.game.scene.getScene('Upgrade').guide.next());
+  await page.waitForTimeout(300);
+  await game(page, () => { const s = window.game.scene.getScene('Upgrade'); s.selected = 'origin'; s.buySelected(); });
+  await page.waitForFunction(() => window.game.scene.getScene('Upgrade').guide.step?.id === 'leave', null, { timeout: 5000 });
+  const lb = await game(page, () => { const b = window.game.scene.getScene('Upgrade').lobbyBtn; return { x: b.x, y: b.y }; });
+  await page.mouse.click(lb.x * UI, lb.y * UI);
+  await page.waitForFunction(() => window.game.scene.isActive('Lobby') && window.game.scene.getScene('Lobby').guide?.step?.id === 'barracks', null, { timeout: 15000 });
+  for (let i = 0; i < 4; i++) {
+    await game(page, () => window.game.scene.getScene('Lobby').guide.next());
+    await page.waitForTimeout(200);
+  }
+  expect(await game(page, () => window.game.scene.getScene('Lobby').guide.step?.id)).toBe('go');
+  await page.keyboard.press('Space');
+  await settled(page, 'Game');
+  expect(await game(page, () => ({ guide: window.__rtd.meta.data.tutorial.guide, stage: window.game.scene.getScene('Game').tutorialStage }))).toEqual({ guide: { battle: true, upgrade: true, lobby: true }, stage: false });
   expect(errors).toEqual([]);
 });

@@ -73,6 +73,7 @@ export class ItemSystem {
     this.scene.recomputeSynergy();
     this.scene.hud?.refreshBench?.();
     if (this.scene.selected === merc) this.scene.refreshInfo();
+    this.scene.guide?.notify('equip'); // 튜토리얼 (2026-12-01)
     return true;
   }
 

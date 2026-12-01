@@ -94,6 +94,7 @@ export class ShopSystem {
     audio.coin();
     this.scene.refreshShop();
     this.scene.refreshHud();
+    this.scene.guide?.notify('buy'); // 튜토리얼 (2026-12-01)
     return merc;
   }
 
@@ -180,6 +181,7 @@ export class ShopSystem {
       this.scene.levelUpFx(keep, keep.star >= MAX_STAR ? '★★★' : '★★', keep.star >= MAX_STAR);
       this.scene.toast(`${keep.heroName} ${keep.star}성 승급! 스킬 「${keep.def.name}」 강화`, '#f2c14e');
       this.scene.tut.show('star');
+      this.scene.guide?.notify('starUp'); // 튜토리얼 (2026-12-01)
       last = keep;
     }
   }
@@ -202,6 +204,7 @@ export class ShopSystem {
     audio.reroll();
     this.scene.refreshShop();
     this.scene.refreshHud();
+    this.scene.guide?.notify('reroll'); // 튜토리얼 (2026-12-01)
     return true;
   }
 
@@ -226,6 +229,7 @@ export class ShopSystem {
     this.scene.gold -= cost;
     this.scene.estate += 1;
     audio.promote();
+    this.scene.guide?.notify('estate'); // 튜토리얼 (2026-12-01)
     this.scene.showBanner(`영지 Lv.${this.scene.estate}`, `놓을 수 있는 인원 ${this.cap}명 · 상점 확률 ${shopOdds(this.scene.estate).map((p, g) => (p ? `${['커먼', '언커먼', '레어', '유니크'][g]} ${p}%` : '')).filter(Boolean).join(' · ')}`, '#f2c14e');
     this.scene.refreshShop();
     this.scene.refreshHud();
