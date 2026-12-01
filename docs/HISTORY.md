@@ -321,3 +321,6 @@
 - 2026-11-26 시작 화면 수정: Plan_D 절반 크기 + 깜빡임, 버튼 'Start' 도트 글자(깜빡임 없음), 디졸브 16x16 블록 가운데부터 원형
 - 2026-12-01 죽은 코드 정리 (사용자 결정 "모든 세션에서 죽은 코드 지워"): 안 쓰는 export 8개(`WIDE`·`LAYOUT`·`describeBossAbility`·`isDamaging`·`PATH_START`·`backdropKey`·`edgeBar`·`ATTR_CSS_DARK`)·안 쓰는 import 18개·내부 상수 `SHIELD` 삭제 + `tests/unit/dead-code.test.js`(모든 세션의 PR 에서 검사) · AGENTS.md 작업 규칙
 - 2026-12-01 CLAUDE.md 줄이기 (사용자 요청, 토큰 절약): 46KB → 5KB 요약 — 상세 확정 규칙은 그대로 `docs/RULES.md` 로 옮김(기능 고칠 때 해당 절만 읽기), AGENTS.md 안내 맞춤
+- 2026-12-01 영지 출전 버튼: 위 바 가운데 → 병영·술집 사이 아래 금색 마름모 (메뉴 두 줄 묶음 세로 가운데)
+- 2026-12-01 영지 마름모 묶음 +24 아래로 · 출전 재생 삼각형 한 칸 오른쪽(`paintIcon` dx · `discImage` `iconDx`)
+- 2026-12-01 VHS 효과 기본 켜짐 (저장값 없으면 켬 · 자동화 브라우저는 꺼짐, `src/systems/vhs.js`)
