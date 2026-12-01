@@ -69,7 +69,7 @@ export class Button extends Phaser.GameObjects.Container {
       if (this.pressed && this.enabled) {
         audio.click(); // 버튼 클릭음 (2026-11-22)
         onClick();
-      }
+      } else if (this.pressed) audio.deny(); // 꺼진 버튼(골드 부족·잠김 등) 누름 → 경고음 (2026-12-01)
       this.pressed = false;
       down(false);
     });

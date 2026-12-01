@@ -2784,3 +2784,32 @@ test('오른쪽 위 버튼 (2026-12-01): 영지 = 마정석 오른쪽 동그란 
   }
   expect(errors).toEqual([]);
 });
+
+// 명령 실패 경고음 '부부' (2026-12-01 사용자 결정): 골드 부족 리롤·영지 레벨 업, 꺼진 버튼 누름 → audio.deny
+test('명령 실패 경고음 (골드 부족·꺼진 버튼)', async ({ page }) => {
+  const errors = await startGame(page);
+  const r = await game(page, () => {
+    const a = window.__rtd.audio;
+    const g = window.game.scene.getScene('Game');
+    let n = 0;
+    const o = a.deny.bind(a);
+    a.deny = () => { n++; a.last = {}; o(); };
+    g.gold = 0;
+    const ok = g.reroll();
+    const afterReroll = n;
+    g.levelUpEstate();
+    const afterEstate = n;
+    // 꺼진 버튼(리롤) 누름
+    g.refreshHud?.();
+    const b = g.hud.rerollBtn;
+    b.emit('pointerdown');
+    b.emit('pointerup');
+    return { ok, afterReroll, afterEstate, total: n, enabled: b.enabled };
+  });
+  expect(r.ok).toBe(false);
+  expect(r.afterReroll).toBe(1);
+  expect(r.enabled).toBe(false);
+  expect(r.afterEstate).toBe(2);
+  expect(r.total).toBe(3);
+  expect(errors).toEqual([]);
+});

@@ -143,7 +143,7 @@ export class WorkshopScene extends Phaser.Scene {
 
   toggle(id) {
     const on = meta.equipped.includes(id);
-    if (!meta.toggleEquip(id)) return this.toast(`장착 칸 가득 (${meta.relicSlots})`);
+    if (!meta.toggleEquip(id)) return audio.deny(), this.toast(`장착 칸 가득 (${meta.relicSlots})`); // 실패 경고음 (2026-12-01)
     audio.toggle(!on);
     this.toast(on ? '해제' : '장착 · 다음 판부터');
     this.refresh();
@@ -152,7 +152,7 @@ export class WorkshopScene extends Phaser.Scene {
   craft() {
     audio.init();
     const r = meta.craftRelic();
-    if (!r) return this.toast(`마정석 부족 (${RELIC_RULES.craftCost} 필요)`);
+    if (!r) return audio.deny(), this.toast(`마정석 부족 (${RELIC_RULES.craftCost} 필요)`); // 실패 경고음 (2026-12-01)
     const relic = RELICS.find((x) => x.id === r.id);
     audio.promote?.();
     this.selected = r.id;

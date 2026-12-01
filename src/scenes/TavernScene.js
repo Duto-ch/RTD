@@ -113,7 +113,7 @@ export class TavernScene extends Phaser.Scene {
     const c = ROSTER_BY_ID[slot.id];
     const r = meta.hireTavern(i);
     audio.init();
-    if (!r) return this.toast(`마정석 부족 (${hireCost(c)} 필요)`);
+    if (!r) return audio.deny(), this.toast(`마정석 부족 (${hireCost(c)} 필요)`); // 실패 경고음 (2026-12-01)
     audio.promote?.();
     this.toast(r === 'new' ? `${c.name} 고용 · 병영에 추가` : r === 'enhance' ? `${c.name} 강화 +${meta.enhance(c.id)} (공격력 +${Math.round(meta.enhance(c.id) * TAVERN.enhanceDmg * 100)}%)` : `${c.name}은(는) 이미 최대 강화 — 마정석 ${Math.floor(hireCost(c) / 2)}개 반환`);
     this.refresh();
@@ -122,7 +122,7 @@ export class TavernScene extends Phaser.Scene {
   reroll() {
     audio.init();
     const cost = meta.tavernRerollCost;
-    if (!meta.rerollTavern()) return this.toast(`마정석 부족 · 리롤 ${cost}`);
+    if (!meta.rerollTavern()) return audio.deny(), this.toast(`마정석 부족 · 리롤 ${cost}`); // 실패 경고음 (2026-12-01)
     audio.reroll();
     this.toast(`새 손님 · 다음 리롤 마정석 ${meta.tavernRerollCost}`); // 개조식 (2026-11-25)
     this.refresh();
