@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { hiRes } from '../systems/hires.js';
 import { GAME_W, GAME_H, DOT } from '../config.js';
 import { Button } from '../ui/Button.js';
-import { panel, panelImage, uiText, CSS, discImage } from '../ui/theme.js';
+import { panel, panelImage, uiText, CSS, discImage, roundIconButton, ROUND_BTN_R } from '../ui/theme.js';
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { metaBonus } from '../data/upgrades.js';
@@ -33,6 +33,7 @@ export class WorkshopScene extends Phaser.Scene {
     this.craftBtn = new Button(this, L.craft.x, L.craft.y, 300, 52, '', () => this.craft(), { variant: 'gold', icon: 'gem', fontSize: 14 });
     new Button(this, 1068, L.foot, 300, 52, '영지로', () => this.leave(), { variant: 'primary', fontSize: 16.5 });
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
+    roundIconButton(this, GAME_W - 16 - ROUND_BTN_R, 36, 'cross', () => this.leave()); // 오른쪽 위 X = 영지로 (2026-12-01)
     this.refresh();
   }
 
@@ -43,7 +44,7 @@ export class WorkshopScene extends Phaser.Scene {
   drawStones() {
     this.stoneBox.removeAll(true);
     const w = 150;
-    const x = GAME_W - 16 - w;
+    const x = GAME_W - 16 - ROUND_BTN_R * 2 - 12 - w; // 오른쪽 끝은 동그란 X (2026-12-01)
     const y = 16;
     this.stoneBox.add(panel(this, x, y, w, 40, 'strip'));
     const g = discImage(this, x + 22, y + 20, { r: 13, fill: 0x2fbfb2, icon: 'gem' }); // 미리 그린 원 (2026-11-23)

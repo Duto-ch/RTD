@@ -159,7 +159,11 @@ export class UpgradeScene extends Phaser.Scene {
 
   createHeader() {
     const D = 10;
-    this.top = screenTop(this, { icon: 'tower', title: '성탑', right: [['명성', meta.fame, 0xf2c14e, 'crown']], depth: D });
+    this.top = screenTop(this, {
+      icon: 'tower', title: '성탑', right: [['명성', meta.fame, 0xf2c14e, 'crown']], depth: D,
+      // 오른쪽 위 X (2026-12-01): 영지에서 열었으면 영지로 · 전투 중이면 닫고 전투로
+      close: () => (this.fromGame ? this.close() : (this.guide?.notify('leave'), dissolveTo(this, 'Lobby')))
+    });
     this.fameText = this.top.right[0];
     this.countText = this.top.sub;
     screenDock(this, DOCK.y, DOCK.tab, null, D);

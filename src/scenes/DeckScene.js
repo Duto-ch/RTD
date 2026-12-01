@@ -58,7 +58,7 @@ export class DeckScene extends Phaser.Scene {
   }
 
   createHeader() {
-    this.top = screenTop(this, { icon: 'sword', title: '병영', right: [['보유', '', 0x58c096, 'userplus']] });
+    this.top = screenTop(this, { icon: 'sword', title: '병영', right: [['보유', '', 0x58c096, 'userplus']], close: () => this.leave() }); // 오른쪽 위 X = 영지로 (2026-12-01)
     this.ptSub = this.top.sub;
     screenDock(this, DOCK.y, DOCK.tab, null);
     // 출전 인원: 오른쪽 정보 칸 아래 왼쪽 (덱에서 빼기 버튼과 같은 줄) — 정보 칸 위에 그리게 깊이 5
