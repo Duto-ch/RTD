@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { splitCams } from '../systems/hires.js';
 import { GRID, DEPTH, BALANCE } from '../config.js';
 import { Tutorial } from '../ui/Tutorial.js';
+import { Guide, guidePending } from '../ui/guide.js';
+import { BATTLE_GUIDE, BATTLE_GUIDE_COVERS } from '../ui/guideSteps.js';
 import { Hud } from '../ui/Hud.js';
 import { SHOP, refillShop } from '../data/shop.js';
 import { dissolveTo } from '../ui/dissolve.js';
@@ -37,7 +39,7 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create() {
+  create(data) {
     splitCams(this); // 전장(월드 1920x1080) + UI(1280x720 × 1.5) 카메라 (2026-11-22 PC 전환)
     // 시스템 (판마다 새로 — 다시 하기는 create 를 다시 부른다)
     this.wall = new Wall(this);
@@ -83,10 +85,9 @@ export class GameScene extends Phaser.Scene {
     this.shop = [];
     this.freeRerolls = 0; // 황금 길드 9: 웨이브마다 무료 리롤
     this.syn = { counts: {}, tiers: {} };
-    // 아이템 조합 (룰 v2 ②): 아이템 띠 · 해제 도구 · 판 안 대장장이
+    // 아이템 조합 (룰 v2 ②): 아이템 띠 · 판 안 대장장이 (해제 도구 폐지 2026-12-01)
     this.bench = [];
     this.reserve = Array(SHOP.reserve).fill(null); // 대기석 (필드 아래 8칸) — Mercenary, reserved = true
-    this.tools = 0;
     // 유물 (룰 v2 ③): 영지 유물 공방에서 장착한 것 — 판 안에서는 바뀌지 않는다 (효과는 meta.bonus 가 this.bonus 에 합쳐 둠)
     this.ownedRelics = meta.equipped.map((id) => ({ id, level: meta.relicLevel(id), active: true }));
     this.relics = {};
@@ -108,7 +109,10 @@ export class GameScene extends Phaser.Scene {
     this.progress.watchUpgrades();
     this.hud = new Hud(this);
     this.tut = new Tutorial(this);
-    this.time.delayedCall(400, () => this.tut.show('shop'));
+    // 튜토리얼 스테이지 (2026-12-01 사용자 결정): 완전 처음이면 영지 대신 여기로 — 안내를 따라 연습한 뒤 진짜 1웨이브
+    this.tutorialStage = !!data?.tutorial && guidePending('battle');
+    this.guide = null;
+    if (!this.tutorialStage) this.time.delayedCall(400, () => this.tut.show('shop'));
     if (this.ownedRelics.length) this.time.delayedCall(500, () => this.tut.show('relic'));
     this.controls.setupInput();
     this.shop = refillShop([], this.deck, this.estate, Math.random, this.maxedIds(), this.bonus);
@@ -119,7 +123,23 @@ export class GameScene extends Phaser.Scene {
     this.refreshRelics();
     this.refreshHud();
     this.refreshInfo();
-    this.showBanner('용병단 디펜스', `${BALANCE.prepTime}초 후 1웨이브`);
+    if (this.tutorialStage) {
+      this.showBanner('튜토리얼', '연습 스테이지');
+      this.time.delayedCall(500, () => {
+        this.guide = new Guide(this, 'battle', BATTLE_GUIDE, { onDone: () => this.endTutorialStage() }).start();
+      });
+    } else this.showBanner('용병단 디펜스', `${BALANCE.prepTime}초 후 1웨이브`);
+  }
+
+  /** 튜토리얼 스테이지가 끝났다 (마침·건너뛰기) → 정비 시간부터 진짜 1웨이브 */
+  endTutorialStage() {
+    this.tutorialStage = false;
+    for (const id of BATTLE_GUIDE_COVERS) meta.markTutorial(id); // 안내가 가르친 기능별 팁은 다시 띄우지 않는다
+    if (this.inWave) return; // 연습 웨이브 도중에 건너뛰면 그 몬스터를 다 잡은 뒤 정비 시간
+    this.phase = 'prep';
+    this.waveTimer = BALANCE.prepTime;
+    this.showBanner('WAVE 1 준비', `정비 시간 ${BALANCE.prepTime}초`);
+    this.refreshHud();
   }
 
   // ───────────────────────── 루프 ─────────────────────────
@@ -127,7 +147,7 @@ export class GameScene extends Phaser.Scene {
     this.hud?.paintReserve(); // 대기석 칸 등급색 (바뀐 칸만, 2026-11-24)
     this.hud?.tickHp(); // 체력 30% 이하 깜빡임 (2026-11-25)
     if (this.over) return;
-    const frozen = !!(this.paused || this.menuOpen || this.tut.open);
+    const frozen = !!(this.paused || this.menuOpen || this.tut.open || this.guide?.modal);
     this.clock.syncFreeze(frozen);
     const dt = frozen ? 0 : Math.min(delta / 1000, 0.1) * this.speed;
     this.gameTime += dt;
@@ -243,14 +263,14 @@ export class GameScene extends Phaser.Scene {
 
 // 시스템 메서드를 장면에서도 그대로 부를 수 있게 (Hud·Mercenary·테스트·밸런스 봇이 g.buy() 처럼 쓴다)
 delegate(GameScene, 'wall', Wall, ['wallMax', 'checkLaps', 'hitWall']);
-delegate(GameScene, 'waveDir', WaveDirector, ['updateWaves', 'startWave', 'inWave', 'lockedInWave', 'endWave', 'canCallNextWave', 'callNextWave', 'spawnMonster', 'cleanupMonsters']);
+delegate(GameScene, 'waveDir', WaveDirector, ['updateWaves', 'startWave', 'inWave', 'endWave', 'canCallNextWave', 'callNextWave', 'spawnMonster', 'cleanupMonsters']);
 delegate(GameScene, 'field', BattlefieldView, ['createFieldLayers', 'changeBiome']);
 delegate(GameScene, 'formation', Formation, ['fieldSlots', 'mercs', 'allUnits', 'freeReserve', 'unplace', 'toReserve', 'toField', 'emptyCell', 'handleDrop']);
 delegate(GameScene, 'combat', Combat, ['monstersInRange', 'updateMercs', 'atHitFrame', 'hit', 'kindOf', 'chainFrom', 'damageMonster', 'killMonster']);
 delegate(GameScene, 'skills', SkillCaster, ['castSkill']);
 delegate(GameScene, 'foes', MonsterAbilities, ['updateAuras', 'updateEliteSkills', 'updateStunners', 'updateBosses']);
 delegate(GameScene, 'store', ShopSystem, ['conscript', 'cap', 'estateCost', 'rerollPrice', 'sellRefund', 'maxedIds', 'completesStar', 'hire', 'buy', 'reroll', 'toggleLock', 'levelUpEstate', 'sell', 'refillShopNow']);
-delegate(GameScene, 'forge', ItemSystem, ['giveItem', 'returnItems', 'equip', 'smithCost', 'smithBuy', 'useTool', 'dropItems', 'waveItems']);
+delegate(GameScene, 'forge', ItemSystem, ['giveItem', 'returnItems', 'equip', 'smithCost', 'smithBuy', 'dropItems', 'waveItems']);
 delegate(GameScene, 'synergy', SynergySystem, ['recomputeSynergy', 'waveSynergy', 'updateRoots']);
 delegate(GameScene, 'progress', RunProgress, ['watchUpgrades', 'canUpgrade', 'openUpgrades', 'applyBonus', 'maxRelics', 'activeRelicCount', 'addRelic', 'earnStones', 'enhanceOf', 'earnFame', 'creditFame', 'celebrateCycle']);
 delegate(GameScene, 'clock', TimeControl, ['setSpeed', 'cycleSpeed', 'syncFreeze', 'resetAnimClock', 'togglePause']);

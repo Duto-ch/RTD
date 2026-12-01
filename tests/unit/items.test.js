@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MATS, SEAL, COMBOS, EMBLEMS, ITEM_RULES, combine, recipesWith, itemFx, emblemTraits, isComponent } from '../../src/data/items.js';
 
-// 룰 v2 ② 아이템 조합 (2026-11-20 사용자 확정): 재료 6종 + 왕실 인장 → 조합 21종 · 문장 7종(계열 6 + 출신 문장), 캐릭터 3칸, 해제 도구
+// 룰 v2 ② 아이템 조합 (2026-11-20 사용자 확정): 재료 6종 + 왕실 인장 → 조합 21종 · 문장 7종(계열 6 + 출신 문장), 캐릭터 2칸(2026-12-01, 해제 도구 폐지)
 describe('아이템 조합', () => {
   it('재료 6 + 인장, 조합 21종(같은 재료 2개 포함), 문장 계열 6 + 출신 6', () => {
     expect(MATS.map((m) => m.name)).toEqual(['숫돌', '깃털', '마력석', '렌즈', '화약', '금화 주머니']);
@@ -10,7 +10,7 @@ describe('아이템 조합', () => {
     const pairs = new Set(COMBOS.map((c) => [...c.parts].sort().join('+')));
     expect(pairs.size).toBe(21); // 모든 짝이 서로 다름 (6C2 + 6)
     expect(EMBLEMS).toHaveLength(12);
-    expect(ITEM_RULES.slots).toBe(3);
+    expect(ITEM_RULES.slots).toBe(2);
     expect(ITEM_RULES.smith).toEqual({ base: 30, step: 15 });
   });
 

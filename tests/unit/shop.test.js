@@ -1,18 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { SHOP, priceOf, rerollCost, levelUpCost, rollSlot, refillShop, findStarUp } from '../../src/data/shop.js';
+import { SHOP, shopOdds, priceOf, rerollCost, levelUpCost, rollSlot, refillShop, findStarUp } from '../../src/data/shop.js';
 import { ROSTER_BY_ID } from '../../src/data/roster.js';
 import { TRAITS, countTraits, tierIndex, activeTier, CLASS_IDS, ORIGIN_IDS } from '../../src/data/synergy.js';
 
 // 룰 v2 (2026-11-20 사용자 결정): 상점 6칸 · 리롤·잠금 · 영지 레벨(인원 3→12, 상점 확률 — 유니크 최대 10%, 2026-12-01) · 3장 → 별 승급
 describe('상점 · 영지 레벨', () => {
-  it('6칸, 값 = 등급 단위 × 10골드, 영지 Lv1 3명 → Lv10 12명', () => {
+  it('6칸, 값 = 등급 단위 × 10골드, 영지 Lv1 3명 → Lv10 12명 → Lv23 25명', () => {
     expect(SHOP.slots).toBe(6);
     expect([1, 2, 3, 4].map((g) => priceOf({ grade: g }))).toEqual([10, 20, 30, 50]);
     expect(SHOP.cap(1)).toBe(3);
     expect(SHOP.cap(10)).toBe(12);
+    // 2026-12-01: 최대 25명 (필드 5x5 전부) → 영지 Lv23, 레벨 업 값은 단계마다 오름 · Lv11 위 상점 확률 = Lv10
+    expect(SHOP.maxLevel).toBe(23);
+    expect(SHOP.cap(SHOP.maxLevel)).toBe(25);
+    expect(SHOP.levelCost.length).toBe(SHOP.maxLevel - 1);
+    expect(SHOP.levelCost.every((c, i) => i === 0 || c > SHOP.levelCost[i - 1])).toBe(true);
+    expect(levelUpCost(23)).toBe(null);
+    expect(shopOdds(23)).toEqual(SHOP.odds[9]);
     expect(SHOP.reserve).toBe(8); // 대기석 8칸 (2026-11-21 사용자 결정)
     expect(levelUpCost(1)).toBe(20);
-    expect(levelUpCost(10)).toBe(null);
+    expect(levelUpCost(10)).toBe(1250); // 2026-12-01: Lv10 위로도 올림
     expect(levelUpCost(9)).toBeGreaterThan(levelUpCost(5));
   });
 

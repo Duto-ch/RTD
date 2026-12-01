@@ -11,6 +11,8 @@ import { UPGRADES, UPGRADE_BY_ID, BRANCH_BY_ID, START_ONLY, childrenOf, upgradeC
 import { meta } from '../systems/meta.js';
 import { audio } from '../systems/audio.js';
 import { dissolveTo, dissolveOut } from '../ui/dissolve.js';
+import { Guide, guidePending } from '../ui/guide.js';
+import { UPGRADE_GUIDE } from '../ui/guideSteps.js';
 
 // 명성 강화 화면: 가운데 뿌리에서 4갈래(공격 위·경제 오른쪽·전술 아래·방어 왼쪽)로 가지가 뻗는 스킬 노드 트리.
 // 노드를 누르면 아래 창에 정보가 나오고 "강화" 버튼으로 명성을 써서 1레벨 올린다.
@@ -110,6 +112,15 @@ export class UpgradeScene extends Phaser.Scene {
     this.createControls();
     this.setupPan();
     this.redraw();
+    // 성탑 안내 (2026-12-01): 영지 안내 도중 성탑에 들어오면 — 배울 수 있는 노드가 없으면 '노드 배우기' 단계는 건너뜀
+    this.guide = null;
+    if (!this.fromGame && meta.guideDone('battle') && !meta.guideDone('lobby') && guidePending('upgrade')) {
+      const canLearn = UPGRADES.some((u) => meta.status(u.id) === 'ok');
+      const steps = UPGRADE_GUIDE.filter((st) => !st.needsFame || canLearn);
+      this.time.delayedCall(700, () => {
+        this.guide = new Guide(this, 'upgrade', steps, { depth: 500 }).start();
+      });
+    }
   }
 
   // ───────────── 머리 창 ─────────────
@@ -188,7 +199,10 @@ export class UpgradeScene extends Phaser.Scene {
       this.closeBtn = new Button(this, GAME_W - 24 - 130, by, 260, 44, '닫고 전투로 (ESC)', () => this.close(), { variant: 'primary', fontSize: 16.5 }).setDepth(D);
       this.input.keyboard?.on('keydown-ESC', () => this.close());
     } else {
-      this.lobbyBtn = new Button(this, GAME_W - 24 - 80, by, 160, 40, '영지로', () => dissolveTo(this, 'Lobby'), { variant: 'outline', icon: 'house', fontSize: 14 }).setDepth(D);
+      this.lobbyBtn = new Button(this, GAME_W - 24 - 80, by, 160, 40, '영지로', () => {
+        this.guide?.notify('leave'); // 성탑 안내 (2026-12-01)
+        dissolveTo(this, 'Lobby');
+      }, { variant: 'outline', icon: 'house', fontSize: 14 }).setDepth(D);
     }
   }
 
@@ -389,6 +403,7 @@ export class UpgradeScene extends Phaser.Scene {
       this.tree.add(flash);
       this.tweens.add({ targets: flash, scale: 2.2, alpha: 0, duration: 380, onComplete: () => flash.destroy() });
       this.redraw();
+      this.guide?.notify('learn'); // 성탑 안내 (2026-12-01)
     }
   }
 

@@ -3,7 +3,7 @@ import { ORIGIN_IDS, TRAITS } from '../../data/synergy.js';
 import { ITEM_RULES, ITEM_BY_ID, MAT_IDS, isComponent, combine } from '../../data/items.js';
 import { audio } from '../../systems/audio.js';
 
-/** 아이템 조합: 아이템 띠 · 장착·조합 · 대장장이 · 해제 도구 · 드랍 */
+/** 아이템 조합: 아이템 띠 · 장착·조합 · 대장장이 · 드랍 */
 export class ItemSystem {
   constructor(scene) {
     /** @type {import('../GameScene.js').GameScene} */
@@ -30,7 +30,7 @@ export class ItemSystem {
   }
 
   /**
-   * 띠의 아이템을 캐릭터에게 장착: 재료끼리는 같은 캐릭터에서 자동 조합, 그 밖엔 빈 칸(3칸)에.
+   * 띠의 아이템을 캐릭터에게 장착: 재료끼리는 같은 캐릭터에서 자동 조합, 그 밖엔 빈 칸(2칸)에.
    * 인장 2개(출신 문장)는 그 캐릭터 출신이 아닌 출신 중 지금 가장 많이 모인 출신으로 (origin 을 주면 그것)
    */
   equip(benchIndex, merc, origin = null) {
@@ -73,6 +73,7 @@ export class ItemSystem {
     this.scene.recomputeSynergy();
     this.scene.hud?.refreshBench?.();
     if (this.scene.selected === merc) this.scene.refreshInfo();
+    this.scene.guide?.notify('equip'); // 튜토리얼 (2026-12-01)
     return true;
   }
 
@@ -95,25 +96,7 @@ export class ItemSystem {
     return true;
   }
 
-  /** 해제 도구: 캐릭터의 아이템을 모두 띠로 */
-  useTool(merc) {
-    if (this.scene.tools <= 0 || !merc?.items.length) return false;
-    if (this.scene.bench.length + merc.items.length > ITEM_RULES.bench) {
-      this.scene.toast('아이템 띠 자리 부족', '#ff9a7a');
-      return false;
-    }
-    this.scene.tools -= 1;
-    audio.itemRemove();
-    this.returnItems(merc.items);
-    merc.items = [];
-    merc.mana = Math.min(merc.mana, merc.maxMana);
-    merc.drawPips();
-    this.scene.recomputeSynergy();
-    this.scene.refreshInfo();
-    return true;
-  }
-
-  /** 처치 보상 아이템: 정예 확률 재료 · 보스 재료 2(+인장·해제 도구 확률) · 강화 보스 인장·해제 도구 확정 */
+  /** 처치 보상 아이템: 정예 확률 재료 · 보스 재료 2(+인장 확률) · 강화 보스 인장 확정 */
   dropItems(m) {
     const R = ITEM_RULES;
     const mat = () => Phaser.Utils.Array.GetRandom(MAT_IDS);
@@ -122,11 +105,6 @@ export class ItemSystem {
     for (let i = 0; i < R.bossMats; i++) this.giveItem(mat(), m.x, m.y);
     const big = m.milestone || m.isFinal;
     if (big || Math.random() < R.bossSeal + (this.scene.bonus.sealChance || 0)) this.giveItem('seal', m.x, m.y);
-    if (big || Math.random() < R.bossTool) {
-      this.scene.tools += 1;
-      this.scene.floatText(m.x, m.y - 50, '해제 도구 +1', '#d6a8ff', 16, true);
-      this.scene.hud?.refreshBench?.();
-    }
   }
 
   /** 웨이브 시작 때 아이템: 5웨이브마다 재료 · 상인의 저울 · 길드 금고 · 시작 마나 */

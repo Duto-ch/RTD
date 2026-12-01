@@ -5,12 +5,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIRS = ['src/ui', 'src/scenes'];
+// 튜토리얼은 서술형 (2026-12-01 사용자 결정: '조금 더 서술적으로')
+const EXEMPT = new Set(['Tutorial.js', 'guide.js', 'guideSteps.js']);
 // 따옴표 문자열 안에서 서술형 어미 + (문장부호) + 문자열 끝 또는 줄바꿈
 const SENTENCE = /(요|니다|세요|어라|십시오)[.!?]?(\\n|['"`])/;
 
 describe('UI 문구는 개조식', () => {
   for (const dir of DIRS) {
-    for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.js') && !EXEMPT.has(n))) {
       it(`${dir}/${f}`, () => {
         const bad = [];
         readFileSync(join(dir, f), 'utf8').split('\n').forEach((line, i) => {

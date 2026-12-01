@@ -7,11 +7,13 @@ import { panel, uiText, CSS, coverImage, discImage, tabBar, shapeImage, gradeFra
 import { audio } from '../systems/audio.js';
 import { meta } from '../systems/meta.js';
 import { UPGRADES } from '../data/upgrades.js';
-import { ROSTER_BY_ID, DECK_RULES } from '../data/roster.js';
+import { ROSTER_BY_ID, DECK_RULES, deckFull } from '../data/roster.js';
 import { charImage } from '../objects/Mercenary.js';
 import { Kinetic } from '../ui/kinetic.js';
 import { dissolveTo } from '../ui/dissolve.js';
 import { openSettingsMenu, quitApp } from '../ui/settingsMenu.js';
+import { Guide, guidePending } from '../ui/guide.js';
+import { LOBBY_GUIDE } from '../ui/guideSteps.js';
 
 // 로비 = 용병단 영지. 메뉴: 성탑(스킬 노드) · 병영(덱 편성) · 술집(마정석 고용) · 유물 공방(마정석 유물 생산·장착). 출전은 병영·술집 사이 아래 마름모 (2026-12-01)
 // 2026-11-22 사용자 결정: 배경 = 사용자 그림(해 질 녘 호숫가 성, public/assets/lobby/lobby_bg.webp — 원본 941x1672 그대로, 도트로 줄이지 않음)
@@ -73,11 +75,21 @@ export class LobbyScene extends Phaser.Scene {
     // 출전 (2026-12-01 사용자 요청): 병영·술집 사이 아래 마름모 — 위 바 버튼 대신
     this.goBtn = this.createSpot('go', 0, ROW_DROP / 2);
     this.createDeckStrip();
-    this.input.keyboard?.on('keydown-ENTER', () => !this.menu && this.go('Game'));
-    this.input.keyboard?.on('keydown-SPACE', () => !this.menu && this.go('Game'));
+    // 안내 중에는 출전 단계에서만 Space·Enter 출전 (2026-12-01)
+    const keyGo = () => !this.menu && (!this.guide || this.guide.done || this.guide.waiting('spot:go')) && this.openSpot('go');
+    this.input.keyboard?.on('keydown-ENTER', keyGo);
+    this.input.keyboard?.on('keydown-SPACE', keyGo);
     // ESC 메뉴 (2026-11-22 사용자 요청): 볼륨·음소거·튜토리얼 + 게임 종료(영지에서는 게임을 완전히 끝냄)
     this.menu = null;
-    this.input.keyboard?.on('keydown-ESC', () => this.toggleMenu());
+    this.input.keyboard?.on('keydown-ESC', () => !this.guide?.modal && this.toggleMenu());
+    // 영지 안내 (2026-12-01 사용자 결정): 첫 전투를 마치고 나오면 — 성탑에 들렀다 돌아오면 이어서
+    this.guide = null;
+    this.spotHalf = HALF;
+    if (meta.guideDone('battle') && guidePending('lobby')) {
+      this.time.delayedCall(700, () => {
+        this.guide = new Guide(this, 'lobby', LOBBY_GUIDE, { start: meta.guideStep('lobby') }).start();
+      });
+    }
   }
 
   toggleMenu() {
@@ -95,6 +107,8 @@ export class LobbyScene extends Phaser.Scene {
   go(scene, data) {
     if (this.menu) return;
     if (this.leaving || this.transitioning) return; // 영지가 아직 디졸브로 나타나는 중이면 무시
+    // 출전 덱은 꼭 30명 (2026-12-01 사용자 결정)
+    if (scene === 'Game' && !deckFull(meta.deck)) return this.toast(`출전 덱 ${DECK_RULES.max}명 필요 → 병영`);
     this.leaving = true;
     audio.init();
     if (!dissolveTo(this, scene, data)) this.leaving = false; // 출전(전투)도 디졸브 (2026-11-23)
@@ -200,6 +214,9 @@ export class LobbyScene extends Phaser.Scene {
   }
 
   openSpot(id) {
+    if (this.leaving || this.transitioning) return;
+    if (id === 'go' && !deckFull(meta.deck)) return this.go('Game'); // 덱이 모자라면 go 가 알림만
+    this.guide?.notify(`spot:${id}`); // 영지 안내 (2026-12-01)
     if (id === 'tower') return this.go('Upgrade', { from: 'lobby' });
     if (id === 'barracks') return this.go('Deck');
     if (id === 'tent') return this.go('Tavern');

@@ -54,11 +54,11 @@ export const HUD = {
       shop: { x: 172, y: 622, w: 612, h: 84 }, // 상점 칸 (선택한 용병이 있으면 그 자리에 용병 카드)
       estate: { x: 871, y: 645, w: 150, h: 42 }, // 버튼 가운데
       reroll: { x: 871, y: 690, w: 150, h: 34 },
-      small: { y: 664, xs: [980, 1032, 1084], w: 46, h: 64 }, // 배속(→정지) · 메뉴 · 강화
+      small: { y: 664, xs: [982, 1040, 1098], w: 52, h: 64 }, // 배속(→정지) · 메뉴 · 강화 — 단축키 줄이 들어가게 46 → 52 (2026-12-01)
       // 시너지 (2026-11-24 사용자 시안): 위 바 가운데 탭 안에 상징 한 줄 + 아래 숫자 — 왼쪽 세로 목록 대신
       syn: { x: TOP_TAB.x0, y: HUD_TOP_H, w: TOP_TAB.x1 - TOP_TAB.x0, h: TOP_TAB.depth, cx: GAME_W / 2, iy: HUD_TOP_H + 10, step: 34 },
       // 아이템 띠 5×2 (2026-11-24 사용자 시안: 오른쪽 아래, 아래 독 바로 위)
-      bench: { x: 1054, y: 448, w: 210, h: 140, smith: { x: 1206, y: 469, w: 96, h: 30 }, tool: { x: 1159, y: 572 } },
+      bench: { x: 1054, y: 448, w: 210, h: 140, smith: { x: 1206, y: 469, w: 96, h: 30 } },
       // 대기석 8칸 (2026-11-22 PC 전환): 오른쪽 칸(시너지 목록과 마주 보게) 4×2 — 칸 44x48 (월드 66x72, 용병 그림 48px)
       // 대기석 8칸 (2026-11-24 사용자 시안): 아래 독 가운데 탭 안에 한 줄 — 칸 34x34 (화면 51px, 캐릭터는 칸 모양으로 잘림)
       reserve: { x: BOTTOM_TAB.x0, y: HUD_DOCK_Y - BOTTOM_TAB.depth, w: BOTTOM_TAB.x1 - BOTTOM_TAB.x0, h: BOTTOM_TAB.depth, cols: 8, tab: true, slot: { x0: GAME_W / 2 - 151, y0: HUD_DOCK_Y - 36, step: 38, stepY: 0, w: 34, h: 34, style: 'slotSq', r: 9 } }
@@ -194,7 +194,8 @@ export class Hud {
     const clock = s.add.graphics().setDepth(D);
     drawIcon(clock, 'clock', X0 + 388, cy, 14, C.sub);
     this.timerText = uiText(s, X0 + 402, cy, '', 12, CSS.ink, '600').setOrigin(0, 0.5).setDepth(D);
-    this.nextWaveBtn = new Button(s, X0 + 512, cy, 70, 26, '바로 시작', () => s.callNextWave(), { variant: 'primary', fontSize: 12 }); // 2026-11-21 작게 (이전 88x32, 74x30 은 되돌림)
+    // 단축키는 이름 뒤 괄호 (2026-12-01 사용자 결정) — '바로 시작 (F)' 가 들어가게 70 → 86
+    this.nextWaveBtn = new Button(s, X0 + 512, cy, 86, 26, '바로 시작 (F)', () => s.callNextWave(), { variant: 'primary', fontSize: 12 });
     const coin = s.add.graphics().setDepth(D);
     drawIcon(coin, 'coin', X0 + 586, cy, 16, 0x6a4a10);
     this.goldText = uiText(s, X0 + 600, cy, '', 16.5, CSS.ink, 'bold').setOrigin(0, 0.5).setDepth(D);
@@ -362,7 +363,6 @@ export class Hud {
       this.drawHpBar(hpN, s.wallMax, s.wallShield);
     }
     this.nextWaveBtn.setEnabled(!s.inWave && s.canCallNextWave);
-    this.shopBox.setAlpha(s.inWave ? 0.55 : 1); // 웨이브 중에는 살 수 없다 — 상점을 옅게 (2026-11-24)
     this.refreshShopButtons();
     if (s.selected) this.refreshInfo();
   }
@@ -474,8 +474,9 @@ export class Hud {
     const v = 'outline';
     const fs = 12;
     // 배속 버튼 하나로: x1 → x2 → x3 → 정지 → x1 (2026-11-18, 정지 버튼 합침)
-    this.speedBtn = new Button(s, SM.xs[0], SM.y, SM.w, SM.h, 'x1', () => s.cycleSpeed(), { variant: v, icon: 'speed', fontSize: fs });
-    this.menuBtn = new Button(s, SM.xs[1], SM.y, SM.w, SM.h, '메뉴', () => this.toggleMenu(), { variant: v, icon: 'menu', fontSize: fs });
+    // 단축키는 이름 아래 줄 괄호 (2026-12-01 사용자 결정: 단축키가 있는 항목은 괄호로 — 좁은 버튼이라 두 줄)
+    this.speedBtn = new Button(s, SM.xs[0], SM.y, SM.w, SM.h, 'x1\n(1·2·3)', () => s.cycleSpeed(), { variant: v, icon: 'speed', fontSize: fs });
+    this.menuBtn = new Button(s, SM.xs[1], SM.y, SM.w, SM.h, '메뉴\n(ESC)', () => this.toggleMenu(), { variant: v, icon: 'menu', fontSize: fs });
     this.createUpgradeButton(SM, v, fs);
     const E = HUD.estate;
     this.estateBtn = new Button(s, E.x, E.y, E.w, E.h, '', () => s.levelUpEstate(), { variant: 'gold', icon: 'house', iconLeft: true, fontSize: 12 }); // 아이콘 왼쪽 + 두 줄
@@ -592,7 +593,6 @@ export class Hud {
     uiText(s, B.x + 18, B.y + 16, '아이템', 15, CSS.primary, 'bold').setDepth(D);
     const sb = B.smith;
     this.smithBtn = new Button(s, sb.x, sb.y, sb.w, sb.h, '', () => s.smithBuy(), { variant: 'gold', icon: 'anvil', fontSize: 12 });
-    this.toolText = uiText(s, B.tool.x, B.tool.y, '', 12, CSS.ink, 'bold').setOrigin(0.5).setDepth(D);
     this.benchRow = s.add.container(0, 0).setDepth(D + 1);
     this.refreshBench();
   }
@@ -707,7 +707,6 @@ export class Hud {
       this.benchRow.add(ic);
     });
     this.smithBtn?.setLabel(`재료 ${s.smithCost}G`).setEnabled(s.gold >= s.smithCost && s.bench.length < ITEM_RULES.bench);
-    this.toolText?.setText(`해제 도구 ${s.tools}개`);
   }
 
   /**
@@ -787,10 +786,10 @@ export class Hud {
     const s = this.s;
     if (!this.estateBtn) return;
     const cost = s.estateCost;
-    this.estateBtn.setLabel(cost == null ? `영지 Lv.${s.estate} 최고 · ${s.mercs.length}/${s.cap}명` : `영지 Lv.${s.estate} · ${s.mercs.length}/${s.cap}명\n레벨 업 ${cost}G`);
+    this.estateBtn.setLabel(cost == null ? `영지 Lv.${s.estate} 최고 · ${s.mercs.length}/${s.cap}명` : `영지 Lv.${s.estate} · ${s.mercs.length}/${s.cap}명\n레벨 업 ${cost}G (E)`);
     this.estateBtn.setEnabled(cost != null && s.gold >= cost);
     const rc = s.rerollPrice;
-    this.rerollBtn.setLabel(rc === 0 ? '리롤 무료' : `리롤 ${rc}G`);
+    this.rerollBtn.setLabel(rc === 0 ? '리롤 무료 (R)' : `리롤 ${rc}G (R)`);
     this.rerollBtn.setEnabled(s.gold >= rc);
     this.smithBtn?.setLabel(`재료 ${s.smithCost}G`).setEnabled(s.gold >= s.smithCost && s.bench.length < ITEM_RULES.bench);
   }
@@ -906,14 +905,13 @@ export class Hud {
     const bx = B.x + B.w - 64;
     this.skillBtn = new Button(s, bx, B.y + B.h / 2 - 20, 108, 32, '스킬 정보', () => s.selected && this.showSkillPopup(s.selected), { variant: 'primary', fontSize: 12 });
     this.sellBtn = new Button(s, bx, B.y + B.h / 2 + 20, 108, 32, '판매', () => s.selected && s.sell(s.selected), { variant: 'danger', fontSize: 12 });
-    this.toolBtn = new Button(s, bx - 108, B.y + B.h / 2 - 20, 92, 32, '해제 도구', () => s.selected && s.useTool(s.selected), { variant: 'gold', fontSize: 12 });
     this.itemRow = s.add.container(0, 0);
-    c.add([this.infoAvatar, this.infoPortrait, this.infoTitle, this.infoSub, this.infoBody, this.manaBar, this.skillBtn, this.sellBtn, this.toolBtn, this.itemRow]);
+    c.add([this.infoAvatar, this.infoPortrait, this.infoTitle, this.infoSub, this.infoBody, this.manaBar, this.skillBtn, this.sellBtn, this.itemRow]);
   }
 
   /** 배속 버튼 표시: 정지 중이면 '정지'(정지 아이콘), 아니면 'x1~x3' */
   setPaused(paused) {
-    this.speedBtn.setLabel(paused ? '정지' : `x${this.s.speed}`).setIcon(paused ? 'pause' : 'speed');
+    this.speedBtn.setLabel(paused ? '정지\n(Space)' : `x${this.s.speed}\n(1·2·3)`).setIcon(paused ? 'pause' : 'speed');
   }
 
   /** 용병을 고르면 상점 칸 자리에 용병 카드, 아니면 상점 */
@@ -967,14 +965,11 @@ export class Hud {
     }
     this.manaText.setPosition(mx + mw + 8, my + 4).setText(`${Math.floor(m.mana)}/${m.maxMana} 「${m.def.name}」`);
     this.fitText(this.manaText, textW - mw - 8);
-    this.sellBtn.setLabel(`판매 +${Math.floor(m.invested * s.sellRefund)}G`);
-    // 아이템 칸 (최대 3) — 마우스를 올리면 효과. 상징 배지 오른쪽(4px 이상)에, 바뀔 때만 다시 만든다
+    this.sellBtn.setLabel(`판매 +${Math.floor(m.invested * s.sellRefund)}G (S)`);
+    // 아이템 칸 (최대 2) — 마우스를 올리면 효과. 상징 배지 오른쪽(4px 이상)에, 바뀔 때만 다시 만든다
     //   (매번 다시 만들면 올려 둔 아이콘이 사라져 pointerout 이 안 와 툴팁이 남았다, 2026-11-22)
     const iKey = `${m.char.id}|${m.star}|${this.infoTitle.text}|${m.items.join(',')}|${m.x},${m.y}`;
-    if (this.infoItemKey === iKey) {
-      this.toolBtn.setVisible(s.tools > 0 && m.items.length > 0);
-      return;
-    }
+    if (this.infoItemKey === iKey) return;
     this.infoItemKey = iKey;
     this.hideRelicTip();
     this.itemRow.removeAll(true);
@@ -988,7 +983,6 @@ export class Hud {
       ic.on('pointerout', () => this.hideRelicTip());
       this.itemRow.add(ic);
     });
-    this.toolBtn.setVisible(s.tools > 0 && m.items.length > 0);
   }
 
   // ───────────────────────── 창 ─────────────────────────

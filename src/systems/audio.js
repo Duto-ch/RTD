@@ -645,14 +645,6 @@ class Chiptune {
     ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => this.tone(this.sfx, 'p25', hz(n), t + 0.12 + i * 0.06, 0.14, 0.13));
   }
 
-  /** 해제 도구로 아이템 빼기: 내려가는 '뽁' */
-  itemRemove() {
-    if (!this.ready) return;
-    const t = this.ctx.currentTime;
-    this.tone(this.sfx, 'triangle', 900, t, 0.1, 0.25, { to: 350 });
-    this.noise(this.sfx, t + 0.02, 0.06, 0.1, 'bandpass', 2000);
-  }
-
   /** 상점 칸 잠금·풀기: 걸쇠 '철컥'(잠금은 낮→높, 풀기는 높→낮) */
   lock(on) {
     if (!this.ready || !this.throttle('lock', 0.05)) return;

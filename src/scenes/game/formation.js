@@ -102,5 +102,6 @@ export class Formation {
     }
     this.scene.recomputeSynergy();
     this.scene.refreshHud();
+    if (slot < 0) this.scene.guide?.notify('move'); // 튜토리얼: 필드 칸으로 옮김 (2026-12-01)
   }
 }

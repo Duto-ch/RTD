@@ -5,6 +5,7 @@ import { audio } from '../systems/audio.js';
 import { uiText, coverImage } from '../ui/theme.js';
 import { meta } from '../systems/meta.js';
 import { dissolveTo } from '../ui/dissolve.js';
+import { guidePending } from '../ui/guide.js';
 
 // 타이틀 (2026-11-24 사용자 그림): 가로 키 아트 한 장(로고 'Slop Mercenaries' 포함) + 로고 아래 숨쉬는 CLICK TO START.
 // 화면 아무 곳이나 누르면(또는 Space·Enter) 영지로. 명성 강화(성탑) 버튼은 없앰 — 성탑은 영지 메뉴에서
@@ -39,7 +40,9 @@ export class TitleScene extends Phaser.Scene {
       if (this.starting || this.scene.isActive('Gate')) return; // 시작 화면에서 나타나는 중엔 무시
       this.starting = true;
       audio.init();
-      dissolveTo(this, 'Lobby'); // 2026-11-17: 타이틀 → 영지(로비), 디졸브 (2026-11-23)
+      // 2026-12-01 사용자 결정: 완전 처음이면 영지 대신 바로 전투 튜토리얼 스테이지
+      if (guidePending('battle')) dissolveTo(this, 'Game', { tutorial: true });
+      else dissolveTo(this, 'Lobby'); // 2026-11-17: 타이틀 → 영지(로비), 디졸브 (2026-11-23)
     };
     this.input.on('pointerup', (_p, objs) => {
       if (!objs.length) {

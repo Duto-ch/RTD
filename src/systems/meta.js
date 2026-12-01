@@ -2,7 +2,7 @@
 // (웹 = localStorage, 데스크톱·Steam = 파일 → Steam 클라우드, 2026-11-23). 저장소를 못 쓰는 환경에서도 게임은 돌아가고 이번 실행 동안만 유지된다.
 // 저장이 깨지면 직전 저장(.bak)으로 되살린다
 import { UPGRADE_BY_ID, upgradeCost, metaBonus } from '../data/upgrades.js';
-import { DEFAULT_DECK, deckValid, ROSTER_BY_ID } from '../data/roster.js';
+import { DEFAULT_DECK, deckFull, ROSTER_BY_ID } from '../data/roster.js';
 import { RELICS, RELIC_RULES, relicBonus, addBonus } from '../data/relics.js';
 import { TAVERN, hireCost, tavernRerollCost, nextRefresh, rollTavernSlots } from '../data/tavern.js';
 import { storage } from './storage.js';
@@ -23,6 +23,9 @@ export const meta = {
   load() {
     const saved = storage.getJSON(KEY);
     this.data = saved && typeof saved === 'object' ? { ...fresh(), ...saved } : fresh();
+    // 안내 튜토리얼 (2026-12-01): 이미 해 본 사람(기록·명성이 있는 저장)은 처음 안내를 건너뛴다
+    const t = this.data.tutorial || {};
+    if (!t.guide && ((this.data.best?.normal || 0) > 0 || (this.data.totalFame || 0) > 0)) this.data.tutorial = { seen: {}, off: false, ...t, guide: { battle: true, lobby: true, upgrade: true } };
     return this;
   },
 
@@ -46,9 +49,30 @@ export const meta = {
     this.data.tutorial = { seen: {}, ...this.data.tutorial, off: v };
     this.save();
   },
-  /** 처음부터 다시 보기 */
+  /** 처음부터 다시 보기 — 안내 튜토리얼(전투 스테이지·영지·성탑)도 다시 */
   resetTutorial() {
-    this.data.tutorial = { seen: {}, off: false };
+    this.data.tutorial = { seen: {}, off: false, guide: {}, guideStep: {} };
+    this.save();
+  },
+
+  // ── 안내 튜토리얼 (2026-12-01): 'battle' 전투 튜토리얼 스테이지 · 'lobby' 영지 · 'upgrade' 성탑 ──
+  guideDone(name) {
+    return !!this.data.tutorial?.guide?.[name];
+  },
+  setGuideDone(name) {
+    const t = { seen: {}, off: false, ...this.data.tutorial };
+    t.guide = { ...t.guide, [name]: true };
+    this.data.tutorial = t;
+    this.save();
+  },
+  /** 장면을 넘어가는 안내(영지 → 성탑 → 영지)가 이어서 시작할 단계 */
+  guideStep(name) {
+    return this.data.tutorial?.guideStep?.[name] || 0;
+  },
+  setGuideStep(name, i) {
+    const t = { seen: {}, off: false, ...this.data.tutorial };
+    t.guideStep = { ...t.guideStep, [name]: i };
+    this.data.tutorial = t;
     this.save();
   },
 
@@ -64,10 +88,10 @@ export const meta = {
   // ── 덱 (가진 캐릭터 중 최대 30명 · 레어 9 · 유니크 3) ──
   get deck() {
     const d = (this.data.deck || []).filter((id) => this.owns(id));
-    return deckValid(d) ? d : DEFAULT_DECK.filter((id) => this.owns(id));
+    return deckFull(d) ? d : DEFAULT_DECK.filter((id) => this.owns(id)); // 30명이 아닌 덱은 기본 덱으로
   },
   setDeck(ids) {
-    if (!deckValid(ids) || !ids.every((id) => this.owns(id))) return false;
+    if (!deckFull(ids) || !ids.every((id) => this.owns(id))) return false; // 꼭 30명 (2026-12-01)
     this.data.deck = [...ids];
     this.save();
     return true;

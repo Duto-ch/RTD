@@ -14,22 +14,22 @@ export class BattleInput {
 
   setupInput() {
     this.scene.input.dragDistanceThreshold = 6;
-    this.scene.input.keyboard?.on('keydown-ESC', () => !this.scene.tut.open && this.scene.hud.toggleMenu());
+    this.scene.input.keyboard?.on('keydown-ESC', () => !this.scene.tut.open && !this.scene.guide?.modal && this.scene.hud.toggleMenu());
     // Space: 게임 정지/다시 (2026-11-21 사용자 결정 — 이전 '바로 시작'은 버튼으로만) · R: 상점 리롤 · S: 선택한 용병 판매
     this.scene.input.keyboard?.addCapture('SPACE');
-    const free = () => !(this.scene.over || this.scene.menuOpen || this.scene.tut.open || this.scene.hud.popup);
+    const free = () => !(this.scene.over || this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal || this.scene.hud.popup);
     this.scene.input.keyboard?.on('keydown-SPACE', () => free() && this.scene.togglePause());
     this.scene.input.keyboard?.on('keydown-R', () => free() && this.scene.reroll());
     // PC 단축키 (2026-11-22): E 영지 레벨 업 · F 바로 시작 (다음 웨이브)
     this.scene.input.keyboard?.on('keydown-E', () => free() && this.scene.levelUpEstate());
     this.scene.input.keyboard?.on('keydown-F', () => free() && this.scene.callNextWave());
     this.scene.input.keyboard?.on('keydown-S', () => {
-      if (this.scene.over || this.scene.menuOpen || this.scene.tut.open || this.scene.hud.popup) return;
+      if (this.scene.over || this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal || this.scene.hud.popup) return;
       if (this.scene.selected?.active) this.scene.sell(this.scene.selected);
     });
     // 1·2·3: 게임 속도 바로 선택 (정지 중이면 풀고 그 속도로, 2026-11-18). 숫자패드도 같음
     [['ONE', 'NUMPAD_ONE', 1], ['TWO', 'NUMPAD_TWO', 2], ['THREE', 'NUMPAD_THREE', 3]].forEach(([k, n, v]) => {
-      const go = () => !(this.scene.over || this.scene.menuOpen || this.scene.tut.open) && this.scene.setSpeed(v);
+      const go = () => !(this.scene.over || this.scene.menuOpen || this.scene.tut.open || this.scene.guide?.modal) && this.scene.setSpeed(v);
       this.scene.input.keyboard?.on(`keydown-${k}`, go);
       this.scene.input.keyboard?.on(`keydown-${n}`, go);
     });
@@ -89,6 +89,7 @@ export class BattleInput {
     this.scene.selected = merc;
     this.scene.refreshInfo();
     if (merc) this.scene.tut.show('select');
+    if (merc) this.scene.guide?.notify('select'); // 튜토리얼 (2026-12-01)
   }
 
   drawRange() {
