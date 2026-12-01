@@ -6,7 +6,7 @@ import { biomeForWave, BIOMES } from '../../src/data/biomes.js';
 import { monsterDesign } from '../../src/data/monsters.js';
 import { BALANCE } from '../../src/config.js';
 
-// 사용자가 확정한 웨이브 규칙 (CLAUDE.md "확정 규칙 — 전투")
+// 사용자가 확정한 웨이브 규칙 (docs/RULES.md "확정 규칙 — 전투")
 describe('웨이브 규칙', () => {
   it('1웨이브 50기 → 70웨이브 200기 → 이후 200기 고정 (× 물량 1.8 × 출현 배율 2/3)', () => {
     // 물량 ×1.8 (2026-11-24, 이전 ×5) + 출현 수 1/3 감소 (2026-11-20, countScale 2/3): 1웨이브 60기 · 70웨이브부터 240기
