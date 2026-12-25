@@ -333,3 +333,4 @@
 - 2026-12-01 명령 실패 경고음 시안 3종(`audio.deny` a·b·c, `docs/drafts/sound/deny/`) — 사용자 선택 대기, 게임 적용 전
 - 2026-12-01 명령 실패 경고음 '부부'(시안 B③) 게임 적용 — 실패 20곳 + 꺼진 버튼, 클릭음과 겹치면 경고음만 (`audio.deny`)
 - 2026-12-24 아서 대기 8·공격 16프레임 시안 (PixelLab PixMiniMax, `docs/drafts/arthur-h3/`) — 게임 적용 전
+- 2026-12-25 아서 대기 8·공격 16프레임 게임 적용 (사용자 결정, `docs/drafts/arthur-h3/install.py`) — 베기 궤적은 예전 시트 것, 대기 반짝이 없음
