@@ -10,8 +10,8 @@ const LINK_MUL := [0.0, 1.0, 1.5, 2.2]
 
 ## 계열: 체력·공격력·초당 공격·사거리·속도·방어%·마나
 const CLS := {
-	"w": {n = "전사", hp = 150, atk = 11, asp = 0.75, rng = 24, spd = 62, arm = 15, mana = 70},
-	"a": {n = "암살자", hp = 95, atk = 14, asp = 0.95, rng = 22, spd = 95, arm = 5, mana = 55, crit = 20},
+	"w": {n = "전사", hp = 150, atk = 11, asp = 0.75, rng = 28, spd = 62, arm = 15, mana = 70},
+	"a": {n = "암살자", hp = 95, atk = 14, asp = 0.95, rng = 27, spd = 95, arm = 5, mana = 55, crit = 20},
 	"r": {n = "사수", hp = 78, atk = 14, asp = 0.80, rng = 175, spd = 48, arm = 0, mana = 60},
 	"g": {n = "포격수", hp = 80, atk = 10, asp = 0.62, rng = 145, spd = 46, arm = 0, mana = 55},
 	"h": {n = "주술사", hp = 92, atk = 9, asp = 0.68, rng = 140, spd = 48, arm = 5, mana = 55},

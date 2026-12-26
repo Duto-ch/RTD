@@ -506,7 +506,7 @@ func _event(e: Array) -> void:
 			var v: UnitView = view_of[e[1]]
 			if e[2] >= e[1].mhp * 0.04: _float(v.position + Vector2(randf_range(-6, 6), -v.height - 2), "+%d" % e[2], Color("9cf58a"), 9)
 		"shield": Fx.play(fxs, "bubble", view_of[e[1]].position + Vector2(0, -11), 0.5).life = 0.5; Sfx.play("shield", 0.6, 1, 0.15)
-		"shieldbreak": _float(view_of[e[1]].position + Vector2(0, -26), "보호막 파괴", Color("9fe0ff"), 9)
+		"shieldbreak": Fx.play(fxs, "spark", view_of[e[1]].position + Vector2(0, -12), 0.6).modulate = Color("8ad0ff"); Sfx.play("shield", 0.4, 1.5, 0.15)
 		"stun": Sfx.play("stun", 0.5, 1, 0.2); _float(view_of[e[1]].position + Vector2(0, -view_of[e[1]].height - 6), "기절", Color("ffe07a"), 9)
 		"miss": _float(view_of[e[1]].position + Vector2(0, -view_of[e[1]].height), "빗나감", Color("c8c0d8"), 9)
 		"leap":

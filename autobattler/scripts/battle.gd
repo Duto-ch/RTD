@@ -312,7 +312,8 @@ func _step(u: U) -> void:
 	var dx := u.tgt.x - u.x; var dy := u.tgt.y - u.y
 	u.face = 1 if dx > 0 else -1
 	var reach := u.rng + (8.0 if u.tgt.boss else 0.0)
-	if dx * dx + dy * dy * 1.6 <= reach * reach:
+	var melee := u.rng < 60
+	if dx * dx + dy * dy * (2.4 if melee else 1.6) <= reach * reach:
 		u.moving = false
 		if u.cd <= 0:
 			var gap := 1.0 / u.asp_now() * (1.0 / _start_aura(u))
@@ -321,7 +322,8 @@ func _step(u: U) -> void:
 	else:
 		u.moving = true
 		var s := u.spd * (1.0 - (u.slow / 100 if u.slow_t > 0 else 0.0)) * DT
-		var d := sqrt(dx * dx + dy * dy)
+		if melee: dx -= signf(dx) * minf(absf(dx), 23.0)  # 겹치지 않게 옆자리로 붙는다
+		var d := maxf(1, sqrt(dx * dx + dy * dy))
 		u.x = clampf(u.x + dx / d * s, 4, W - 4); u.y = clampf(u.y + dy / d * s, 0, H)
 
 ## 전투 초반에만 걸리는 유물
@@ -345,13 +347,13 @@ func _separate() -> void:
 		for j in range(i + 1, us.size()):
 			var c := us[j]
 			if not c.alive: continue
-			var need := 19.0 + (10.0 if a.boss or c.boss else 0.0)
+			var need := (25.0 if a.side == c.side else 21.0) + (10.0 if a.boss or c.boss else 0.0)
 			var dx := c.x - a.x; var dy := (c.y - a.y) * 1.5
 			var d2 := dx * dx + dy * dy
 			if d2 >= need * need: continue
 			var d := sqrt(d2)
 			if d < 0.1: dx = 0.1 * (1 if a.i % 2 else -1); dy = 1.0; d = 1.0
-			var push := (need - d) * 0.18
+			var push := (need - d) * 0.28
 			var ka := 0.15 if a.boss else 1.0
 			var kc := 0.15 if c.boss else 1.0
 			a.x = clampf(a.x - dx / d * push * ka, 4, W - 4); a.y = clampf(a.y - dy / d * push * ka, 0, H)

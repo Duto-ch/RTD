@@ -50,6 +50,10 @@ func _battle() -> void:
 	var r := mk(5); r.choose(1); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
 	m.screen.start_battle()
 	for i in 7: await snap("battle%d" % i, 1.0)
+func _film() -> void:  # 0.1초 간격 연속 장면
+	var r := mk(4); r.choose(1); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	m.screen.start_battle(); await get_tree().create_timer(2.6).timeout
+	for i in 16: await snap("film%02d" % i, 0.034)
 func _skills() -> void:  # 높은 등급 이펙트 보기: 여섯 명씩 차례로 스킬
 	var ids := DB.UNITS.keys().filter(func(k): return DB.UNITS[k].t >= 3)
 	for g in range(0, ids.size(), 4):
