@@ -1,0 +1,68 @@
+extends Node
+## 화면 찍기: xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/shot.tscn -- <장면> <폴더>
+## 장면: title start contract prep tip battle settle collect relic clear over — 쉼표로 여러 개
+
+var out := "/tmp"
+var m: Node
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	out = a[1]; seed(7)
+	RenderingServer.render_loop_enabled = false
+	Game.meta.music = 0.0; Game.meta.sfx = 0.0; Sfx.apply_volume()
+	m = load("res://main.tscn").instantiate(); get_tree().root.add_child.call_deferred(m)
+	await get_tree().create_timer(0.6).timeout
+	for s in a[0].split(","): await call("_" + s)
+	get_tree().quit()
+
+func snap(n: String, wait := 0.8) -> void:
+	RenderingServer.render_loop_enabled = false  # 기다리는 동안 안 그림 — shot.sh 의 --fixed-fps 와 짝, GPU 입자를 쓰게 되면 지울 것
+	await get_tree().create_timer(wait, true, false, true).timeout
+	RenderingServer.render_loop_enabled = true
+	for i in 4: await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
+
+## 주어진 주까지 봇이 만든 판
+func mk(week: int, seed_ := 5) -> Run:
+	var r := Run.create(seed_)
+	r.pick_start(0)
+	while r.week < week and r.phase not in ["over", "clear"]:
+		match r.phase:
+			"contract": r.choose(1)
+			"prep": r.gold += 8; Bot.shop(r, false); Bot.arrange(r, r.contract.foes, 4); var b := r.make_battle(); b.run(); r.settle(b)
+			"settle": r.after_settle()
+			"collect": r.gold = maxi(r.gold, r.due()); r.pay_debt()
+			"relic": r.pick_relic(0)
+	while r.phase != "contract": r.pick_relic(0)
+	Game.run = r; return r
+
+func _title() -> void: Game.run = null; m.go(); await snap("title", 1.5)
+func _start() -> void: Game.run = Run.create(3); m.go(); await snap("start", 1.8)
+func _contract() -> void: mk(3); m.go(); await snap("contract", 2.0)
+func _prep() -> void:
+	var r := mk(4); r.choose(1); r.gold = 23; Bot.swap_in(r); Bot.arrange(r, r.contract.foes, 8); m.go(); await snap("prep", 1.6)
+func _early() -> void:
+	var r := mk(1); r.choose(1); m.go(); await snap("early", 1.6)
+func _tip() -> void:
+	await _prep(); var f: Field = m.screen; var u: Dictionary = f.run.board()[1]
+	f.set_process(false); f.hover_uid = u.uid; f.grid.queue_redraw(); f._tip(Cards.unit_tip(u.id, u.star, f.run), f.views[u.uid].position + f.world.position); await snap("tip", 0.5)
+func _battle() -> void:
+	var r := mk(5); r.choose(1); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	m.screen.start_battle()
+	for i in 7: await snap("battle%d" % i, 1.0)
+func _boss() -> void:
+	var r := mk(4); r.day = 3; r.new_day(); r.choose(2); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	m.screen.start_battle()
+	for i in 4: await snap("boss%d" % i, 1.6)
+func _settle() -> void:
+	var r := mk(3); r.choose(0); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	var f: Field = m.screen; f.start_battle(); f.speed = 3
+	for i in 60:
+		await get_tree().create_timer(0.5, true, false, true).timeout
+		if f.b.over: break
+	await snap("settle", 5.0)
+func _collect() -> void: var r := mk(3); r.day = 3; r._next_day(); r.gold = r.due() + 4; m.go(); await snap("collect", 1.8)
+func _short() -> void: var r := mk(3); r.day = 3; r._next_day(); r.gold = 9; m.go(); await snap("short", 1.8)
+func _relic() -> void: var r := mk(3); r.day = 3; r._next_day(); r.gold = 90; r.pay_debt(); m.go(); await snap("relic", 1.8)
+func _clear() -> void: var r := mk(5); r.phase = "clear"; m.go(); await snap("clear", 2.2)
+func _over() -> void: var r := mk(3); r.phase = "over"; m.go(); await snap("over", 1.8)

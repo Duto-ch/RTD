@@ -12,10 +12,10 @@ const LINK_MUL := [0.0, 1.0, 1.5, 2.2]
 const CLS := {
 	"w": {n = "전사", hp = 150, atk = 11, asp = 0.75, rng = 24, spd = 62, arm = 15, mana = 70},
 	"a": {n = "암살자", hp = 95, atk = 14, asp = 0.95, rng = 22, spd = 95, arm = 5, mana = 55, crit = 20},
-	"r": {n = "사수", hp = 78, atk = 14, asp = 0.80, rng = 230, spd = 48, arm = 0, mana = 60},
-	"g": {n = "포격수", hp = 80, atk = 10, asp = 0.62, rng = 190, spd = 46, arm = 0, mana = 55},
-	"h": {n = "주술사", hp = 92, atk = 9, asp = 0.68, rng = 180, spd = 48, arm = 5, mana = 55},
-	"s": {n = "지원가", hp = 98, atk = 7, asp = 0.68, rng = 170, spd = 48, arm = 5, mana = 55},
+	"r": {n = "사수", hp = 78, atk = 14, asp = 0.80, rng = 175, spd = 48, arm = 0, mana = 60},
+	"g": {n = "포격수", hp = 80, atk = 10, asp = 0.62, rng = 145, spd = 46, arm = 0, mana = 55},
+	"h": {n = "주술사", hp = 92, atk = 9, asp = 0.68, rng = 140, spd = 48, arm = 5, mana = 55},
+	"s": {n = "지원가", hp = 98, atk = 7, asp = 0.68, rng = 130, spd = 48, arm = 5, mana = 55},
 }
 
 ## 파벌: 서로 다른 용병 2·4·6명
@@ -32,10 +32,16 @@ const FAC_AT := [2, 4, 6]
 ## 인연 효과: 문구(%s = 수치)
 const LINK := {
 	"atk": "공격력 +%s%%", "asp": "공격 속도 +%s%%", "hp": "최대 체력 +%s%%", "crit": "치명타 +%s%%", "ls": "흡혈 %s%%",
-	"shield": "시작 보호막 +%s%%", "regen": "초당 회복 %s%%", "mana": "시작 마나 +%s", "mgain": "마나 획득 +%s%%", "skill": "스킬 위력 +%s%%",
-	"arm": "방어 +%s%%", "guard": "받는 피해 %s%%를 대신 맞음", "assist": "그가 때리면 나도 %s%%로 함께 공격", "echo": "내가 스킬을 쓰면 그의 마나 +%s",
-	"thorns": "맞을 때 %s%% 반사", "revive": "쓰러지면 한 번 체력 %s%%로 부활", "bounty": "처치하면 %s%% 확률로 +1G", "burn": "공격에 불길 %s%%",
-	"frost": "공격에 감속 %s%%", "cleave": "공격이 주변에 %s%% 피해", "exec": "체력 %s%% 이하 적 처형", "double": "스킬을 %s%% 확률로 한 번 더",
+	"shield": "시작 보호막 %s%%", "regen": "초당 회복 %s%%", "mana": "시작 마나 +%s", "mgain": "마나 획득 +%s%%", "skill": "스킬 위력 +%s%%",
+	"arm": "방어 +%s%%", "guard": "피해 %s%% 대신", "assist": "협공 %s%%", "echo": "마나 메아리 +%s",
+	"thorns": "반사 %s%%", "revive": "부활 (체력 %s%%)", "bounty": "처치 %s%% 확률 +1G", "burn": "불길 %s%%",
+	"frost": "감속 %s%%", "cleave": "주변 피해 %s%%", "exec": "체력 %s%% 이하 처형", "double": "스킬 두 번 %s%%",
+}
+
+## 이름만으로 모를 효과의 풀이
+const LINK_HELP := {
+	"guard": "동료가 받는 피해 일부를 내가 받음", "assist": "동료가 때릴 때 나도 함께 때림", "echo": "내 스킬마다 동료의 마나를 채움", "revive": "쓰러진 동료가 한 번 되살아남",
+	"burn": "때린 적이 계속 불탐 (공격력 비율)", "frost": "때린 적이 느려짐", "exec": "약해진 적을 바로 쓰러뜨림", "double": "스킬을 한 번 더 쓸 확률", "bounty": "적을 쓰러뜨리면 돈을 챙김",
 }
 
 const F := [[1, 0]]
@@ -141,7 +147,7 @@ const FOES := {
 	"warlord": {n = "산적왕 브록", spr = "char:molly", c = "w", p = 60, at = 2, sc = 1.7, boss = 1, m = {hp = 5.0, atk = 1.8}, sk = {n = "쇠공 휘두르기", t = "self", r = 60, d = 1.8, push = 40, stun = 0.6, fx = ["hammer", "s"]}, d = "주변을 쓸어버림"},
 	"queen": {n = "마녀 여왕", spr = "char:verona", c = "g", p = 60, at = 0, sc = 1.7, boss = 1, m = {hp = 4.6, atk = 1.6}, sk = {n = "유성우", t = "cluster", r = 60, d = 2.0, dot = 0.4, ddur = 3, fx = ["starfall", "c"]}, d = "모인 자리에 유성우"},
 	"lichking": {n = "해골 군주", spr = "pfx:m_skull", c = "h", p = 60, at = 1, sc = 1.7, boss = 1, fly = 1, m = {hp = 5.2, atk = 1.7}, sk = {n = "망자 소환", t = "summon", s = "skull", k = 2, fx = ["portal", "s"]}, d = "불타는 해골을 계속 소환"},
-	"baron": {n = "빚쟁이 대공", spr = "char:owen", c = "g", p = 90, at = 0, sc = 1.9, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["coins", "t"]}, d = "이자가 붙듯 모두에게 피해"},
+	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.9, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["coins", "t"]}, d = "이자가 붙듯 모두에게 피해"},
 }
 
 ## 의뢰 종류: 이름·적 후보(앞이 기본, 뒤로 갈수록 어려운 주에)·전장

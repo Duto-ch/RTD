@@ -3,7 +3,7 @@ extends RefCounted
 ## 화면과 분리된 결정적 전투. 0.05초 틱마다 상태를 바꾸고 사건(ev)을 쌓는다 — 화면은 사건을 연출하고, 봇·테스트는 화면 없이 돌린다.
 
 const DT := 0.05
-const W := 440.0
+const W := 340.0
 const H := 118.0
 const LIMIT := 60.0
 const RAGE_AT := 28.0
@@ -635,3 +635,10 @@ func _revive_one(u: U) -> Array[U]:
 	v.alive = true; v.hp = v.mhp * 0.5; v.sh = 0; v.dots.clear(); v.stun = 0; v.mana = 0; v.wind = -1; v.cast = -1
 	ev.append(["revive", v])
 	return [v]
+
+## 한쪽의 전력 (총체력 × 총화력의 제곱근) — 의뢰 고를 때 견주는 값
+func strength(side: int) -> float:
+	var h := 0.0; var d := 0.0
+	for u in us:
+		if u.side == side: h += (u.mhp + u.sh) / (1.0 - u.arm / 100); d += u.atk * u.asp * (1 + u.crit / 125) * (1 + 0.5 * u.power)
+	return sqrt(h * d) * 0.5
