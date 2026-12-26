@@ -20,7 +20,7 @@ func snap(n: String, wait := 0.8) -> void:
 	await get_tree().create_timer(wait, true, false, true).timeout
 	RenderingServer.render_loop_enabled = true
 	for i in 4: await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n]); _audit(n)
 
 ## 주어진 주까지 봇이 만든 판
 func mk(week: int, seed_ := 5) -> Run:
@@ -94,3 +94,18 @@ func _short() -> void: var r := mk(3); r.day = 3; r._next_day(); r.gold = 9; m.g
 func _relic() -> void: var r := mk(3); r.day = 3; r._next_day(); r.gold = 90; r.pay_debt(); m.go(); await snap("relic", 1.8)
 func _clear() -> void: var r := mk(5); r.phase = "clear"; m.go(); await snap("clear", 2.2)
 func _over() -> void: var r := mk(3); r.phase = "over"; m.go(); await snap("over", 1.8)
+
+## 단추끼리 겹치거나 글자가 판 밖으로 넘치면 알림 (화면을 찍을 때마다)
+func _audit(shot: String) -> void:
+	var bs := get_tree().root.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+	for i in bs.size(): for j in range(i + 1, bs.size()):
+		if bs[i].get_parent() == bs[j].get_parent() and bs[i].get_rect().grow(-1).intersects(bs[j].get_rect().grow(-1)): print("화면 점검 %s: 단추 겹침 '%s' / '%s'" % [shot, bs[i].text, bs[j].text])
+	for b in bs:
+		var need: float = b.get_theme_font("font").get_string_size(b.text, 0, -1, b.get_theme_font_size("font_size")).x
+		if need > b.size.x - 4: print("화면 점검 %s: 단추 글자 넘침 '%s'" % [shot, b.text])
+	for l in get_tree().root.find_children("*", "Label", true, false):
+		var p: Node = l.get_parent()
+		if not l.is_visible_in_tree() or not p is Panel or l.text == "": continue
+		var w: float = l.size.x if l.autowrap_mode else l.get_minimum_size().x
+		var x: float = l.position.x + ((l.size.x - w) / 2 if l.horizontal_alignment == 1 else l.size.x - w if l.horizontal_alignment == 2 else 0.0)
+		if x < -1 or x + w > p.size.x + 1 or l.position.y + l.get_minimum_size().y > p.size.y + 3: print("화면 점검 %s: 글자 넘침 '%s'" % [shot, l.text.left(30)])

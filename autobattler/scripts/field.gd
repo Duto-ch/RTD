@@ -79,7 +79,7 @@ func _ready() -> void:
 	txt = Node2D.new(); add_child(txt)
 	hud = Control.new(); add_child(hud)
 	left = Control.new(); hud.add_child(left); right = Control.new(); hud.add_child(right)
-	tip_box = Control.new(); add_child(tip_box)
+	tip_box = Control.new(); tip_box.z_index = 60; add_child(tip_box)  # 체력 막대·피해 숫자보다 위
 	speed = float(Game.meta.speed)
 	_camera(0)
 	_build_bottom(); _spawn_foes(); refresh(true)
@@ -392,7 +392,7 @@ func _refresh_side() -> void:
 	var q := UI.panel("glass", Rect2(516, 27, 120, 44 if c.clause else 30), 4); right.add_child(q)
 	q.add_child(UI.label(c.n.replace("현상수배: ", ""), 9, UI.PAPER, Vector2(6, 3)))
 	for i in c.risk + 1: q.add_child(UI.icon("skull", Color("ff7a5a"), Vector2(107 - i * 8, 5)))
-	q.add_child(UI.label("보수", 9, Color("c9b49a"), Vector2(6, 16))); q.add_child(UI.coins(c.pay, 11, UI.GOLD, Vector2(28, 12)))
+	q.add_child(UI.label("보수", 9, Color("c9b49a"), Vector2(6, 16))); q.add_child(UI.coins(c.pay, 11, UI.GOLD, Vector2(28, 14)))
 	if c.clause: q.add_child(UI.label("%s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], 9, Color("a8e0ff"), Vector2(6, 30)))
 
 func _tip(card, at := Vector2.ZERO, right_of := false) -> void:
@@ -528,7 +528,7 @@ func _battle_process(dt: float) -> void:
 	if b.t >= Battle.RAGE_AT: clock.add_theme_color_override("font_color", Color("ff7a5a"))
 	elif run.contract.clause == "fast": clock.add_theme_color_override("font_color", Color("a8e0ff") if b.t <= DB.CLAUSES.fast.v else Color("a89aa4"))
 
-## 전투 중: 숫자키 배속, 올려 보면 정보
+## 전투 중 올려 보면 정보 (싸움을 안 가리게 왼쪽 아래에)
 func _battle_hover() -> void:
 	var m := to_field(get_global_mouse_position()); var who: Battle.U = null
 	for u in b.us:
@@ -537,7 +537,7 @@ func _battle_hover() -> void:
 	if who == hot_u: return
 	hot_u = who
 	if who == null: _tip(null); return
-	_tip(Cards.unit_tip(who.id, who.star, run) if who.side == 0 else Cards.foe_tip(who.id, {hp = who.mhp / (DB.CLS[who.cls].hp * DB.FOES[who.id].m.get("hp", 1.0)), atk = who.atk / (DB.CLS[who.cls].atk * DB.FOES[who.id].m.get("atk", 1.0))}), to_screen(view_of[who].position))
+	_tip(Cards.unit_tip(who.id, who.star, run) if who.side == 0 else Cards.foe_tip(who.id, {hp = who.mhp / (DB.CLS[who.cls].hp * DB.FOES[who.id].m.get("hp", 1.0)), atk = who.atk / (DB.CLS[who.cls].atk * DB.FOES[who.id].m.get("atk", 1.0))}), Vector2(-20, 400), true)
 
 const SND := {spikes = "ice", nova = "ice", freeze = "ice", snowburst = "ice", lance = "ice", meteor = "boom", boom = "boom", pillar = "fire", firering = "fire", fireball = "fire", slam = "hitbig", hammer = "hitbig", cleave = "hitbig", zap = "zap", claw = "slash", slash = "slash", slash2 = "slash", slash_red = "slash", slash_gold = "slash", spin = "slash", thrust = "slash", bless = "heal", heal = "heal", bloom = "heal", resurrect = "revive", block = "shield", hpillar = "shield", darkboom = "boom", sigil = "magic", root = "place", tendril = "magic", starfall = "magic", mcircle = "magic", crit = "gun", blunt = "hit", portal = "cast", collect = "levelup"}
 

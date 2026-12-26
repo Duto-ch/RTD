@@ -44,7 +44,7 @@ static func shop(id: String, owned: int) -> Panel:
 	var d: Dictionary = DB.UNITS[id]; var g: Color = DB.GRADE_COL[d.t]
 	var p := UI.panel("card%d" % d.t, Rect2(0, 0, 86, 66), 6)
 	p.add_child(_fill(Rect2(3, 3, 80, 13), g.lightened(0.25))); p.add_child(_fill(Rect2(3, 15, 80, 1), g.darkened(0.35)))
-	p.add_child(UI.label(d.n, 11, UI.INK, Vector2(6, 1)))
+	p.add_child(UI.label(d.n, 11, UI.INK, Vector2(6, 2)))
 	p.add_child(_fill(Rect2(60, 3, 23, 11), Color(UI.INK, 0.85))); p.add_child(UI.coins(DB.COST[d.t], 9, UI.GOLD, Vector2(62, 2)))
 	p.add_child(_fill(Rect2(4, 16, 41, 33), g.lerp(Color("fff3d6"), 0.45))); p.add_child(_fill(Rect2(4, 41, 41, 8), g.lerp(Color("fff3d6"), 0.15)))
 	var f := Face.new(id, Vector2(41, 33), 1.334); f.position = Vector2(4, 16); p.add_child(f)

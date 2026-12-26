@@ -40,9 +40,9 @@ static func icon(n: String, col := Color.WHITE, pos := Vector2.ZERO, path := "ui
 	return t
 
 static func button(s: String, kind: String, r: Rect2, cb: Callable, k := 11, ic := "") -> Button:
-	var b := Button.new(); b.text = s; b.position = r.position; b.size = r.size; b.focus_mode = Control.FOCUS_NONE
+	var b := Button.new(); b.text = s; b.position = r.position; b.focus_mode = Control.FOCUS_NONE
 	for st in [["normal", "btn_" + kind], ["hover", "btn_%s_h" % kind], ["pressed", "btn_%s_p" % kind], ["disabled", "btn_off"]]:
-		var bx := box(st[1], 5); bx.content_margin_top = 4.0 if st[0] == "pressed" else 2.0; bx.content_margin_bottom = 3.0 if st[0] == "pressed" else 5.0
+		var bx := box(st[1], 5); bx.content_margin_top = 3.0 if st[0] == "pressed" else 1.0; bx.content_margin_bottom = 2.0 if st[0] == "pressed" else 4.0
 		bx.content_margin_left = 4; bx.content_margin_right = 4; b.add_theme_stylebox_override(st[0], bx)
 	var light := kind in ["red", "blue"]
 	style_font(b, k, PAPER if light else INK)
@@ -54,6 +54,7 @@ static func button(s: String, kind: String, r: Rect2, cb: Callable, k := 11, ic 
 		for c in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(c, (PAPER if light else INK) if ink else Color.WHITE)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if s == "" else HORIZONTAL_ALIGNMENT_LEFT
 	b.pivot_offset = r.size / 2
+	b.size = r.size; b.minimum_size_changed.connect(func(): b.size = r.size)  # 트리에 들어가기 전에는 기본 글꼴 높이로 늘어나 있음
 	b.mouse_entered.connect(func(): if not b.disabled: Sfx.play("hover"); b.create_tween().tween_property(b, "scale", Vector2.ONE * 1.04, 0.08))
 	b.mouse_exited.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.1))
 	b.pressed.connect(func(): Sfx.play("click"); if cb.is_valid(): cb.call())
