@@ -64,6 +64,7 @@ icon('dice', ['xxxxxxx', 'x.xxx.x', 'xxxxxxx', 'xxx.xxx', 'xxxxxxx', 'x.xxx.x', 
 icon('lock2', ['..xxx..', '.x...x.', '.x...x.', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx'])
 icon('unlock2', ['..xxx..', '.x...x.', '.x.....', 'xxxxxxx', 'xxx.xxx', 'xxx.xxx', 'xxxxxxx'])
 icon('people', ['.xx.xx.', '.xx.xx.', '.......', 'xxxxxxx', 'xxxxxxx', 'xxxxxxx', '.xx.xx.'])
+icon('link', ['.xx....', 'x..x...', 'x..xx..', '.xx..x.', '..xx..x', '...x..x', '....xx.'])
 icon('arrow', ['...x...', '...xx..', 'xxxxxx.', 'xxxxxxx', 'xxxxxx.', '...xx..', '...x...'])
 icon('gear', ['..x.x..', '.xxxxx.', 'xx...xx', '.x...x.', 'xx...xx', '.xxxxx.', '..x.x..'])
 icon('star5', ['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', '.x...x.'])

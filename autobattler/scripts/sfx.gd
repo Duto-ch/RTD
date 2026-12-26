@@ -29,7 +29,7 @@ func play(n: String, vol := 1.0, pitch := 1.0, gap := 0.04) -> void:
 			p.stream = _cache[n]; p.volume_db = linear_to_db(vol); p.pitch_scale = pitch * randf_range(0.97, 1.03); p.play()
 			return
 
-func music(n: String) -> void:
+func music(n: String, pitch := 1.0) -> void:
 	if n == _cur: return
 	_cur = n
 	var tw := create_tween()
@@ -37,5 +37,5 @@ func music(n: String) -> void:
 	tw.tween_callback(func():
 		if n == "": _bgm.stop(); return
 		var s: AudioStreamMP3 = load("res://assets/audio/%s.mp3" % n); s.loop = true
-		_bgm.stream = s; _bgm.volume_db = -30; _bgm.play())
+		_bgm.stream = s; _bgm.pitch_scale = pitch; _bgm.volume_db = -30; _bgm.play())
 	if n != "": tw.tween_property(_bgm, "volume_db", 0.0, 0.6)

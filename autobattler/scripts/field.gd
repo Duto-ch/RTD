@@ -43,6 +43,8 @@ var drag_off := Vector2.ZERO
 var hover_uid := 0
 var hover_key := ""
 var link_count := 0
+var link_l: Label
+var merge_to := 0
 var sell_zone: Panel
 var hint: Panel
 var moved := false
@@ -57,6 +59,7 @@ var slowmo := 0.0
 var fighting := false
 var tug: Control
 var clock: Label
+var hot_u: Battle.U
 var speed_btn: Button
 
 func _init(r: Run) -> void: run = r
@@ -80,7 +83,7 @@ func _ready() -> void:
 	speed = float(Game.meta.speed)
 	_camera(0)
 	_build_bottom(); _spawn_foes(); refresh(true)
-	Sfx.music("game")
+	Sfx.music("game", 1.12 if run.contract.has("boss") else 1.0)
 
 ## 전장 좌표 ↔ 화면 좌표
 func to_screen(p: Vector2) -> Vector2: return top_root.position + (p + Vector2(X0, Y0)) * top_root.scale.x
@@ -125,7 +128,12 @@ func refresh(first := false) -> void:
 			if vw.position.distance_to(to) > 1: vw.create_tween().tween_property(vw, "position", to, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		_stars(vw, u.star)
 	for uid in views.keys():
-		if not alive.has(uid): views[uid].queue_free(); views.erase(uid)
+		if alive.has(uid): continue
+		var gone: UnitView = views[uid]; views.erase(uid)
+		if merge_to and views.has(merge_to):
+			gone.z_index = 10; var tw := gone.create_tween()
+			tw.tween_property(gone, "position", views[merge_to].position, 0.24).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK); tw.parallel().tween_property(gone, "modulate", Color(3, 2.6, 1.2, 0.7), 0.24); tw.tween_callback(gone.queue_free)
+		else: gone.queue_free()
 	_refresh_links(); _refresh_shop(); _refresh_top(); _refresh_side(); _hint()
 
 func _stars(v: UnitView, n: int) -> void:
@@ -134,7 +142,7 @@ func _stars(v: UnitView, n: int) -> void:
 	if n < 2: return
 	var h := Node2D.new(); h.name = "stars"; v.add_child(h)
 	for i in n:
-		var s := Sprite2D.new(); s.texture = UI.tex("star_on"); s.position = Vector2(-n * 4 + 4 + i * 8, 5); h.add_child(s)
+		var s := Sprite2D.new(); s.texture = UI.tex("star_on"); s.position = Vector2(-n * 4 + 4 + i * 8, 1 if v.small else 5); h.add_child(s)
 
 func _poof(p: Vector2) -> void: Fx.play(fxs, "poof", p + Vector2(0, -8), 0.5, false, 1.6)
 
@@ -160,6 +168,7 @@ func _refresh_links() -> void:
 		for i in range(out.size()):
 			var known := links.links.any(func(x): return x[0] == out[i][0] and x[1] == out[i][1])
 			if not known: _float(out[i][1] + Vector2(0, -20), DB.LINK[out[i][4]].get_slice(" %s", 0).substr(0, 9) + " +" + DB.num(out[i][5]), out[i][2], 9)
+	if link_l and link_count != out.size(): link_l.text = "인연 %d" % out.size(); UI.pop(link_l, 1.4, 0.2)
 	link_count = out.size(); links.links = out
 
 func _cell_at(p: Vector2) -> Vector2i:
@@ -179,6 +188,7 @@ func _unit_under(p: Vector2):
 	return best
 
 func _unhandled_input(e: InputEvent) -> void:
+	if fighting and e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_3: _set_speed(e.keycode - KEY_0)
 	if fighting or run.phase != "prep": return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -192,6 +202,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_R, KEY_D: _do_reroll()
 			KEY_E, KEY_F: _do_level()
+			KEY_Q: _do_borrow()
 			KEY_SPACE, KEY_ENTER: start_battle()
 
 func _pick(u: Dictionary, p: Vector2) -> void:
@@ -300,22 +311,24 @@ func _refresh_shop() -> void:
 			c.z_index = 0; c.create_tween().tween_property(c, "position:y", 0.0, 0.1)
 			if tip_box.get_meta("own", "") == "shop": _tip(null))
 		c.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _do_buy(i))
-	# 왼쪽: 인원 늘리기 · 리롤
+	# 왼쪽: 인원 늘리기 · 리롤 · 외상 · 잠금
 	var cost := run.level_cost()
-	_dyn(_lb(UI.button("인원 +1" if cost else "인원 최대", "blue", Rect2(5, 5, 90, 27), _do_level, 11)), run.gold >= cost and cost > 0)
-	if cost: var k := UI.coins(cost, 11, UI.PAPER, Vector2(63, 9), 3); _dyn_raw(k)
-	_dyn(_lb(UI.button("리롤", "gold", Rect2(5, 36, 90, 27), _do_reroll, 11)), run.gold >= run.reroll_cost())
-	var k2 := UI.coins(run.reroll_cost(), 11, UI.INK, Vector2(63, 40)); _dyn_raw(k2)
-	var lk := UI.button("잠금 중" if run.locked else "상점 잠금", "plain", Rect2(5, 67, 90, 24), func(): run.locked = not run.locked; _refresh_shop(), 9, "ui/i_lock2" if run.locked else "ui/i_unlock2")
-	_dyn(lk, true)
+	_left_btn(5, "인원 +1" if cost else "인원 최대", "blue", cost, _do_level, run.gold >= cost and cost > 0)
+	_left_btn(28, "리롤", "gold", run.reroll_cost(), _do_reroll, run.gold >= run.reroll_cost())
+	var ow := _left_btn(51, "외상 중" if run.owed_next else "외상", "red", 0 if run.owed_next else run.loan(), _do_borrow, run.can_borrow())
+	ow.mouse_entered.connect(func(): _tip(Cards.text_tip("외상", ("지금 +%dG · 다음 주 빚 +%dG. 한 주에 한 번." % [run.loan(), run.loan_owed()]) if run.can_borrow() else ("다음 주 빚에 %dG 더해짐" % run.owed_next if run.owed_next else "6주차부터는 안 빌려줌"), 150), Vector2(100, 268), true)); ow.mouse_exited.connect(func(): _tip(null))
+	_dyn(UI.button("잠금 중" if run.locked else "상점 잠금", "plain", Rect2(5, 74, 90, 22), func(): run.locked = not run.locked; _refresh_shop(), 9, "ui/i_lock2" if run.locked else "ui/i_unlock2"), true)
 	# 오른쪽: 출전
 	var go := UI.button("출전!", "red", Rect2(546, 36, 90, 55), start_battle, 12); _dyn(go, not run.board().is_empty())
 	var full := run.board().size() >= run.max_slots()
-	_dyn_raw(UI.icon("people", UI.GOLD if full else Color("ff9a7a"), Vector2(556, 14))); _dyn_raw(UI.label("출전 %d / %d" % [run.board().size(), run.max_slots()], 11, UI.PAPER if full else Color("ffb09a"), Vector2(567, 10)))
+	_dyn_raw(UI.icon("people", UI.GOLD if full else Color("ff9a7a"), Vector2(552, 6))); _dyn_raw(UI.label("출전 %d / %d" % [run.board().size(), run.max_slots()], 11, UI.PAPER if full else Color("ffb09a"), Vector2(563, 3)))
+	_dyn_raw(UI.icon("link", Color("ffc06a"), Vector2(552, 22))); link_l = UI.label("인연 %d" % link_count, 11, Color("ffd9a0"), Vector2(563, 18)); _dyn_raw(link_l)
 
-func _lb(btn: Button) -> Button:
-	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+func _left_btn(y: float, txt: String, kind: String, cost: int, cb: Callable, on: bool) -> Button:
+	var btn := UI.button(txt, kind, Rect2(5, y, 90, 22), cb, 11); btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	for st in ["normal", "hover", "pressed", "disabled"]: btn.get_theme_stylebox(st).content_margin_left = 8
+	_dyn(btn, on)
+	if cost: _dyn_raw(UI.coins(cost, 11, UI.INK if kind == "gold" else UI.PAPER, Vector2(62, y + 2), 0 if kind == "gold" else 3))
 	return btn
 
 func _dyn(btn: Button, on: bool) -> void:
@@ -329,10 +342,12 @@ func _do_buy(i: int) -> void:
 	var res := run.buy(i); Sfx.play("buy")
 	if run.board().size() < run.max_slots():  # 자리가 있으면 바로 필드로
 		for u in run.units: if u.uid == res.uid and u.c < 0 and not run.board().any(func(x): return x.id == u.id): run.auto_place(); break
-	_tip(null); refresh(); Game.save()
-	if res.merged: _merge_fx(res.uid, res.merged)
+	merge_to = res.uid if res.merged else 0
+	_tip(null); refresh(); merge_to = 0; Game.save()
+	if res.merged: get_tree().create_timer(0.22).timeout.connect(_merge_fx.bind(res.uid, res.merged))
 
 func _merge_fx(uid: int, star: int) -> void:
+	if not views.has(uid): return
 	var v: UnitView = views[uid]; Sfx.play("merge"); v.hop(18, 0.5); shake = 2
 	Fx.play(fxs, "rune", v.position, 0.7, false, 1.3); Fx.play(fxs, "mburst", v.position + Vector2(0, -12), 0.6, false, 1.4); Fx.play(fxs, "collect", v.position + Vector2(0, -12), 0.9)
 	_float(v.position + Vector2(0, -34), "★%d 승급!" % star, UI.GOLD, 12)
@@ -341,6 +356,17 @@ func _do_reroll() -> void:
 	if not run.reroll(): _toast("골드 부족"); Sfx.play("deny"); return
 	Sfx.play("reroll"); refresh(); Game.save()
 	for i in shop_box.get_child_count(): var c := shop_box.get_child(i) as Control; if not c.is_queued_for_deletion(): UI.pop(c, 0.8, 0.2, 0.03 * (i % 6))
+
+## 외상: 고블린이 불쑥 나와 돈을 던져 준다
+func _do_borrow() -> void:
+	var n := run.loan()
+	if not run.borrow(): Sfx.play("deny"); return
+	Sfx.play("debt"); _tip(null); refresh(); Game.save()
+	var g := UnitView.new(DB.FOES.baron.spr); g.position = Vector2(700, 272); add_child(g); move_child(g, bottom.get_index())
+	var words := ["좋은 선택이야.", "이자는 알지?", "언제든 환영이네."]; var bub: Panel = UI.panel("bubble", Rect2(430, 196, 100, 20), 4); bub.add_child(UI.label(words[randi() % 3], 9, UI.INK, Vector2(0, 4), 100, 1)); bub.hide(); add_child(bub)
+	var tw := g.create_tween(); tw.tween_property(g, "position:x", 570.0, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_callback(func(): g.hop(10, 0.35); bub.show(); UI.pop(bub); coins_fly(Vector2(552, 236), n)); tw.tween_interval(1.5)
+	tw.tween_callback(bub.queue_free); tw.tween_property(g, "position:x", 700.0, 0.25).set_ease(Tween.EASE_IN); tw.tween_callback(g.queue_free)
 
 func _do_level() -> void:
 	if not run.level_up(): _toast("골드 부족" if run.level_cost() else "더 늘릴 수 없음"); Sfx.play("deny"); return
@@ -398,6 +424,7 @@ func _hint() -> void:
 		else: s = "준비되면 출전!"
 	elif run.day == 2: s = "같은 용병 셋이 모이면 별 승급"
 	else: s = "이번 전투가 끝나면 수금 — 빚 %dG 준비" % run.due()
+	if run.day == 2 and run.gold < 3: s = "돈이 모자라면 외상 — 갚는 건 다음 주"
 	hint = UI.panel("bubble", Rect2(320 - s.length() * 4.6 - 10, 240, s.length() * 9.2 + 20, 19), 4); hud.add_child(hint); hint.add_child(UI.label(s, 9, UI.INK, Vector2(0, 4), hint.size.x, 1))
 	var tw := hint.create_tween().set_loops(); tw.tween_property(hint, "position:y", 237.0, 0.5).set_trans(Tween.TRANS_SINE); tw.tween_property(hint, "position:y", 240.0, 0.5).set_trans(Tween.TRANS_SINE)
 
@@ -434,10 +461,26 @@ func start_battle() -> void:
 	tw.tween_property(self, "at", FIGHT_AT, 0.5).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC).set_delay(0.15)
 	tw.tween_property(grid, "modulate:a", 0.0, 0.4).set_delay(0.5); tw.tween_property(links, "fade", 0.0, 0.5).set_delay(0.7)
 	acc = -0.75 - 0.05 * b.links.size()
+	if run.contract.has("boss"): acc -= 1.2; _boss_intro()
 	tug = Control.new(); hud.add_child(tug); tug.draw.connect(_draw_tug)
 	clock = UI.label("", 11, UI.PAPER, Vector2(300, 36), 40, 1, 4); hud.add_child(clock)
-	speed_btn = UI.button("×%d" % int(speed), "plain", Rect2(594, 332, 40, 24), func():
-		speed = 1.0 if speed >= 3 else speed + 1; Game.meta.speed = speed; speed_btn.text = "×%d" % int(speed), 11, "ui/i_speed"); hud.add_child(speed_btn)
+	speed_btn = UI.button("×%d" % int(speed), "plain", Rect2(594, 332, 40, 24), func(): _set_speed(1 if speed >= 3 else int(speed) + 1), 11, "ui/i_speed"); hud.add_child(speed_btn)
+
+## 보스 등장: 위아래 띠 + 이름, 카메라가 잠깐 보스를 비춤
+func _boss_intro() -> void:
+	var u: Battle.U = b.us.filter(func(x): return x.boss)[0]
+	var c := Control.new(); hud.add_child(c); Sfx.play("debt")
+	var tw := c.create_tween()
+	for y in [-40, 360]:
+		var bar := ColorRect.new(); bar.color = Color("12090f"); bar.position = Vector2(0, y); bar.size = Vector2(640, 40); c.add_child(bar)
+		tw.parallel().tween_property(bar, "position:y", 0.0 if y < 0 else 320.0, 0.25).set_ease(Tween.EASE_OUT)
+	var l := UI.label(DB.FOES[u.id].n, 28, Color("ffb04a"), Vector2(-300, 236), 640, 1, 6, Color("3a0f14")); c.add_child(l)
+	var s := UI.label(DB.FOES[u.id].d, 9, UI.PAPER, Vector2(300, 268), 640, 1, 4); c.add_child(s)
+	tw.parallel().tween_property(l, "position:x", 0.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK); tw.parallel().tween_property(s, "position:x", 0.0, 0.35).set_ease(Tween.EASE_OUT)
+	var z := create_tween(); z.tween_property(self, "zoom", 2.4, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); z.parallel().tween_property(self, "focus", Vector2(X0 + u.x - 20, Y0 + u.y - 6), 0.4)
+	z.tween_callback(func(): view_of[u].hop(12, 0.4); shake = 5; Sfx.play("boom")); z.tween_interval(0.8)
+	z.tween_property(self, "zoom", Z, 0.4).set_trans(Tween.TRANS_CUBIC); z.parallel().tween_property(self, "focus", FOCUS, 0.4)
+	tw.tween_interval(1.0); tw.tween_property(c, "modulate:a", 0.0, 0.25); tw.tween_callback(c.queue_free)
 
 func _add_bar(u: Battle.U, v: UnitView) -> void:
 	var br := Bar.new(); br.name = "bar"; br.u = u; br.cam = top_root; br.w = 22.0 if not u.boss else 54.0; br.position = Vector2(0, -v.height - v.fly - 3); br.z_index = 5; v.add_child(br)
@@ -453,6 +496,7 @@ func _draw_tug() -> void:
 	tug.draw_rect(Rect2(321, 28, z, 4), Color("f0563c")); tug.draw_rect(Rect2(321, 28, z, 1), Color("ffb09a"))
 
 func _battle_process(dt: float) -> void:
+	if not b.over: _battle_hover()
 	if hold > 0: hold -= dt; return
 	var k := speed
 	if slowmo > 0: slowmo -= dt; k = 0.25
@@ -483,6 +527,17 @@ func _battle_process(dt: float) -> void:
 	clock.text = "%d" % ceili(b.t) if b.t < Battle.RAGE_AT else "격노!"
 	if b.t >= Battle.RAGE_AT: clock.add_theme_color_override("font_color", Color("ff7a5a"))
 	elif run.contract.clause == "fast": clock.add_theme_color_override("font_color", Color("a8e0ff") if b.t <= DB.CLAUSES.fast.v else Color("a89aa4"))
+
+## 전투 중: 숫자키 배속, 올려 보면 정보
+func _battle_hover() -> void:
+	var m := to_field(get_global_mouse_position()); var who: Battle.U = null
+	for u in b.us:
+		var q: Vector2 = m - view_of[u].position - Vector2(0, -10)
+		if u.alive and absf(q.x) < 13 and absf(q.y) < 15: who = u
+	if who == hot_u: return
+	hot_u = who
+	if who == null: _tip(null); return
+	_tip(Cards.unit_tip(who.id, who.star, run) if who.side == 0 else Cards.foe_tip(who.id, {hp = who.mhp / (DB.CLS[who.cls].hp * DB.FOES[who.id].m.get("hp", 1.0)), atk = who.atk / (DB.CLS[who.cls].atk * DB.FOES[who.id].m.get("atk", 1.0))}), to_screen(view_of[who].position))
 
 const SND := {spikes = "ice", nova = "ice", freeze = "ice", snowburst = "ice", lance = "ice", meteor = "boom", boom = "boom", pillar = "fire", firering = "fire", fireball = "fire", slam = "hitbig", hammer = "hitbig", cleave = "hitbig", zap = "zap", claw = "slash", slash = "slash", slash2 = "slash", slash_red = "slash", slash_gold = "slash", spin = "slash", thrust = "slash", bless = "heal", heal = "heal", bloom = "heal", resurrect = "revive", block = "shield", hpillar = "shield", darkboom = "boom", sigil = "magic", root = "place", tendril = "magic", starfall = "magic", mcircle = "magic", crit = "gun", blunt = "hit", portal = "cast", collect = "levelup"}
 
@@ -592,7 +647,11 @@ func _bolt(a: Vector2, z: Vector2) -> void:
 		for i in n + 1: l.add_point(a.lerp(z, float(i) / n) + (side * randf_range(-5, 5) if i > 0 and i < n else Vector2.ZERO))
 		fxs.add_child(l); var tw := l.create_tween(); tw.tween_interval(0.06); tw.tween_property(l, "modulate:a", 0.0, 0.2); tw.tween_callback(l.queue_free)
 
+func _set_speed(n: int) -> void:
+	speed = n; Game.meta.speed = n; speed_btn.text = "×%d" % n
+
 func _finish() -> void:
+	_tip(null)
 	slowmo = 0.55; shake = 4
 	var tz := create_tween().set_ignore_time_scale(true); tz.tween_property(self, "zoom", minf(2.2, zoom * 1.15), 0.12).set_ease(Tween.EASE_OUT); tz.tween_interval(0.4); tz.tween_property(self, "zoom", Z, 0.6).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	var tw := create_tween(); tw.set_ignore_time_scale(true); tw.tween_interval(0.75); tw.tween_callback(_after)

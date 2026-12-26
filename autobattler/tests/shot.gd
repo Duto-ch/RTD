@@ -63,10 +63,15 @@ func _skills() -> void:  # 높은 등급 이펙트 보기: 여섯 명씩 차례�
 		m.go(); await get_tree().create_timer(1.2).timeout
 		var f: Field = m.screen; f.start_battle(); for u in f.b.us: if u.side == 0: u.mana = u.mmax; u.mhp *= 3; u.hp = u.mhp / 2; if u.side == 1: u.mhp *= 5; u.hp = u.mhp
 		for i in 3: await snap("sk%d_%d" % [g / 4, i], 1.55 if i == 0 else 0.5)
+func _loan() -> void: await _prep(); m.screen._do_borrow(); await snap("loan", 0.9); m.screen.start_battle(); m.help(); await snap("help", 0.6)
+func _codex() -> void:
+	var i := 0
+	for k in DB.UNITS: i += 1; if i % 3: Game.meta.seen[k] = 1 + i % 3
+	m.swap(Codex.new()); await snap("codex", 1.4)
 func _boss() -> void:
 	var r := mk(4); r.day = 3; r.new_day(); r.choose(2); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
 	m.screen.start_battle()
-	for i in 4: await snap("boss%d" % i, 1.6)
+	for i in 6: await snap("boss%d" % i, 0.5 if i < 3 else 1.6)
 func _settle() -> void:
 	var r := mk(3); r.choose(0); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
 	var f: Field = m.screen; f.start_battle(); f.speed = 3

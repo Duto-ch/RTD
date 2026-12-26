@@ -35,7 +35,7 @@ const LINK := {
 	"shield": "시작 보호막 %s%%", "regen": "초당 회복 %s%%", "mana": "시작 마나 +%s", "mgain": "마나 획득 +%s%%", "skill": "스킬 위력 +%s%%",
 	"arm": "방어 +%s%%", "guard": "피해 %s%% 대신", "assist": "협공 %s%%", "echo": "마나 메아리 +%s",
 	"thorns": "반사 %s%%", "revive": "부활 (체력 %s%%)", "bounty": "처치 %s%% 확률 +1G", "burn": "불길 %s%%",
-	"frost": "감속 %s%%", "cleave": "주변 피해 %s%%", "exec": "체력 %s%% 이하 처형", "double": "스킬 두 번 %s%%",
+	"frost": "감속 %s%%", "cleave": "주변 피해 %s%%", "exec": "처형 %s%% 이하", "double": "스킬 두 번 %s%%",
 }
 
 ## 이름만으로 모를 효과의 풀이

@@ -19,9 +19,9 @@ func _ready() -> void:
 	p.add_child(UI.label("완 제" if clear else "파 산", 28, Color("c8322a") if not clear else Color("a8671a"), Vector2(0, 12), 240, 1))
 	p.add_child(UI.label("빚 문서를 불태우고 자유로워진 용병단" if clear else "%d주 만에 문을 닫은 용병단" % run.week, 9, UI.SUB, Vector2(0, 48), 240, 1))
 	var y := 72.0
-	for l in [["승리 / 패배", "%d / %d" % [run.log_.wins, run.log_.losses]], ["번 돈", "%dG" % run.log_.earned], ["갚은 빚", "%dG" % run.log_.paid], ["처치", "%d" % run.log_.kills], ["이자율", "%d%%" % (run.rate * 8)]]:
+	for l in [["승리 / 패배", "%d / %d" % [run.log_.wins, run.log_.losses]], ["번 돈", "%dG" % run.log_.earned], ["갚은 빚", "%dG" % run.log_.paid], ["처치", "%d" % run.log_.kills], ["이자율", "%d%%" % (run.rate * 2)]]:
 		p.add_child(UI.label(l[0], 11, UI.SUB, Vector2(34, y))); p.add_child(UI.label(l[1], 11, UI.INK, Vector2(110, y), 96, 2)); y += 17
-	if clear and run.rate < 8: p.add_child(UI.label("이자율 %d%% 열림" % ((run.rate + 1) * 8), 11, Color("6a3fa8"), Vector2(0, y + 2), 240, 1))
+	if clear and run.rate < 8: p.add_child(UI.label("이자율 %d%% 열림" % ((run.rate + 1) * 2), 11, Color("6a3fa8"), Vector2(0, y + 2), 240, 1))
 	var m := get_tree().root.get_node("Main")
 	p.add_child(UI.button("새 용병단", "gold", Rect2(20, 200, 96, 28), func(): Game.start(run.rate); m.go())); p.add_child(UI.button("처음으로", "plain", Rect2(124, 200, 96, 28), func(): Game.run = null; Game.save(); m.go()))
 	if clear: for i in 5: get_tree().create_timer(0.4 + i * 0.5).timeout.connect(func(): if is_inside_tree(): Fx.play(self, "firework", Vector2(randf_range(80, 560), randf_range(60, 160)), 0.9))

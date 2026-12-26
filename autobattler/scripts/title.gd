@@ -25,7 +25,9 @@ func _ready() -> void:
 		c.add_child(UI.button("◀", "plain", Rect2(116, y, 22, 24), func(): _rate(-1)))
 		rate_l = UI.label("", 11, UI.PAPER, Vector2(138, y + 5), 116, 1, 4); c.add_child(rate_l)
 		c.add_child(UI.button("▶", "plain", Rect2(254, y, 22, 24), func(): _rate(1))); _rate(0); y += 30
-	c.add_child(UI.button("도움말", "plain", Rect2(116, y, 77, 24), func(): _main().help(), 9)); c.add_child(UI.button("설정", "plain", Rect2(199, y, 77, 24), func(): _main().menu(), 9))
+	var i := 0
+	for q in [["용병 명부", func(): _main().swap(Codex.new())], ["도움말", func(): _main().help()], ["설정", func(): _main().menu()]]:
+		c.add_child(UI.button(q[0], "plain", Rect2(116 + i * 55, y, 50, 24), q[1], 9)); i += 1
 	var m := Game.meta
 	c.add_child(UI.label("최고 %d주 · 완제 %d번" % [m.best_week, m.clears] if m.runs > 0 else "", 9, UI.PAPER, Vector2(8, 344), 0, 0, 4))
 	Sfx.music("title")
@@ -33,7 +35,7 @@ func _ready() -> void:
 func _main() -> Node: return get_tree().root.get_node("Main")
 
 func _rate(d: int) -> void:
-	rate = clampi(rate + d, 0, int(Game.meta.max_rate)); rate_l.text = "이자율 %d%%" % (rate * 8) if rate else "이자율 기본"
+	rate = clampi(rate + d, 0, int(Game.meta.max_rate)); rate_l.text = "이자율 %d%%" % (rate * 2) if rate else "이자율 기본"
 
 func _new() -> void: Game.start(rate); _main().go()
 

@@ -7,7 +7,7 @@ const WEEKS := 7
 const COLS := 3
 const ROWS := 4
 const BENCH := 8
-const DEBT := [0, 10, 17, 26, 36, 48, 62, 300]  # 7주차는 갚을 수 없는 액수 — 대공을 이겨야 끝난다
+const DEBT := [0, 9, 16, 26, 37, 50, 65, 300]  # 7주차는 갚을 수 없는 액수 — 대공을 이겨야 끝난다
 const PAY := [0, 8, 10, 12, 15, 18, 21, 25]
 const LEVEL_COST := {3: 5, 4: 8, 5: 12, 6: 18, 7: 26}
 const ODDS := {3: [75, 25, 0, 0], 4: [58, 34, 8, 0], 5: [42, 38, 18, 2], 6: [30, 36, 27, 7], 7: [20, 32, 33, 15], 8: [13, 26, 36, 25], 9: [8, 20, 37, 35]}
@@ -29,6 +29,8 @@ var contracts: Array = []
 var contract: Dictionary = {}
 var rate := 0  # 이자율(난이도)
 var next_uid := 1
+var owed := 0       # 지난주에 외상한 몫 (이번 주 빚에 더해짐)
+var owed_next := 0  # 이번 주에 외상한 몫 (다음 주 빚에 더해짐)
 var log_ := {wins = 0, losses = 0, earned = 0, paid = 0, best = "", kills = 0, spent = 0}
 var last := {}  # 마지막 정산
 
@@ -186,7 +188,7 @@ func _make_contracts() -> void:
 
 func _scale(risk: int) -> Vector2:
 	var n := battle_no()
-	var p: float = RISK[risk].pow * (1 + 0.05 * rate)
+	var p: float = RISK[risk].pow * (1 + 0.01 * rate)
 	return Vector2((1.0 + n * 0.115) * p, (1.0 + n * 0.075) * p)  # 체력, 공격력
 
 func pay_of(risk: int) -> int:
@@ -275,8 +277,16 @@ func settle(b: Battle) -> Dictionary:
 	if last.extra != "" and last.extra != "relic" and free_bench() >= 0: add_unit(last.extra)
 	return last
 
-func due() -> int:
-	return int(round(DEBT[week] * (1 + 0.08 * rate) * (0.88 if has("guild_ledger") else 1.0)))
+func due(w := week) -> int:
+	return int(round(DEBT[w] * (1 + 0.02 * rate) * (0.88 if has("guild_ledger") else 1.0))) + (owed if w == week else owed_next if w == week + 1 else 0)
+
+## 외상: 한 주에 한 번, 지금 돈을 받고 다음 주 빚에 이자까지 얹는다. 갚을 날이 없는 6주차부터는 안 됨
+func loan() -> int: return 4 + week * 2
+func loan_owed() -> int: return ceili(loan() * 1.35)
+func can_borrow() -> bool: return owed_next == 0 and week < WEEKS - 1 and phase == "prep"
+func borrow() -> bool:
+	if not can_borrow(): return false
+	owed_next = loan_owed(); gold += loan(); return true
 
 ## 정산 화면을 닫을 때
 func after_settle() -> void:
@@ -295,7 +305,7 @@ func worth() -> int:
 
 func pay_debt() -> bool:
 	if gold < due(): return false
-	gold -= due(); log_.paid += due()
+	gold -= due(); log_.paid += due(); owed = owed_next; owed_next = 0
 	if week >= WEEKS: phase = "clear"; return true  # 대공에게 지고도 돈으로 갚은 경우
 	_relic_offers(); phase = "relic"; week += 1; day = 0
 	return true
@@ -313,7 +323,7 @@ func pick_relic(i: int) -> void:
 	_next_day()
 
 # ── 저장 ──
-const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "next_uid", "log_", "last"]
+const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "owed", "owed_next", "next_uid", "log_", "last"]
 
 func to_dict() -> Dictionary:
 	var d := {seed = str(rng.seed), state = str(rng.state)}

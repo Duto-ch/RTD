@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -52,9 +52,18 @@ func economy() -> void:
 	r.add_unit("nix")
 	for c in 3: for q in 4: if r.unit_at(c, q) == null: ok(r.move(r.bench()[0].uid, c, q) != "", "인원 초과 막힘")
 	r.day = 3; r._next_day(); ok(r.phase == "collect", "3일 뒤 수금")
-	r.gold = 9; ok(not r.pay_debt(), "모자라면 못 갚음"); r.gold = 12
+	r.gold = r.due() - 1; ok(not r.pay_debt(), "모자라면 못 갚음"); r.gold = r.due() + 2
 	ok(r.pay_debt() and r.gold == 2 and r.phase == "relic" and r.week == 2, "갚고 유물")
 	r.pick_relic(0); ok(r.relics.size() == 1 and r.day == 1 and r.phase == "contract", "다음 주")
+
+func loan() -> void:
+	var r := Run.create(3); r.pick_start(0); r.choose(0)
+	var g := r.gold; var d := r.due(); var next := r.due(2)
+	ok(r.borrow() and r.gold == g + r.loan() and r.due() == d, "외상 받기"); ok(r.loan_owed() > r.loan() and r.due(2) == next + r.loan_owed(), "외상은 다음 주 빚에 이자까지")
+	ok(not r.borrow(), "외상은 한 주 한 번")
+	ok(Run.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))).due(2) == r.due(2), "외상 저장")
+	var owe := r.due(2); r.gold = r.due(); r.pay_debt(); ok(r.due() == owe and r.due(3) == Run.DEBT[3], "다음 주에 갚을 외상")
+	r.week = Run.WEEKS - 1; r.phase = "prep"; ok(not r.borrow(), "6주차부터 외상 금지")
 
 func battles() -> void:
 	var team := [{id = "stein", star = 1, c = 2, r = 1}, {id = "sigrid", star = 1, c = 0, r = 1}, {id = "emma", star = 1, c = 0, r = 2}]

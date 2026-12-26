@@ -26,7 +26,7 @@ static func build(parent: Control, run: Run, tip: Callable) -> void:
 		var f := ColorRect.new(); f.position = Vector2(bx, 8); f.size = Vector2(w * clampf(float(run.gold) / maxi(1, due), 0, 1), 6); f.color = Color("d9503f") if danger else Color("7fbf45"); t.add_child(f)
 		var hl := ColorRect.new(); hl.position = f.position; hl.size = Vector2(f.size.x, 2); hl.color = Color(1, 1, 1, 0.3); t.add_child(hl)
 		var z := Control.new(); z.position = Vector2(66, 0); z.size = Vector2(164, 22); t.add_child(z)
-		z.mouse_entered.connect(func(): tip.call(Cards.text_tip("이번 주 빚", "사흘째 정산 뒤 %dG를 갚아야 함. 모자라면 용병을 팔아 메우고, 그래도 모자라면 파산." % due, 170), Vector2(100, 24), true)); z.mouse_exited.connect(func(): tip.call(null))
+		z.mouse_entered.connect(func(): tip.call(Cards.text_tip("이번 주 빚", "사흘째 정산 뒤 %dG를 갚아야 함. 모자라면 용병을 팔아 메우고, 그래도 모자라면 파산.%s" % [due, " 다음 주에는 외상 %dG가 더해짐." % run.owed_next if run.owed_next else ""], 170), Vector2(100, 24), true)); z.mouse_exited.connect(func(): tip.call(null))
 	# 유물
 	var x := 300.0
 	for r in run.relics:

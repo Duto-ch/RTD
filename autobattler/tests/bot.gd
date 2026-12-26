@@ -79,6 +79,7 @@ static func play(seed_: int, level: String, rate: int) -> Run:
 					if e > be: be = e; bi = i
 				r.choose(bi)
 			"prep":
+				if level == "debtor" and r.day == 1: r.borrow()  # 외상을 늘 쓰는 초보
 				shop(r, sk)
 				if sk: arrange(r, r.contract.foes, 10)
 				var b := r.make_battle(); b.run(); r.settle(b)

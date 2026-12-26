@@ -18,6 +18,7 @@ func _read() -> Dictionary:
 	return j if j is Dictionary else {}
 
 func save() -> void:
+	if run: for u in run.units: meta.seen[u.id] = maxi(int(meta.seen.get(u.id, 0)), u.star)  # 용병 명부
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify({meta = meta, run = run.to_dict() if run and run.phase not in ["over", "clear"] else null}))
 

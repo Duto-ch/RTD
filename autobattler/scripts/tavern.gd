@@ -163,11 +163,12 @@ func _collect() -> void:
 	var due := run.due(); var short_ := run.gold < due
 	_head("수금일", "이번 주 갚을 돈"); _say("short" if short_ else "collect"); Sfx.play("debt")
 	var p := UI.panel("paper", Rect2(150, 62, 340, 214), 6); ui.add_child(p); UI.pop(p, 0.85)
-	p.add_child(UI.label("%d주차 빚" % run.week, 11, UI.SUB, Vector2(24, 12))); var a := UI.coins(due, 28, Color("c8322a"), Vector2(24, 26)); p.add_child(a)
+	p.add_child(UI.label("%d주차 빚%s" % [run.week, " (외상 %d 포함)" % run.owed if run.owed else ""], 11, UI.SUB, Vector2(24, 12))); var a := UI.coins(due, 28, Color("c8322a"), Vector2(24, 26)); p.add_child(a)
 	p.add_child(UI.label("가진 돈", 11, UI.SUB, Vector2(190, 12))); p.add_child(UI.coins(run.gold, 28, Color("3f8a2f") if not short_ else UI.INK, Vector2(190, 26)))
 	if not short_:
-		p.add_child(UI.label("갚고 나면 %dG 남음" % (run.gold - due), 11, UI.INK, Vector2(0, 92), 340, 1))
-		p.add_child(UI.button("빚 갚기", "gold", Rect2(100, 128, 140, 38), _pay, 12)); return
+		_ledger(p, 68)
+		p.add_child(UI.label("갚고 나면 %dG 남음" % (run.gold - due), 11, UI.INK, Vector2(0, 130), 340, 1))
+		p.add_child(UI.button("빚 갚기", "gold", Rect2(100, 156, 140, 38), _pay, 12)); return
 	p.add_child(UI.label("%dG 모자람 — 넘길 용병을 고르기" % (due - run.gold), 11, UI.RED, Vector2(0, 66), 340, 1))
 	var us := run.units.duplicate(); us.sort_custom(func(x, z): return run.power(x) < run.power(z))
 	for i in us.size():
@@ -177,6 +178,14 @@ func _collect() -> void:
 		q.mouse_entered.connect(func(): _tip(Cards.unit_tip(u.id, u.star, run), Vector2(494, 70))); q.mouse_exited.connect(func(): _tip(null))
 		q.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: run.sell(u.uid); Sfx.play("sell"); Game.save(); show_phase())
 	if run.worth() < due or us.is_empty(): p.add_child(UI.button("파산", "red", Rect2(120, 180, 100, 26), func(): run.bankrupt(); done.emit(), 12))
+
+## 7주 빚 문서: 갚은 주에는 도장
+func _ledger(p: Control, y: float) -> void:
+	for w in range(1, Run.WEEKS + 1):
+		var now := w == run.week; var c := UI.panel("btn_gold" if now else "btn_plain", Rect2(15 + (w - 1) * 45, y, 41, 48), 5); p.add_child(c)
+		c.add_child(UI.label("%d주" % w, 9, UI.INK if now else UI.SUB, Vector2(0, 5), 41, 1))
+		c.add_child(UI.label("대공" if w == Run.WEEKS else str(run.due(w)), 12, UI.INK if now else (Color("a02c2c") if w > run.week else Color("b8a080")), Vector2(0, 20), 41, 1))
+		if w < run.week: var s := UI.label("영수", 12, Color("d8322a"), Vector2(7, 24)); s.rotation = -0.25; c.add_child(s)
 
 func _pay() -> void:
 	var due := run.due()
