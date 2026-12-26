@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); loan(); guests(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); guests(); skies(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -83,6 +83,14 @@ func guests() -> void:
 		if k == "drunk": ok(r.reroll_cost() == 1, "다섯 번 뒤 유료")
 	var p := Run.create(5); p.pick_start(0); p.week = 3; p.met = DB.GUESTS.keys().filter(func(x): return x != "gambler"); p._invite(); p.gold = 0
 	ok(p.guest_take() == "" and p.phase == "guest", "돈 없으면 거래 안 됨")
+
+func skies() -> void:
+	var team := [{id = "vivian", star = 1, c = 0, r = 1}]; var foes := [{k = "archer", c = 0, r = 0, hp = 1.0, atk = 1.0}]
+	var stat := func(sky: String) -> Array: var b := Battle.new(); b.setup(team, foes, [sky], 1); return b.us.map(func(u): return [u.rng, u.asp, u.crit, u.mgain])
+	var base: Array = stat.call("")
+	for i in 2:
+		ok(stat.call("fog")[i][0] < base[i][0], "안개 사거리"); ok(stat.call("frost")[i][1] < base[i][1], "혹한 공속")
+		ok(stat.call("moon")[i][2] == base[i][2] + 25, "보름달 치명타"); ok(stat.call("fest")[i][3] > base[i][3], "마나 바람")
 
 func battles() -> void:
 	var team := [{id = "stein", star = 1, c = 2, r = 1}, {id = "sigrid", star = 1, c = 0, r = 1}, {id = "emma", star = 1, c = 0, r = 2}]

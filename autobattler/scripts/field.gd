@@ -17,6 +17,7 @@ const FIELD_BG := ["", "spring", "autumn", "dusk", "snow", "dawn", "night", "blo
 var run: Run
 var root: Node2D     # 카메라가 움직이는 층
 var bg: Sprite2D
+var air: Node2D  # 떠다니는 입자·날씨
 var grid: Node2D
 var links: LinkLayer
 var bottom: Control
@@ -69,13 +70,13 @@ func _ready() -> void:
 	bg = Sprite2D.new(); bg.centered = false; bg.position.y = -122; bg.texture = load("res://assets/bg/field_%s.png" % FIELD_BG[run.week]); root.add_child(bg)
 	grid = Node2D.new(); grid.draw.connect(_draw_grid); root.add_child(grid)
 	links = LinkLayer.new(); root.add_child(links)
+	air = Node2D.new(); add_child(air); air.add_child(Ambient.new(FIELD_BG[run.week])); _sky(run.contract.get("sky", ""))  # 상점 판 아래에
 	bottom = Control.new(); add_child(bottom)
 	top_root = Node2D.new(); add_child(top_root)
 	world = Node2D.new(); top_root.add_child(world)
 	for n in [grid, links, world]: n.position = Vector2(X0, Y0)
 	units = Node2D.new(); units.y_sort_enabled = true; world.add_child(units)
 	fxs = Node2D.new(); world.add_child(fxs)
-	add_child(Ambient.new(FIELD_BG[run.week]))
 	txt = Node2D.new(); add_child(txt)
 	hud = Control.new(); add_child(hud)
 	left = Control.new(); hud.add_child(left); right = Control.new(); hud.add_child(right)
@@ -111,6 +112,19 @@ func _spawn_foes() -> void:
 		var v := UnitView.new(d.spr, d.get("sc", 1.0)); v.face = -1; v.position = Battle.foe_pos(f.c, f.r); v.fly = 9.0 if d.has("fly") else 0.0
 		v.ring = Color(0.95, 0.25, 0.2, 0.55)
 		units.add_child(v); foe_views.append(v)
+
+## 날씨 연출
+func _sky(k: String) -> void:
+	match k:
+		"fog":
+			for i in 14:
+				var s := Sprite2D.new(); s.texture = Tavern._glow(); s.modulate = Color(0.93, 0.95, 1, 0.34); s.scale = Vector2(randf_range(2.2, 3.4), randf_range(0.5, 0.9))
+				s.position = Vector2(i * 50, randf_range(90, 330)); air.add_child(s)
+				var tw := s.create_tween().set_loops(); var d := randf_range(40, 90); var sec := randf_range(6, 11)
+				tw.tween_property(s, "position:x", d, sec).as_relative().set_trans(Tween.TRANS_SINE); tw.tween_property(s, "position:x", -d, sec).as_relative().set_trans(Tween.TRANS_SINE)
+		"frost": bg.modulate = Color(0.72, 0.88, 1.35); for i in 3: air.add_child(Ambient.new("snow"))
+		"moon": bg.modulate = Color(0.42, 0.46, 0.78); air.add_child(Ambient.new("dusk"))
+		"fest": air.add_child(Ambient.new("mana"))
 
 func refresh(first := false) -> void:
 	# 용병 그림 맞추기
@@ -389,11 +403,13 @@ func _refresh_side() -> void:
 		p.mouse_entered.connect(func(): _tip(Cards.fac_tip(f, n[f]), Vector2(82, y + 4), true)); p.mouse_exited.connect(func(): _tip(null))
 		y += 19
 	var c := run.contract
-	var q := UI.panel("glass", Rect2(516, 27, 120, 44 if c.clause else 30), 4); right.add_child(q)
+	var sky: String = c.get("sky", "")
+	var q := UI.panel("glass", Rect2(516, 27, 120, 30 + (14 if c.clause else 0) + (14 if sky else 0)), 4); right.add_child(q)
 	q.add_child(UI.label(c.n.replace("현상수배: ", ""), 9, UI.PAPER, Vector2(6, 3)))
 	for i in c.risk + 1: q.add_child(UI.icon("skull", Color("ff7a5a"), Vector2(107 - i * 8, 5)))
 	q.add_child(UI.label("보수", 9, Color("c9b49a"), Vector2(6, 16))); q.add_child(UI.coins(c.pay, 11, UI.GOLD, Vector2(28, 14)))
 	if c.clause: q.add_child(UI.label("%s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], 9, Color("a8e0ff"), Vector2(6, 30)))
+	if sky: q.add_child(UI.label("%s %s" % [DB.SKIES[sky].n, DB.SKIES[sky].d], 7, Color("ffe39a"), Vector2(6, 46 if c.clause else 32)))
 
 func _tip(card, at := Vector2.ZERO, right_of := false) -> void:
 	UI.clear(tip_box)

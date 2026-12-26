@@ -161,6 +161,7 @@ func setup(team: Array, foes: Array, relic_ids: Array, seed_: int, slots := 99) 
 				"grove": u.regen += v
 				"lake": if u.fac == f: u.lake = v
 	if "support_harp" in relics: for u in us: u.sh *= 1.4
+	for u in us: _sky(u)
 	for e in foes: _spawn_foe(e.k, e.c, e.r, e.hp, e.atk)
 	for u in us:
 		u.hp = u.mhp; u.mana = minf(u.mana, u.mmax - 1)
@@ -183,7 +184,7 @@ func _spawn_foe(k: String, c: int, r: int, hp: float, atk: float, at = null) -> 
 	var m: Dictionary = d.m
 	var u := _make(d.c, k, 1, m.get("hp", 1.0) * hp, m.get("atk", 1.0) * atk)
 	u.rng *= m.get("rng", 1.0); u.spd *= m.get("spd", 1.0); u.sk = d.get("sk", {}); u.tr = d.get("tr", ""); u.sc = d.get("sc", 1.0); u.boss = d.has("boss"); u.pt = d.p
-	u.col = c; u.row = r
+	_sky(u); u.col = c; u.row = r
 	if u.boss: u.rng += 14; u.mmax = 70
 	if u.tr == "dodge": u.dodge = 35
 	if u.tr == "ls": u.ls = 30
@@ -215,6 +216,13 @@ func _apply_link(a: U, b: U, e: String, v: float) -> void:
 		"cleave": b.cleave += v
 		"exec": b.exec = maxf(b.exec, v)
 		"double": b.double += v
+
+## 날씨는 유물과 같은 목록으로 들어온다
+func _sky(u: U) -> void:
+	if "fog" in relics and u.rng > 60: u.rng *= 0.65
+	if "frost" in relics: u.asp *= 0.8
+	if "moon" in relics: u.crit += 25
+	if "fest" in relics: u.mgain *= 1.5
 
 func _relics_start(n: int, linked: Dictionary, slots: int) -> void:
 	for i in n:

@@ -164,6 +164,14 @@ const THEMES := [
 const BOSS_WEEK := {2: "kingslime", 4: "warlord", 5: "queen", 6: "lichking", 7: "baron"}
 
 ## 의뢰 조건(보너스): 문구·보너스 골드
+## 의뢰 날씨: 양쪽 모두에게 걸린다 (적용은 Battle._sky)
+const SKIES := {
+	"fog": {n = "안개", d = "원거리 사거리 -35%"},
+	"frost": {n = "혹한", d = "공격 속도 -20%"},
+	"moon": {n = "보름달", d = "치명타 +25%"},
+	"fest": {n = "마나 바람", d = "마나 획득 +50%"},
+}
+
 const CLAUSES := {
 	"fast": {t = "%d초 안 승리", v = 14, g = 3},
 	"clean": {t = "전원 생존", v = 0, g = 4},

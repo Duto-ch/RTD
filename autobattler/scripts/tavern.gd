@@ -146,8 +146,8 @@ func _contracts() -> void:
 		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/field_%s.png" % Field.FIELD_BG[run.week]); bg.position = Vector2(-330, -216); win.add_child(bg)
 		var yard := Node2D.new(); yard.y_sort_enabled = true; win.add_child(yard)
 		for f in c.foes:
-			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 0.8 if d.spr.begins_with("img:") else minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
-			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 40 + f.r * 16)); yard.add_child(v)
+			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 0.8 if d.spr.begins_with("img:") else 0.85 * minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
+			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 43 + f.r * 15)); yard.add_child(v)
 		var fr := ReferenceRect.new(); fr.position = win.position; fr.size = win.size; fr.border_color = UI.INK; fr.editor_only = false; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(fr)
 		# 구성
 		var cnt := {}
@@ -156,6 +156,7 @@ func _contracts() -> void:
 		var str_: float = _strength([], c.foes); var ratio := str_ / maxf(1, mine)
 		p.add_child(UI.label("전력 %d" % str_, 9, UI.INK, Vector2(10, 158))); p.add_child(UI.label("우리 %d" % mine, 9, Color("3f8a2f") if ratio < 0.95 else (Color("b07a1a") if ratio < 1.2 else UI.RED), Vector2(66, 158)))
 		if c.clause: p.add_child(UI.label("조건  %s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], 9, Color("2a6aa8"), Vector2(10, 171)))
+		if c.get("sky", ""): p.add_child(UI.label("%s  %s" % [DB.SKIES[c.sky].n, DB.SKIES[c.sky].d], 9, Color("8a4fb0"), Vector2(10, 184)))
 		if c.extra: p.add_child(UI.label("덤  " + ("담보물 1개" if c.extra == "relic" else "%s(%s) 합류" % [DB.UNITS[c.extra].n, DB.GRADE[DB.UNITS[c.extra].t]]), 9, Color("6a3fa8"), Vector2(10, 184)))
 		p.add_child(UI.label("보수", 9, UI.SUB, Vector2(12, 205))); p.add_child(UI.coins(c.pay, 12, Color("a8671a"), Vector2(36, 202)))
 		p.add_child(UI.button("수락", ["green", "gold", "red"][c.risk], Rect2(94, 198, 80, 26), func(): Sfx.play("stamp"); run.choose(i); Game.save(); done.emit(), 12))
@@ -182,7 +183,7 @@ func _foes_tip(cnt: Dictionary, foes: Array) -> Panel:
 # ── 수금 ──
 func _collect() -> void:
 	var due := run.due(); var short_ := run.gold < due
-	_head("수금일", "이번 주 갚을 돈"); _say("short" if short_ else "collect"); Sfx.play("debt")
+	_head("수금일"); _say("short" if short_ else "collect"); Sfx.play("debt")
 	var p := UI.panel("paper", Rect2(150, 62, 340, 214), 6); ui.add_child(p); UI.pop(p, 0.85)
 	p.add_child(UI.label("%d주차 빚%s" % [run.week, " (외상 %d 포함)" % run.owed if run.owed else ""], 11, UI.SUB, Vector2(24, 12))); var a := UI.coins(due, 28, Color("c8322a"), Vector2(24, 26)); p.add_child(a)
 	p.add_child(UI.label("가진 돈", 11, UI.SUB, Vector2(190, 12))); p.add_child(UI.coins(run.gold, 28, Color("3f8a2f") if not short_ else UI.INK, Vector2(190, 26)))

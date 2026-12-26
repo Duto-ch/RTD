@@ -270,11 +270,12 @@ func _contract(theme: Dictionary, risk: int) -> Dictionary:
 		var p: float = DB.FOES[k].p
 		if p > budget + 3 and foes.size() >= 2: break
 		budget -= p; _put(foes, taken, k, sc)
-	var c := {n = theme.n, risk = risk, foes = foes, pay = pay_of(risk), clause = "", extra = ""}
+	var c := {n = theme.n, risk = risk, foes = foes, pay = pay_of(risk), clause = "", extra = "", sky = ""}
 	if rng.randf() < 0.65:
 		c.clause = ["fast", "clean", "few"][rng.randi() % 3]
 	if risk == 2 and rng.randf() < 0.45:
 		var ids: Array = DB.ids_by_tier(clampi(1 + week / 2, 2, 4)); c.extra = ids[rng.randi() % ids.size()]
+	elif week > 1 and rng.randf() < 0.4: c.sky = DB.SKIES.keys()[rng.randi() % DB.SKIES.size()]  # 덤과 날씨는 카드 한 줄을 나눠 씀
 	return c
 
 func _boss_contract(boss: String, risk: int) -> Dictionary:
@@ -309,7 +310,7 @@ func few_limit() -> int: return maxi(2, max_slots() - 1)
 # ── 전투·정산 ──
 func make_battle(seed_ := -1) -> Battle:
 	var b := Battle.new()
-	b.setup(board(), contract.foes, active_relics(), seed_ if seed_ >= 0 else rng.randi(), max_slots())
+	b.setup(board(), contract.foes, active_relics() + [contract.get("sky", "")], seed_ if seed_ >= 0 else rng.randi(), max_slots())
 	return b
 
 ## 전투 결과를 돈으로. 줄마다 [이름, 금액]

@@ -43,6 +43,7 @@ func _contract() -> void: mk(3); m.go(); await snap("contract", 2.0)
 func _prep() -> void:
 	var r := mk(4); r.choose(1); r.gold = 23; Bot.swap_in(r); Bot.arrange(r, r.contract.foes, 8); m.go(); await snap("prep", 1.6)
 func _early() -> void:
+	Game.meta.runs = 0
 	var r := mk(1); r.choose(1); m.go(); await snap("early", 1.6)
 func _tip() -> void:
 	await _prep(); var f: Field = m.screen; var u: Dictionary = f.run.board()[1]
@@ -73,6 +74,13 @@ func _guest() -> void:
 	var r := mk(3)
 	for k in ["trainer", "forger", "pawn", "seer"]:
 		r.week = 3; r.gold = 30; r.met = DB.GUESTS.keys().filter(func(x): return x != k); r._invite(); m.go(); await snap("guest_" + k, 1.8)
+func _sky() -> void:
+	var r := mk(3); r.day = 1; r.new_day()
+	for k in DB.SKIES:
+		for i in 3: r.contracts[i].sky = k
+		if k == "fog": r.phase = "contract"; m.go(); await snap("sky_card", 1.6)
+		r.choose(2); m.go(); await snap("sky_" + k, 1.8)
+		if k == "moon": m.screen.start_battle(); await snap("sky_night", 2.6)
 func _loan() -> void: await _prep(); m.screen._do_borrow(); await snap("loan", 0.9); m.screen.start_battle(); m.help(); await snap("help", 0.6)
 func _codex() -> void:
 	var i := 0
