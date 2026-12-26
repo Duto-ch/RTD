@@ -1,0 +1,83 @@
+class_name Tests
+extends RefCounted
+
+var fails := 0
+
+func ok(c: bool, what: String) -> void:
+	if not c: fails += 1; printerr("실패: ", what)
+
+func run() -> int:
+	data(); links(); merge(); economy(); battles(); save(); full_run()
+	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
+	return 1 if fails else 0
+
+func data() -> void:
+	var per := {}
+	for id in DB.UNITS:
+		var u: Dictionary = DB.UNITS[id]
+		per[u.f] = per.get(u.f, 0) + 1
+		ok(DB.chars.has(id), "그림 " + id)
+		ok(DB.LINK.has(u.l[1]), "인연 효과 " + id)
+		ok(DB.skill_text(u.sk, 10) != "", "스킬 문구 " + id)
+		ok(DB.pfx.has(u.sk.fx[0]) or DB.fx.has(u.sk.fx[0]), "이펙트 %s %s" % [id, u.sk.fx[0]])
+	for f in DB.FAC: ok(per[f] == 8, "파벌 인원 " + f)
+	for k in DB.FOES:
+		var s: String = DB.FOES[k].spr.get_slice(":", 1)
+		ok(DB.pfx.has(s) or DB.chars.has(s), "적 그림 " + k)
+	for r in DB.RELICS: ok(ResourceLoader.exists("res://assets/relics/%s.png" % r), "유물 그림 " + r)
+
+func links() -> void:
+	# 비비안(앞 칸 공격력)이 뒤, 아서가 앞
+	var l := Battle.links_of([{id = "vivian", star = 1, c = 1, r = 1}, {id = "arthur", star = 1, c = 2, r = 1}])
+	ok(l.size() == 2, "비비안→아서, 아서→비비안")
+	ok(l[0][0] == 0 and l[0][2] == "atk" and l[0][3] == 34.0, "비비안 인연 값")
+	var b := Battle.new(); b.setup([{id = "vivian", star = 1, c = 1, r = 1}, {id = "arthur", star = 1, c = 2, r = 1}], [{k = "thug", c = 2, r = 0, hp = 1.0, atk = 1.0}], [], 1)
+	ok(is_equal_approx(b.us[1].atk, 11 * 2.05 * 1.34), "공격력 +34%")
+	ok(b.us[0].sh > 0, "아서가 비비안에게 보호막")
+
+func merge() -> void:
+	var r := Run.create(1); r.offers = []
+	for i in 9: r.add_unit("nix")
+	ok(r.units.size() == 1 and r.units[0].star == 3, "9장 = 3성")
+	r.add_unit("nix")
+	ok(r.units.size() == 2, "3성 뒤엔 안 합쳐짐")
+
+func economy() -> void:
+	var r := Run.create(2); r.pick_start(0)
+	ok(r.phase == "contract" and r.contracts.size() == 3 and r.board().size() == 2, "첫날")
+	r.gold = 1; r.shop = ["arthur"]
+	ok(r.buy(0).is_empty(), "돈 없으면 못 삼")
+	r.gold = 100; ok(not r.buy(0).is_empty() and r.gold == 92, "사기")
+	ok(r.move(r.bench()[0].uid, 2, 3) == "" and r.board().size() == 3, "놓기")
+	r.add_unit("nix")
+	for c in 3: for q in 4: if r.unit_at(c, q) == null: ok(r.move(r.bench()[0].uid, c, q) != "", "인원 초과 막힘")
+	r.day = 3; r._next_day(); ok(r.phase == "collect", "3일 뒤 수금")
+	r.gold = 9; ok(not r.pay_debt(), "모자라면 못 갚음"); r.gold = 12
+	ok(r.pay_debt() and r.gold == 2 and r.phase == "relic" and r.week == 2, "갚고 유물")
+	r.pick_relic(0); ok(r.relics.size() == 1 and r.day == 1 and r.phase == "contract", "다음 주")
+
+func battles() -> void:
+	var team := [{id = "stein", star = 1, c = 2, r = 1}, {id = "sigrid", star = 1, c = 0, r = 1}, {id = "emma", star = 1, c = 0, r = 2}]
+	var foes := [{k = "slime", c = 2, r = 1, hp = 1.0, atk = 1.0}, {k = "bat", c = 1, r = 2, hp = 1.0, atk = 1.0}]
+	var a := Battle.new(); a.setup(team, foes, [], 5); a.run()
+	var b := Battle.new(); b.setup(team, foes, [], 5); b.run()
+	ok(a.over and a.t < Battle.LIMIT, "전투가 끝남"); ok(a.win == b.win and is_equal_approx(a.t, b.t), "같은 시드 = 같은 결과")
+	# 모든 용병·적의 스킬이 오류 없이 돌아감
+	for id in DB.UNITS:
+		var x := Battle.new()
+		x.setup([{id = id, star = 2, c = 1, r = 1}, {id = "gareth", star = 2, c = 2, r = 1}, {id = "emma", star = 1, c = 0, r = 1}], [{k = "deserter", c = 2, r = 0, hp = 2.0, atk = 0.7}, {k = "lancer", c = 2, r = 2, hp = 2.0, atk = 0.7}, {k = "eye", c = 0, r = 1, hp = 1.5, atk = 0.7}], DB.RELICS.keys(), 3)
+		x.run(); ok(x.over, "전투 " + id)
+	for k in DB.FOES:
+		var y := Battle.new(); y.setup([{id = "arthur", star = 2, c = 2, r = 1}, {id = "emma", star = 2, c = 0, r = 1}, {id = "bjorn", star = 2, c = 0, r = 2}], [{k = k, c = 1, r = 1, hp = 1.2, atk = 1.0}, {k = "thug", c = 2, r = 1, hp = 1.0, atk = 1.0}], [], 3)
+		y.run(); ok(y.over, "적 " + k)
+
+func save() -> void:
+	var r := Run.create(3); r.pick_start(1); r.choose(0)
+	var c := Run.from_dict(JSON.parse_string(JSON.stringify(r.to_dict())))
+	ok(JSON.stringify(Run._ints(c.to_dict())) == JSON.stringify(Run._ints(r.to_dict())), "저장 → 불러오기 같음")
+	ok(c.rng.randi() == r.rng.randi(), "난수 상태도 이어짐")
+
+func full_run() -> void:
+	for s in 3:
+		var res := Bot.play(100 + s, "casual", 0)
+		ok(res.phase in ["over", "clear"], "봇이 판을 끝까지")

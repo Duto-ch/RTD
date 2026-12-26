@@ -1,0 +1,60 @@
+config_version=5
+
+[application]
+
+config/name="외상 용병단"
+run/main_scene="res://tests/cli.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+boot_splash/bg_color=Color(0.07, 0.05, 0.08, 1)
+boot_splash/show_image=false
+config/icon="res://assets/icon.png"
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
+
+[autoload]
+
+DB="*res://scripts/db.gd"
+Game="*res://scripts/game.gd"
+Sfx="*res://scripts/sfx.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[gui]
+
+theme/custom_font="res://assets/fonts/Galmuri11.ttf"
+theme/default_font_multichannel_signed_distance_field=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+textures/lossless_compression/force_png=true
+textures/vram_compression/import_etc2_astc=false
+2d/snap/snap_2d_transforms_to_pixel=false
+environment/defaults/default_clear_color=Color(0.07, 0.05, 0.08, 1)
+
+[importer_defaults]
+
+texture={
+"process/fix_alpha_border": false,
+"mipmaps/generate": false,
+"compress/mode": 0,
+"detect_3d/compress_to": 0
+}
+font_data_dynamic={
+"antialiasing": 0,
+"hinting": 0,
+"subpixel_positioning": 0,
+"force_autohinter": false,
+"generate_mipmaps": false
+}
