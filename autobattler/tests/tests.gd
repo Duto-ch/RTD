@@ -19,11 +19,11 @@ func data() -> void:
 		ok(DB.chars.has(id), "그림 " + id)
 		ok(DB.LINK.has(u.l[1]), "인연 효과 " + id)
 		ok(DB.skill_text(u.sk, 10) != "", "스킬 문구 " + id)
-		ok(DB.pfx.has(u.sk.fx[0]) or DB.fx.has(u.sk.fx[0]), "이펙트 %s %s" % [id, u.sk.fx[0]])
+		for i in range(0, u.sk.fx.size(), 2): ok(DB.pfx.has(u.sk.fx[i]), "이펙트 %s %s" % [id, u.sk.fx[i]])
 	for f in DB.FAC: ok(per[f] == 8, "파벌 인원 " + f)
 	for k in DB.FOES:
 		var s: String = DB.FOES[k].spr.get_slice(":", 1)
-		ok(DB.pfx.has(s) or DB.chars.has(s), "적 그림 " + k)
+		ok(DB.pfx.has(s) or DB.chars.has(s) or ResourceLoader.exists("res://assets/chars/%s.png" % s), "적 그림 " + k)
 	for r in DB.RELICS: ok(ResourceLoader.exists("res://assets/relics/%s.png" % r), "유물 그림 " + r)
 
 func links() -> void:

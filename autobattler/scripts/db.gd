@@ -20,12 +20,12 @@ const CLS := {
 
 ## 파벌: 서로 다른 용병 2·4·6명
 const FAC := {
-	"north": {n = "북방 부족", col = Color("e0664a"), t = "잃은 체력만큼 공격력 최대 +%d%%", v = [30, 65, 120]},
-	"knight": {n = "왕국 기사단", col = Color("6f9be8"), t = "아군 모두 시작 보호막 체력의 %d%%", v = [9, 18, 32]},
-	"tower": {n = "마탑", col = Color("b07af0"), t = "마탑 시작 마나 +%d · 스킬 위력 +같은 %%", v = [15, 30, 55]},
-	"grove": {n = "숲의 일족", col = Color("6cc95a"), t = "아군 모두 초당 체력 %.1f%% 회복", v = [0.9, 1.8, 3.2]},
-	"lake": {n = "호수 성역", col = Color("58c8dc"), t = "호수 공격에 2초 감속 %d%%", v = [14, 26, 42]},
-	"guild": {n = "황금 길드", col = Color("f0bd3e"), t = "의뢰 성공 때 +%dG", v = [1, 3, 6]},
+	"north": {n = "북방 부족", s = "북방", col = Color("e0664a"), t = "잃은 체력만큼 공격력 최대 +%d%%", v = [30, 65, 120]},
+	"knight": {n = "왕국 기사단", s = "왕국", col = Color("6f9be8"), t = "아군 모두 시작 보호막 체력의 %d%%", v = [9, 18, 32]},
+	"tower": {n = "마탑", s = "마탑", col = Color("b07af0"), t = "마탑 시작 마나·스킬 위력 +%d", v = [15, 30, 55]},
+	"grove": {n = "숲의 일족", s = "숲", col = Color("6cc95a"), t = "아군 모두 초당 체력 %.1f%% 회복", v = [0.9, 1.8, 3.2]},
+	"lake": {n = "호수 성역", s = "호수", col = Color("58c8dc"), t = "호수 공격에 2초 감속 %d%%", v = [14, 26, 42]},
+	"guild": {n = "황금 길드", s = "길드", col = Color("f0bd3e"), t = "의뢰 성공 때 +%dG", v = [1, 3, 6]},
 }
 const FAC_AT := [2, 4, 6]
 
@@ -66,55 +66,55 @@ const UNITS := {
 	"ylva": {n = "일바", f = "north", c = "h", t = 1, l = [UD, "ls", 10], sk = {n = "늑대 무리", t = "near", k = 3, d = 0.8, dot = 0.6, ddur = 4, fx = ["claw", "t"]}},
 	"einar": {n = "에이나르", f = "north", c = "w", t = 2, l = [UD, "asp", 14], sk = {n = "끝없는 분노", t = "me", b = {asp = 70, ls = 30}, bdur = 4.0, fx = ["firering", "s"]}},
 	"leif": {n = "비다르", f = "north", c = "a", t = 2, l = [VF, "burn", 25], sk = {n = "맹독 연격", t = "near", k = 1, d = 0.7, hits = 3, dot = 0.7, ddur = 4, fx = ["slash2", "t"]}},
-	"ulf": {n = "울프", f = "north", c = "a", t = 3, l = [UD, "crit", 18], sk = {n = "달빛 사냥", t = "weak", k = 1, d = 3.0, reset = 1, fx = ["ulf_3", "t"]}},
-	"halvard": {n = "할바르드", f = "north", c = "w", t = 3, l = [BB, "guard", 22], sk = {n = "라그나 숲", t = "self", r = 56, d = 1.7, heal = 2.5, fx = ["halvard_3", "s"]}},
-	"ragnar": {n = "라그나르", f = "north", c = "w", t = 4, l = [PLUS, "atk", 20], sk = {n = "왕의 처형", t = "near", k = 1, d = 4.5, exec = 25, fx = ["cleave", "t"]}},
+	"ulf": {n = "울프", f = "north", c = "a", t = 3, l = [UD, "crit", 18], sk = {n = "달빛 사냥", t = "weak", k = 1, d = 3.0, reset = 1, fx = ["claw", "t", "slash2", "t"], tint = "a8c8ff"}},
+	"halvard": {n = "할바르드", f = "north", c = "w", t = 3, l = [BB, "guard", 22], sk = {n = "라그나 숲", t = "self", r = 56, d = 1.7, heal = 2.5, fx = ["espike", "s", "leafstorm", "s"]}},
+	"ragnar": {n = "라그나르", f = "north", c = "w", t = 4, l = [PLUS, "atk", 20], sk = {n = "왕의 처형", t = "near", k = 1, d = 4.5, exec = 25, fx = ["cleave", "t", "crit", "t"]}},
 	"bjorn": {n = "비요른", f = "north", c = "r", t = 4, l = [FF, "asp", 28], sk = {n = "불새 강림", t = "line", d = 2.6, dot = 0.5, ddur = 4, fx = ["fireball", "l"]}},
 	# ── 왕국 기사단 ──
 	"gareth": {n = "가레스", f = "knight", c = "w", t = 1, l = [B, "arm", 14], sk = {n = "떡갈나무 방패", t = "me", shield = 3.2, taunt = 2.5, r = 70, fx = ["block", "s"]}},
 	"lucy": {n = "루시", f = "knight", c = "a", t = 1, l = [F, "assist", 25], sk = {n = "질풍 연격", t = "near", k = 1, d = 0.9, hits = 3, fx = ["slash", "t"]}},
 	"claire": {n = "클레어", f = "knight", c = "s", t = 2, l = [COL, "shield", 9], sk = {n = "일출", t = "allies", b = {atk = 22}, bdur = 5.0, heal = 0.8, fx = ["bless", "e"]}},
 	"henrik": {n = "헨릭", f = "knight", c = "w", t = 2, l = [UD, "hp", 14], sk = {n = "기병 돌격", t = "far", k = 1, d = 2.4, stun = 1.2, leap = 1, fx = ["slam", "t"]}},
-	"kristin": {n = "크리스틴", f = "knight", c = "r", t = 3, l = [F, "exec", 10], sk = {n = "절대 영도 저격", t = "strong", k = 1, d = 4.0, stun = 1.5, fx = ["freeze", "t"]}},
-	"adel": {n = "아델", f = "knight", c = "w", t = 3, l = [BB, "thorns", 28], sk = {n = "창의 벽", t = "self", r = 58, d = 1.8, push = 34, shield = 2.0, fx = ["adel_3", "s"]}},
-	"arthur": {n = "아서", f = "knight", c = "w", t = 4, l = [PLUS, "shield", 26], sk = {n = "아발론", t = "allies", shield = 2.2, b = {atk = 25}, bdur = 6.0, fx = ["hpillar", "s"]}},
-	"eleanor": {n = "엘리너", f = "knight", c = "s", t = 4, l = [ROW, "asp", 22], sk = {n = "불굴의 깃발", t = "allies", heal = 1.8, b = {asp = 35, arm = 15}, bdur = 6.0, fx = ["eleanor_3", "e"]}},
+	"kristin": {n = "크리스틴", f = "knight", c = "r", t = 3, l = [F, "exec", 10], sk = {n = "절대 영도 저격", t = "strong", k = 1, d = 4.0, stun = 1.5, fx = ["freeze", "t", "snowburst", "t"]}},
+	"adel": {n = "아델", f = "knight", c = "w", t = 3, l = [BB, "thorns", 28], sk = {n = "창의 벽", t = "self", r = 58, d = 1.8, push = 34, shield = 2.0, fx = ["spin", "s", "block", "s"], tint = "9fc4ff"}},
+	"arthur": {n = "아서", f = "knight", c = "w", t = 4, l = [PLUS, "shield", 26], sk = {n = "아발론", t = "allies", shield = 2.2, b = {atk = 25}, bdur = 6.0, fx = ["hpillar", "s", "bless", "e"]}},
+	"eleanor": {n = "엘리너", f = "knight", c = "s", t = 4, l = [ROW, "asp", 22], sk = {n = "불굴의 깃발", t = "allies", heal = 1.8, b = {asp = 35, arm = 15}, bdur = 6.0, fx = ["rune", "s", "bless", "e"], tint = "ffd9a0"}},
 	# ── 마탑 ──
 	"helga": {n = "헬가", f = "tower", c = "h", t = 1, l = [UD, "burn", 22], sk = {n = "대화재", t = "cluster", r = 38, d = 0.6, dot = 0.9, ddur = 4, fx = ["firering", "c"]}},
 	"bridget": {n = "브리짓", f = "tower", c = "g", t = 1, l = [F, "mana", 20], sk = {n = "메테오", t = "cluster", r = 38, d = 2.6, fx = ["meteor", "c"]}},
 	"greta": {n = "그레타", f = "tower", c = "h", t = 2, l = [VB, "skill", 20], sk = {n = "불타는 묘지", t = "cluster", r = 44, d = 0.8, vuln = 25, vdur = 5, dot = 0.6, ddur = 4, fx = ["sigil", "c"]}},
 	"celeste": {n = "셀레스트", f = "tower", c = "g", t = 2, l = [UD, "echo", 14], sk = {n = "대폭풍", t = "chain", k = 5, d = 1.7, fx = ["zap", "t"]}},
-	"elva": {n = "엘바", f = "tower", c = "g", t = 3, l = [B, "skill", 45], sk = {n = "용염 강림", t = "cluster", r = 50, d = 2.7, dot = 0.5, ddur = 3, fx = ["pillar", "c"]}},
-	"aidan": {n = "아이단", f = "tower", c = "h", t = 3, l = [PLUS, "mgain", 18], sk = {n = "현자의 돌", t = "all", d = 0.6, vuln = 16, vdur = 6, gold = 1, fx = ["mcircle", "s"]}},
-	"isolde": {n = "이졸데", f = "tower", c = "g", t = 4, l = [ROW, "skill", 32], sk = {n = "초신성", t = "all", d = 2.4, dot = 0.4, ddur = 3, fx = ["isolde_3", "c"]}},
-	"solveig": {n = "솔베이그", f = "tower", c = "g", t = 4, l = [COL, "double", 22], sk = {n = "영원한 겨울", t = "all", d = 1.3, stun = 1.5, fx = ["nova", "c"]}},
+	"elva": {n = "엘바", f = "tower", c = "g", t = 3, l = [B, "skill", 45], sk = {n = "용염 강림", t = "cluster", r = 50, d = 2.7, dot = 0.5, ddur = 3, fx = ["pillar", "c", "firering", "c"]}},
+	"aidan": {n = "아이단", f = "tower", c = "h", t = 3, l = [PLUS, "mgain", 18], sk = {n = "현자의 돌", t = "all", d = 0.6, vuln = 16, vdur = 6, gold = 1, fx = ["mcircle", "s", "sigil", "t"]}},
+	"isolde": {n = "이졸데", f = "tower", c = "g", t = 4, l = [ROW, "skill", 32], sk = {n = "초신성", t = "all", d = 2.4, dot = 0.4, ddur = 3, fx = ["starfall", "c", "boom", "c"], tint = "ffd0c0"}},
+	"solveig": {n = "솔베이그", f = "tower", c = "g", t = 4, l = [COL, "double", 22], sk = {n = "영원한 겨울", t = "all", d = 1.3, stun = 1.5, fx = ["nova", "c", "snowburst", "t"]}},
 	# ── 숲의 일족 ──
-	"elin": {n = "엘린", f = "grove", c = "r", t = 1, l = [U, "asp", 16], sk = {n = "숲의 일제 사격", t = "near", k = 4, d = 1.2, fx = ["c_hit_green", "t"]}},
+	"elin": {n = "엘린", f = "grove", c = "r", t = 1, l = [U, "asp", 16], sk = {n = "숲의 일제 사격", t = "near", k = 4, d = 1.2, fx = ["spark", "t"], tint = "b8ff8a"}},
 	"marit": {n = "마리트", f = "grove", c = "a", t = 1, l = [D, "crit", 16], sk = {n = "폭풍의 춤", t = "self", r = 48, d = 1.6, b = {asp = 30}, bdur = 3.0, fx = ["spin", "s"]}},
 	"thea": {n = "테아", f = "grove", c = "s", t = 2, l = [UD, "regen", 1.4], sk = {n = "정령왕 강림", t = "ally", k = 2, heal = 4.2, fx = ["bloom", "e"]}},
 	"thorn": {n = "토른", f = "grove", c = "h", t = 2, l = [F, "thorns", 30], sk = {n = "대지의 분노", t = "cluster", r = 40, d = 1.1, stun = 1.6, fx = ["root", "t"]}},
 	"elias": {n = "엘리아스", f = "grove", c = "r", t = 3, l = [VB, "atk", 20], sk = {n = "천 개의 잎", t = "near", k = 6, d = 1.4, fx = ["leafstorm", "t"]}},
-	"gwen": {n = "그웬", f = "grove", c = "s", t = 3, l = [PLUS, "mana", 16], sk = {n = "전설의 서사시", t = "allies", b = {asp = 28}, bdur = 5.0, mana = 10, fx = ["gwen_3", "e"]}},
-	"oberon": {n = "오베론", f = "grove", c = "g", t = 4, l = [DIAG, "double", 25], sk = {n = "요정 왕국", t = "cluster", r = 66, d = 2.0, slow = 40, sdur = 4, heal = 1.4, team = 1, fx = ["oberon_3", "c"]}},
+	"gwen": {n = "그웬", f = "grove", c = "s", t = 3, l = [PLUS, "mana", 16], sk = {n = "전설의 서사시", t = "allies", b = {asp = 28}, bdur = 5.0, mana = 10, fx = ["rune", "e"], tint = "b8ffb0"}},
+	"oberon": {n = "오베론", f = "grove", c = "g", t = 4, l = [DIAG, "double", 25], sk = {n = "요정 왕국", t = "cluster", r = 66, d = 2.0, slow = 40, sdur = 4, heal = 1.4, team = 1, fx = ["starfall", "c", "bloom", "c"], tint = "b6ffb0"}},
 	"freydis": {n = "프레이디스", f = "grove", c = "s", t = 4, l = [FB, "revive", 35], sk = {n = "봄의 귀환", t = "fallen", heal = 2.4, fx = ["resurrect", "e"]}},
 	# ── 호수 성역 ──
 	"emma": {n = "엠마", f = "lake", c = "s", t = 1, l = [F, "regen", 1.8], sk = {n = "만능 해독제", t = "ally", k = 1, heal = 5.0, fx = ["heal", "e"]}},
 	"sigrid": {n = "시그리드", f = "lake", c = "r", t = 1, l = [U, "frost", 18], sk = {n = "눈보라 화살비", t = "cluster", r = 40, d = 1.6, slow = 35, sdur = 3, fx = ["snowburst", "c"]}},
-	"haakon": {n = "하콘", f = "lake", c = "w", t = 2, l = [B, "hp", 20], sk = {n = "해신의 분노", t = "self", r = 52, d = 1.7, push = 30, slow = 30, sdur = 2, fx = ["haakon_3", "s"]}},
+	"haakon": {n = "하콘", f = "lake", c = "w", t = 2, l = [B, "hp", 20], sk = {n = "해신의 분노", t = "self", r = 52, d = 1.7, push = 30, slow = 30, sdur = 2, fx = ["nova", "s", "slam", "s"], tint = "7ab4ff"}},
 	"aud": {n = "모이라", f = "lake", c = "h", t = 2, l = [D, "exec", 9], sk = {n = "정해진 파멸", t = "strong", k = 1, d = 5.0, delay = 2.5, vuln = 15, vdur = 3, fx = ["darkboom", "t"]}},
-	"vivian": {n = "비비안", f = "lake", c = "s", t = 3, l = [F, "atk", 34], sk = {n = "성검 하사", t = "ally_strong", b = {atk = 70, crit = 20}, bdur = 6.0, shield = 3.0, fx = ["vivian_3", "e"]}},
+	"vivian": {n = "비비안", f = "lake", c = "s", t = 3, l = [F, "atk", 34], sk = {n = "성검 하사", t = "ally_strong", b = {atk = 70, crit = 20}, bdur = 6.0, shield = 3.0, fx = ["smite", "e"], tint = "c8e0ff"}},
 	"theodore": {n = "테오도르", f = "lake", c = "g", t = 3, l = [UD, "mgain", 24], sk = {n = "크라켄의 촉수", t = "cluster", r = 54, d = 1.9, pull = 26, stun = 1.0, fx = ["tendril", "c"]}},
-	"asta": {n = "아스타", f = "lake", c = "h", t = 4, l = [COL, "regen", 1.6], sk = {n = "하늘의 커튼", t = "all", d = 0.9, slow = 45, sdur = 4, shield = 1.6, team = 1, fx = ["asta_3", "c"]}},
+	"asta": {n = "아스타", f = "lake", c = "h", t = 4, l = [COL, "regen", 1.6], sk = {n = "하늘의 커튼", t = "all", d = 0.9, slow = 45, sdur = 4, shield = 1.6, team = 1, fx = ["beam", "t"], tint = "8affd8"}},
 	"william": {n = "윌리엄", f = "lake", c = "r", t = 4, l = [FF, "cleave", 32], sk = {n = "해일 관통", t = "line", d = 3.2, push = 30, fx = ["lance", "l"]}},
 	# ── 황금 길드 ──
 	"karsten": {n = "카르스텐", f = "guild", c = "w", t = 1, l = [U, "atk", 16], sk = {n = "명검 단조", t = "me", b = {atk = 60}, bdur = 6.0, shield = 1.6, fx = ["collect", "s"]}},
 	"nix": {n = "닉스", f = "guild", c = "a", t = 1, l = [F, "bounty", 30], sk = {n = "처형", t = "weak", k = 1, d = 2.4, kgold = 1, fx = ["thrust", "t"]}},
 	"siri": {n = "셀마", f = "guild", c = "a", t = 2, l = [UD, "crit", 14], sk = {n = "불새의 춤", t = "near", k = 3, d = 1.6, fx = ["slash_red", "t"]}},
 	"oscar": {n = "오스카", f = "guild", c = "r", t = 2, l = [F, "cleave", 26], sk = {n = "대포 일제사격", t = "cluster", r = 44, d = 2.3, fx = ["boom", "c"]}},
-	"cecilia": {n = "세실리아", f = "guild", c = "r", t = 3, l = [FF, "atk", 18], sk = {n = "불사조 강하", t = "far", k = 1, r = 46, d = 2.8, dot = 0.5, ddur = 3, fx = ["cecilia_3", "t"]}},
-	"thorsten": {n = "토르스텐", f = "guild", c = "w", t = 3, l = [UD, "guard", 20], sk = {n = "부단장의 일갈", t = "allies", b = {arm = 25}, bdur = 5.0, taunt = 2.5, r = 90, shield = 0.8, fx = ["thorsten_3", "s"]}},
+	"cecilia": {n = "세실리아", f = "guild", c = "r", t = 3, l = [FF, "atk", 18], sk = {n = "불사조 강하", t = "far", k = 1, r = 46, d = 2.8, dot = 0.5, ddur = 3, fx = ["meteor", "t"]}},
+	"thorsten": {n = "토르스텐", f = "guild", c = "w", t = 3, l = [UD, "guard", 20], sk = {n = "부단장의 일갈", t = "allies", b = {arm = 25}, bdur = 5.0, taunt = 2.5, r = 90, shield = 0.8, fx = ["slam", "s", "collect", "e"]}},
 	"richard": {n = "리처드", f = "guild", c = "w", t = 4, l = [VB, "exec", 14], sk = {n = "최후의 사냥", t = "strong", k = 1, d = 5.0, leap = 1, kgold = 2, fx = ["slash_gold", "t"]}},
-	"ivar": {n = "이바르", f = "guild", c = "a", t = 4, l = [PLUS, "assist", 26], sk = {n = "천 개의 칼날", t = "self", r = 62, d = 0.9, hits = 4, fx = ["slash2", "t"]}},
+	"ivar": {n = "이바르", f = "guild", c = "a", t = 4, l = [PLUS, "assist", 26], sk = {n = "천 개의 칼날", t = "self", r = 62, d = 0.9, hits = 4, fx = ["spin", "s", "slash2", "t"]}},
 }
 
 ## 적. spr: "pfx:<시트>" 생물 또는 "char:<id>" 사람. p = 전력 점수(의뢰 구성에 쓰는 값), at = 서는 열(0 뒤 1 중간 2 앞)
@@ -134,7 +134,7 @@ const FOES := {
 	# 사람
 	"thug": {n = "산적", spr = "char:bart", c = "w", p = 9, at = 2, m = {hp = 0.95, atk = 0.95}},
 	"brute": {n = "산적 두목", spr = "char:sven", c = "w", p = 15, at = 2, m = {hp = 1.4, atk = 1.15}, sk = {n = "내려찍기", t = "self", r = 44, d = 1.6, stun = 0.8, fx = ["hammer", "s"]}, d = "주변을 기절시킴"},
-	"cutpurse": {n = "소매치기", spr = "char:kit", c = "a", p = 9, at = 1, m = {hp = 0.8, atk = 0.85}, tr = "thief", d = "살아 있으면 끝날 때 -1G"},
+	"cutpurse": {n = "소매치기", spr = "char:kit", c = "a", p = 9, at = 1, m = {hp = 0.8, atk = 0.85}, tr = "purse", d = "쓰러뜨리면 +1G"},
 	"poacher": {n = "밀렵꾼", spr = "char:robin", c = "r", p = 10, at = 0, m = {hp = 0.95, atk = 0.9}},
 	"gunman": {n = "총잡이", spr = "char:gunnar", c = "r", p = 13, at = 0, m = {hp = 1.0, atk = 1.0}, sk = {n = "저격", t = "weak", k = 1, d = 2.6, fx = ["crit", "t"]}, d = "가장 약한 용병을 저격"},
 	"deserter": {n = "탈영 기사", spr = "char:harald", c = "w", p = 13, at = 2, m = {hp = 1.3, atk = 0.85}, sk = {n = "방패 벽", t = "me", shield = 3.0, taunt = 2.5, r = 80, fx = ["block", "s"]}, d = "시선을 끌며 버팀"},
@@ -147,7 +147,7 @@ const FOES := {
 	"warlord": {n = "산적왕 브록", spr = "char:molly", c = "w", p = 60, at = 2, sc = 1.7, boss = 1, m = {hp = 5.0, atk = 1.8}, sk = {n = "쇠공 휘두르기", t = "self", r = 60, d = 1.8, push = 40, stun = 0.6, fx = ["hammer", "s"]}, d = "주변을 쓸어버림"},
 	"queen": {n = "마녀 여왕", spr = "char:verona", c = "g", p = 60, at = 0, sc = 1.7, boss = 1, m = {hp = 4.6, atk = 1.6}, sk = {n = "유성우", t = "cluster", r = 60, d = 2.0, dot = 0.4, ddur = 3, fx = ["starfall", "c"]}, d = "모인 자리에 유성우"},
 	"lichking": {n = "해골 군주", spr = "pfx:m_skull", c = "h", p = 60, at = 1, sc = 1.7, boss = 1, fly = 1, m = {hp = 5.2, atk = 1.7}, sk = {n = "망자 소환", t = "summon", s = "skull", k = 2, fx = ["portal", "s"]}, d = "불타는 해골을 계속 소환"},
-	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.9, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["coins", "t"]}, d = "이자가 붙듯 모두에게 피해"},
+	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.9, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["collect", "t"]}, d = "이자가 붙듯 모두에게 피해"},
 }
 
 ## 의뢰 종류: 이름·적 후보(앞이 기본, 뒤로 갈수록 어려운 주에)·전장
@@ -165,9 +165,9 @@ const BOSS_WEEK := {2: "kingslime", 4: "warlord", 5: "queen", 6: "lichking", 7: 
 
 ## 의뢰 조건(보너스): 문구·보너스 골드
 const CLAUSES := {
-	"fast": {t = "%d초 안에 승리", v = 14, g = 3},
-	"clean": {t = "아무도 쓰러지지 않음", v = 0, g = 4},
-	"few": {t = "%d명 이하로 출전", v = 0, g = 4},
+	"fast": {t = "%d초 안 승리", v = 14, g = 3},
+	"clean": {t = "전원 생존", v = 0, g = 4},
+	"few": {t = "%d명 이하 출전", v = 0, g = 4},
 }
 
 const RELICS := {
@@ -204,12 +204,10 @@ const RELICS := {
 
 var chars: Dictionary
 var pfx: Dictionary
-var fx: Dictionary
 
 func _init() -> void:
 	chars = _json("res://data/chars.json")
 	pfx = _json("res://data/pfx.json")
-	fx = _json("res://data/fx.json")
 
 func _json(p: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(p))

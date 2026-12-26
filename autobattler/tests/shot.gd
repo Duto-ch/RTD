@@ -50,6 +50,15 @@ func _battle() -> void:
 	var r := mk(5); r.choose(1); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
 	m.screen.start_battle()
 	for i in 7: await snap("battle%d" % i, 1.0)
+func _skills() -> void:  # 높은 등급 이펙트 보기: 여섯 명씩 차례로 스킬
+	var ids := DB.UNITS.keys().filter(func(k): return DB.UNITS[k].t >= 3)
+	for g in range(0, ids.size(), 4):
+		var r := mk(5); r.choose(1); r.units.clear(); r.slots = 9
+		for i in 4:
+			if g + i < ids.size(): r.units.append({uid = 900 + i, id = ids[g + i], star = 2, c = 0 if DB.CLS[DB.UNITS[ids[g + i]].c].rng > 60 else 2, r = i})
+		m.go(); await get_tree().create_timer(1.2).timeout
+		var f: Field = m.screen; f.start_battle(); for u in f.b.us: if u.side == 0: u.mana = u.mmax; u.mhp *= 3; u.hp = u.mhp / 2; if u.side == 1: u.mhp *= 5; u.hp = u.mhp
+		for i in 3: await snap("sk%d_%d" % [g / 4, i], 1.55 if i == 0 else 0.5)
 func _boss() -> void:
 	var r := mk(4); r.day = 3; r.new_day(); r.choose(2); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
 	m.screen.start_battle()

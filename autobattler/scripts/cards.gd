@@ -41,18 +41,22 @@ static func badges(id: String, pos: Vector2) -> Control:
 
 ## 상점 카드 86x66
 static func shop(id: String, owned: int) -> Panel:
-	var d: Dictionary = DB.UNITS[id]
+	var d: Dictionary = DB.UNITS[id]; var g: Color = DB.GRADE_COL[d.t]
 	var p := UI.panel("card%d" % d.t, Rect2(0, 0, 86, 66), 6)
-	p.add_child(UI.label(d.n, 9, Color.WHITE, Vector2(6, 3), 0, 0, 3))
-	var c := UI.coins(DB.COST[d.t], 11, Color.WHITE, Vector2(61, 1), 3); p.add_child(c)
-	var bg := ColorRect.new(); bg.color = Color(DB.GRADE_COL[d.t], 0.35); bg.position = Vector2(4, 15); bg.size = Vector2(38, 33); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(bg)
-	var f := Face.new(id, Vector2(44, 34)); f.position = Vector2(1, 14); p.add_child(f)
-	var dia := Dia.new(id, 4); dia.position = Vector2(61, 16); p.add_child(dia)
-	p.add_child(badges(id, Vector2(45, 36)))
+	p.add_child(_fill(Rect2(3, 3, 80, 13), g.lightened(0.25))); p.add_child(_fill(Rect2(3, 15, 80, 1), g.darkened(0.35)))
+	p.add_child(UI.label(d.n, 11, UI.INK, Vector2(6, 1)))
+	p.add_child(_fill(Rect2(60, 3, 23, 11), Color(UI.INK, 0.85))); p.add_child(UI.coins(DB.COST[d.t], 9, UI.GOLD, Vector2(62, 2)))
+	p.add_child(_fill(Rect2(4, 16, 41, 33), g.lerp(Color("fff3d6"), 0.45))); p.add_child(_fill(Rect2(4, 41, 41, 8), g.lerp(Color("fff3d6"), 0.15)))
+	var f := Face.new(id, Vector2(41, 33), 1.334); f.position = Vector2(4, 16); p.add_child(f)
+	var dia := Dia.new(id, 5); dia.position = Vector2(47, 18); p.add_child(dia)
+	p.add_child(badge(CLS_ICON[d.c], Color("7a6a78"), Vector2(72, 18))); p.add_child(badge(FAC_ICON[d.f], DB.FAC[d.f].col, Vector2(72, 31)))
 	p.add_child(UI.label(DB.link_text(id, 1), 9, UI.link_color(d.l[1]).darkened(0.55), Vector2(5, 50)))
-	if owned > 0:
-		for i in mini(owned, 2): p.add_child(UI.icon("star_on", Color.WHITE, Vector2(5 + i * 8, 17), "ui/"))
+	for i in mini(owned, 2): p.add_child(UI.icon("star_on", Color.WHITE, Vector2(5 + i * 8, 17), "ui/"))
 	return p
+
+static func _fill(r: Rect2, col: Color) -> ColorRect:
+	var c := ColorRect.new(); c.color = col; c.position = r.position; c.size = r.size; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
 
 ## 용병 자세히 (말풍선)
 static func unit_tip(id: String, star: int, run: Run = null) -> Panel:

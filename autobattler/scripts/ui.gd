@@ -20,10 +20,11 @@ static func style_font(c: Control, k: int, col: Color, outline := 0, ocol := INK
 
 ## 글자. w 를 주면 그 폭에서 줄바꿈
 static func label(s: String, k := 11, col := INK, pos := Vector2.ZERO, w := 0.0, align := 0, outline := 0, ocol := INK) -> Label:
-	var l := Label.new(); l.text = s; l.position = pos; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new(); l.position = pos; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	style_font(l, k, col, outline, ocol)
 	l.add_theme_constant_override("line_spacing", 2 if k != 7 else 1)
 	if w > 0: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = w; l.size.x = w; l.horizontal_alignment = align as HorizontalAlignment
+	l.text = s  # 줄바꿈을 켠 뒤에 넣어야 폭이 안 늘어남
 	return l
 
 static func box(n: String, m := 5, content := 0.0) -> StyleBoxTexture:

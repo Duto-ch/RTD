@@ -44,6 +44,8 @@ var hover_uid := 0
 var hover_key := ""
 var link_count := 0
 var sell_zone: Panel
+var hint: Panel
+var moved := false
 # 전투
 var b: Battle
 var view_of := {}    # Battle.U → UnitView
@@ -124,7 +126,7 @@ func refresh(first := false) -> void:
 		_stars(vw, u.star)
 	for uid in views.keys():
 		if not alive.has(uid): views[uid].queue_free(); views.erase(uid)
-	_refresh_links(); _refresh_shop(); _refresh_top(); _refresh_side()
+	_refresh_links(); _refresh_shop(); _refresh_top(); _refresh_side(); _hint()
 
 func _stars(v: UnitView, n: int) -> void:
 	var old := v.get_node_or_null("stars")
@@ -207,13 +209,13 @@ func _drop(p: Vector2) -> void:
 	if c.x > -9:
 		var why := run.move(u.uid, c.x, c.y)
 		if why != "": _toast(why); Sfx.play("deny")
-		else: Sfx.play("place"); v.position = cell_pos(u.c, u.r); v.land(); Game.save()
+		else: moved = true; Sfx.play("place"); v.position = cell_pos(u.c, u.r); v.land(); Game.save()
 	refresh()
 
 func _sell(u: Dictionary) -> void:
 	var v: UnitView = views[u.uid]; var p := v.position
 	var n := run.sell(u.uid); Sfx.play("sell")
-	Fx.play(fxs, "coins", p + Vector2(0, -10), 0.5, false, 1.5); _float(p + Vector2(0, -24), "+%dG" % n, UI.GOLD, 11)
+	_poof(p); coins_fly(to_screen(p + Vector2(0, -12)), n); _float(p + Vector2(0, -24), "+%dG" % n, UI.GOLD, 11)
 	refresh(); Game.save()
 
 func _prep_process(_dt: float) -> void:
@@ -302,8 +304,8 @@ func _refresh_shop() -> void:
 	var cost := run.level_cost()
 	_dyn(_lb(UI.button("인원 +1" if cost else "인원 최대", "blue", Rect2(5, 5, 90, 27), _do_level, 11)), run.gold >= cost and cost > 0)
 	if cost: var k := UI.coins(cost, 11, UI.PAPER, Vector2(63, 9), 3); _dyn_raw(k)
-	_dyn(_lb(UI.button("새로 뽑기", "gold", Rect2(5, 36, 90, 27), _do_reroll, 11)), run.gold >= run.reroll_cost())
-	var k2 := UI.coins(run.reroll_cost(), 11, UI.INK, Vector2(66, 40)); _dyn_raw(k2)
+	_dyn(_lb(UI.button("리롤", "gold", Rect2(5, 36, 90, 27), _do_reroll, 11)), run.gold >= run.reroll_cost())
+	var k2 := UI.coins(run.reroll_cost(), 11, UI.INK, Vector2(63, 40)); _dyn_raw(k2)
 	var lk := UI.button("잠금 중" if run.locked else "상점 잠금", "plain", Rect2(5, 67, 90, 24), func(): run.locked = not run.locked; _refresh_shop(), 9, "ui/i_lock2" if run.locked else "ui/i_unlock2")
 	_dyn(lk, true)
 	# 오른쪽: 출전
@@ -332,7 +334,7 @@ func _do_buy(i: int) -> void:
 
 func _merge_fx(uid: int, star: int) -> void:
 	var v: UnitView = views[uid]; Sfx.play("merge"); v.hop(18, 0.5); shake = 2
-	Fx.play(fxs, "levelup", v.position + Vector2(0, -10), 0.6, false, 1.5); Fx.play(fxs, "collect", v.position + Vector2(0, -12), 0.9)
+	Fx.play(fxs, "rune", v.position, 0.7, false, 1.3); Fx.play(fxs, "mburst", v.position + Vector2(0, -12), 0.6, false, 1.4); Fx.play(fxs, "collect", v.position + Vector2(0, -12), 0.9)
 	_float(v.position + Vector2(0, -34), "★%d 승급!" % star, UI.GOLD, 12)
 
 func _do_reroll() -> void:
@@ -356,7 +358,7 @@ func _refresh_side() -> void:
 		var p := UI.panel("glass", Rect2(4, y, 74, 17), 4); p.mouse_filter = Control.MOUSE_FILTER_STOP; left.add_child(p)
 		p.add_child(Cards.badge(Cards.FAC_ICON[f], DB.FAC[f].col if on else Color("55505a"), Vector2(3, 3)))
 		var next: int = DB.FAC_AT[mini(2, tier + 1)]
-		p.add_child(UI.label("%s" % DB.FAC[f].n.substr(0, 3).strip_edges(), 9, UI.PAPER if on else Color("a89aa4"), Vector2(17, 3)))
+		p.add_child(UI.label("%s" % DB.FAC[f].s, 9, UI.PAPER if on else Color("a89aa4"), Vector2(17, 3)))
 		p.add_child(UI.label("%d/%d" % [n[f], next], 9, UI.GOLD if on else Color("a89aa4"), Vector2(44, 3), 27, 2))
 		p.mouse_entered.connect(func(): _tip(Cards.fac_tip(f, n[f]), Vector2(82, y + 4), true)); p.mouse_exited.connect(func(): _tip(null))
 		y += 19
@@ -377,6 +379,28 @@ func _tip(card, at := Vector2.ZERO, right_of := false) -> void:
 	p.position = Vector2(clampf(pos.x, 4, 636 - p.size.x), clampf(pos.y, 24, 356 - p.size.y)).round()
 	p.modulate.a = 0; p.create_tween().tween_property(p, "modulate:a", 1.0, 0.08)
 
+## 동전이 튀어올라 위쪽 골드로 날아감
+func coins_fly(from: Vector2, n: int) -> void:
+	for i in mini(n, 12):
+		var c := Sprite2D.new(); c.texture = UI.tex("coin"); c.position = from; add_child(c)
+		var mid := from + Vector2(randf_range(-26, 26), randf_range(-30, -12)); var tw := c.create_tween()
+		tw.tween_property(c, "position", mid, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); tw.tween_interval(0.05 + i * 0.03)
+		tw.tween_property(c, "position", Vector2(572, 11), 0.34).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD); tw.tween_callback(func(): Sfx.play("coin", 0.5, 1 + i * 0.04); c.queue_free())
+
+## 첫 판에만 뜨는 한 줄 안내
+func _hint() -> void:
+	if hint: hint.queue_free(); hint = null
+	if Game.meta.runs > 0 or run.week > 1 or fighting: return
+	var s := ""
+	if run.day == 1:
+		if run.units.size() < 3 and run.gold >= 2 and not moved: s = "아래 카드를 눌러 용병 고용"
+		elif not moved: s = "용병을 끌어 다른 칸으로 — 색칠된 칸의 동료가 강해짐"
+		else: s = "준비되면 출전!"
+	elif run.day == 2: s = "같은 용병 셋이 모이면 별 승급"
+	else: s = "이번 전투가 끝나면 수금 — 빚 %dG 준비" % run.due()
+	hint = UI.panel("bubble", Rect2(320 - s.length() * 4.6 - 10, 240, s.length() * 9.2 + 20, 19), 4); hud.add_child(hint); hint.add_child(UI.label(s, 9, UI.INK, Vector2(0, 4), hint.size.x, 1))
+	var tw := hint.create_tween().set_loops(); tw.tween_property(hint, "position:y", 237.0, 0.5).set_trans(Tween.TRANS_SINE); tw.tween_property(hint, "position:y", 240.0, 0.5).set_trans(Tween.TRANS_SINE)
+
 func _toast(s: String, col := Color("ffb09a")) -> void:
 	var l := UI.label(s, 11, col, Vector2(220, 246), 200, 1, 4); hud.add_child(l); l.set_meta("keep", 1)
 	var tw := l.create_tween(); tw.tween_property(l, "position:y", 236.0, 0.15).set_ease(Tween.EASE_OUT); tw.tween_interval(0.8); tw.tween_property(l, "modulate:a", 0.0, 0.25); tw.tween_callback(l.queue_free)
@@ -391,7 +415,7 @@ func _float(p: Vector2, s: String, col: Color, k := 9, up := 14.0) -> void:
 func start_battle() -> void:
 	if fighting or run.board().is_empty() or run.phase != "prep": return
 	if drag: _drop(Vector2(-99, -99))
-	b = run.make_battle(); fighting = true; _tip(null); Sfx.play("horn")
+	b = run.make_battle(); fighting = true; _hint(); _tip(null); Sfx.play("horn")
 	var board := run.board()
 	for i in board.size(): view_of[b.us[i]] = views[board[i].uid]
 	for i in foe_views.size(): view_of[b.us[board.size() + i]] = foe_views[i]
@@ -460,7 +484,7 @@ func _battle_process(dt: float) -> void:
 	if b.t >= Battle.RAGE_AT: clock.add_theme_color_override("font_color", Color("ff7a5a"))
 	elif run.contract.clause == "fast": clock.add_theme_color_override("font_color", Color("a8e0ff") if b.t <= DB.CLAUSES.fast.v else Color("a89aa4"))
 
-const SND := {spikes = "ice", nova = "ice", freeze = "ice", snowburst = "ice", lance = "ice", meteor = "boom", boom = "boom", pillar = "fire", firering = "fire", fireball = "fire", slam = "hitbig", hammer = "hitbig", cleave = "hitbig", zap = "zap", claw = "slash", slash = "slash", slash2 = "slash", slash_red = "slash", slash_gold = "slash", spin = "slash", thrust = "slash", bless = "heal", heal = "heal", bloom = "heal", resurrect = "revive", block = "shield", hpillar = "shield", darkboom = "boom", sigil = "magic", root = "place", tendril = "magic", starfall = "magic", mcircle = "magic", coins = "coin", crit = "gun", blunt = "hit", portal = "cast", collect = "levelup"}
+const SND := {spikes = "ice", nova = "ice", freeze = "ice", snowburst = "ice", lance = "ice", meteor = "boom", boom = "boom", pillar = "fire", firering = "fire", fireball = "fire", slam = "hitbig", hammer = "hitbig", cleave = "hitbig", zap = "zap", claw = "slash", slash = "slash", slash2 = "slash", slash_red = "slash", slash_gold = "slash", spin = "slash", thrust = "slash", bless = "heal", heal = "heal", bloom = "heal", resurrect = "revive", block = "shield", hpillar = "shield", darkboom = "boom", sigil = "magic", root = "place", tendril = "magic", starfall = "magic", mcircle = "magic", crit = "gun", blunt = "hit", portal = "cast", collect = "levelup"}
 
 func _event(e: Array) -> void:
 	match e[0]:
@@ -499,7 +523,7 @@ func _event(e: Array) -> void:
 			for v in e[2]: var q: Vector2 = view_of[v].position + Vector2(0, -12); _bolt(p, q); p = q
 		"buff": Fx.play(fxs, "collect", view_of[e[1]].position + Vector2(0, -10), 0.35, false, 1.6)
 		"fx": Fx.play(fxs, e[1], Vector2(e[2], e[3]), e[4]); Sfx.play("boom", 0.7); shake = 3
-		"gold": _float(view_of[e[1]].position + Vector2(0, -30), "+%dG" % e[2], UI.GOLD, 12); Fx.play(fxs, "coins", view_of[e[1]].position + Vector2(0, -8), 0.4, false, 1.6); Sfx.play("coin")
+		"gold": _float(view_of[e[1]].position + Vector2(0, -30), "+%dG" % e[2], UI.GOLD, 12); coins_fly(to_screen(view_of[e[1]].position + Vector2(0, -8)), e[2] + 2); Sfx.play("coin")
 		"spawn":
 			var u: Battle.U = e[1]; var d: Dictionary = DB.FOES[u.id]; var v := UnitView.new(d.spr, d.get("sc", 1.0)); v.face = u.face; v.position = Vector2(u.x, u.y); v.fly = 9.0 if d.has("fly") else 0.0
 			v.ring = Color(1, 0.3, 0.2, 0.4); units.add_child(v); view_of[u] = v; prev[u] = v.position; _add_bar(u, v); v.hop(14, 0.35); Sfx.play("pop", 0.7)
@@ -520,7 +544,9 @@ func _hurt_fx(v: Battle.U, dmg: float, crit: bool, kind: String, src: Battle.U) 
 		Fx.play(fxs, "crit", p, 0.42, dir < 0, 1.4); Sfx.play("crit", 0.7); shake = maxf(shake, 1.6)
 	if dmg >= 1:
 		var big := crit or dmg > v.mhp * 0.25
-		_float(p + Vector2(randf_range(-4, 4), -8), str(roundi(dmg)), Color("ffe04a") if crit else (Color.WHITE if v.side == 1 else Color("ff9a8a")), 12 if big else (9 if dmg >= 6 else 7), 18 if big else 12)
+		# 숫자가 겹치지 않게 맞을 때마다 자리를 돌린다
+		var n: int = w.get_meta("n", 0); w.set_meta("n", n + 1)
+		_float(p + Vector2([-7, 8, 0, 13, -13][n % 5], -7 - (n % 3) * 4), str(roundi(dmg)), Color("ffe04a") if crit else (Color.WHITE if v.side == 1 else Color("ff9a8a")), 12 if big else (9 if dmg >= 6 else 7), 18 if big else 12)
 	if kind == "exec": _float(p + Vector2(0, -18), "처형", Color("ff5a4a"), 12); Fx.play(fxs, "slash_red", p, 0.6)
 
 func _die_fx(v: Battle.U, _src) -> void:
@@ -532,26 +558,29 @@ func _die_fx(v: Battle.U, _src) -> void:
 		if v.boss: shake = 8; hold = 0.12; Fx.play(fxs, "firework", w.position + Vector2(0, -30), 0.8); Sfx.play("boom")
 
 func _skill_fx(u: Battle.U, c: Vector2, hit: Array, allies: Array, r: float) -> void:
-	var f: Array = u.sk.fx; var n: String = f[0]; var flip := u.face < 0
-	Sfx.play(SND.get(n, "magic"), 0.75, 1, 0.06)
-	var sc := 1.0
-	if DB.pfx.has(n):
-		var base: float = maxf(DB.pfx[n].w, 60)
-		sc = clampf(r * 2.5 / base, 0.35, 1.25) if u.sk.has("r") else clampf(52.0 / base, 0.35, 1.0)
-		if n in ["meteor", "pillar", "hpillar", "starfall", "isolde_3"]: sc = maxf(sc, 0.62)
-		if n in ["bless", "heal", "bloom", "resurrect"]: sc = 0.6
-	match f[1]:
-		"t":
-			for v in hit.slice(0, 8): var w: UnitView = view_of[v]; Fx.play(fxs, n, w.position + Vector2(0, 0 if n in ["spikes", "root", "freeze", "darkboom", "slam"] else -11), sc, flip, 1.2)
-		"c": Fx.play(fxs, n, c, sc, false, 1.15)
-		"s": Fx.play(fxs, n, view_of[u].position + Vector2(0, 0 if DB.pfx.has(n) and n not in ["spin", "block", "collect"] else -10), sc, flip, 1.15)
-		"e": for v in allies: Fx.play(fxs, n, view_of[v].position, sc, false, 1.2)
+	var f: Array = u.sk.fx; var tint := Color(u.sk.get("tint", "ffffff"))
+	Sfx.play(SND.get(f[0], "magic"), 0.75, 1, 0.06)
+	for i in range(0, f.size(), 2): _layer(f[i], f[i + 1], u, c, hit, allies, r, tint)
+	if r > 44 and not hit.is_empty(): shake = maxf(shake, 2.6)
+	if hit.size() >= 3 and speed < 2: hold = 0.045
+
+const GROUND := ["spikes", "espike", "root", "freeze", "darkboom", "slam", "pillar", "hpillar", "firering", "nova", "bloom", "beam", "meteor", "smite", "strike", "mcircle", "rune", "leafstorm", "resurrect", "bless", "heal", "portal"]
+
+## 이펙트 한 겹. where: t 맞은 적 · c 중심 · s 자신 · e 아군마다 · l 한 줄
+func _layer(n: String, where: String, u: Battle.U, c: Vector2, hit: Array, allies: Array, r: float, tint: Color) -> void:
+	var flip := u.face < 0; var base: float = maxf(DB.pfx[n].w, 60); var y := 0 if n in GROUND else -10
+	var sc := clampf(r * 2.5 / base, 0.35, 1.25) if u.sk.has("r") and where in ["c", "s"] else clampf(56.0 / base, 0.35, 1.0)
+	if n in ["meteor", "pillar", "hpillar", "starfall"]: sc = maxf(sc, 0.62)
+	if n in ["bless", "heal", "bloom", "resurrect", "beam"]: sc = 0.6
+	match where:
+		"t": for v in hit.slice(0, 8): Fx.play(fxs, n, view_of[v].position + Vector2(0, y), sc, flip, 1.2).modulate = tint
+		"c": Fx.play(fxs, n, c + Vector2(0, y), sc, false, 1.15).modulate = tint
+		"s": Fx.play(fxs, n, view_of[u].position + Vector2(0, y), sc, flip, 1.15).modulate = tint
+		"e": for v in allies: Fx.play(fxs, n, view_of[v].position + Vector2(0, y), sc, false, 1.2).modulate = tint
 		"l":
 			var g := Fx.play(fxs, n, Vector2(u.x + u.face * 14, c.y - 12), 0.8, flip, 1.0, true); g.life = 0.55
 			g.create_tween().tween_property(g, "position:x", g.position.x + u.face * 420, 0.55)
 			for i in 6: var tw := create_tween(); tw.tween_interval(0.07 * i); tw.tween_callback(func(): Fx.play(fxs, "boom" if n == "fireball" else "snowburst", Vector2(u.x + u.face * (50 + i * 62), c.y - 6), 0.4, false, 1.8))
-	if r > 44 and f[1] in ["c", "s"] and not hit.is_empty(): shake = maxf(shake, 2.6)
-	if hit.size() >= 3 and speed < 2: hold = 0.045
 
 func _streak(a: Vector2, z: Vector2, col: Color) -> void:
 	var l := Line2D.new(); l.width = 2.2; l.default_color = col; l.points = [a, a.lerp(z, 0.5) + Vector2(0, -6), z]; l.material = CanvasItemMaterial.new(); (l.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD

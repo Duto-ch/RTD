@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """RTD 리소스 → 오토배틀러(고도) 리소스. 실행: python3 tools/convert.py  (autobattler/ 에서, 먼저 fx_export.mjs)
 - 캐릭터 104명 시트·무기·손 + data/chars.json (프레임·무기 위치)
-- 스킬 이펙트(전용·공용) + data/fx.json
 - 배경: 키 아트·술집을 640x360 도트로, 전장은 땅을 아래로 늘리고 계절·시간대로 색을 바꾼 7장
 - 유물·아이템·시너지 아이콘, 음악, 글꼴은 그대로 복사
 """
@@ -44,27 +43,8 @@ def chars():
     print('chars', len(out))
 
 # ── RTD 이펙트 ──
-def fx():
-    sig = js("import('./src/data/fxSig.js').then(r=>console.log(JSON.stringify(r.FX_SIG)))")
-    sets = js("import('./src/data/fxSets.js').then(r=>console.log(JSON.stringify(r.FX_SETS)))")
-    out = {}
-    (A / 'fx').mkdir(parents=True, exist_ok=True)
-    for src, tbl in (('sig', sig), ('sets', sets)):
-        for k, e in tbl.items():
-            f = PUB / 'fx' / src / f'{k}.png'
-            if not f.exists(): continue
-            shutil.copy(f, A / 'fx' / f'{k}.png')
-            im = Image.open(f)
-            out[k] = {'w': e['w'], 'h': e['h'], 'n': e['n'], 'cols': im.width // e['w'], 'ms': e['ms'], 'ax': e['ax'], 'ay': e['ay'], 'kind': e.get('kind', '')}
-            b = PUB / 'fx' / src / f'{k}_back.png'
-            if e.get('back') and b.exists():
-                shutil.copy(b, A / 'fx' / f'{k}_back.png'); out[k]['back'] = 1
-    for c in ('red', 'blue', 'green', 'gold'): shutil.copy(PUB / f'fx/arrow_{c}.png', A / 'fx')
-    json.dump(out, open(D / 'fx.json', 'w'), separators=(',', ':'))
-    print('fx', len(out))
-
 def icons():
-    for d in ('relics', 'items'):
+    for d in ('relics',):
         (A / d).mkdir(parents=True, exist_ok=True)
         for f in (PUB / 'custom' / d).glob('*.png'): shutil.copy(f, A / d)
 
@@ -164,4 +144,4 @@ def squeeze():
         lit = al < 255; c[lit] = (c[lit] // 6) * 6
         Image.fromarray(a, 'RGBA').save(f, optimize=True)
 
-for fn in [f for f in (chars, fx, icons, backgrounds, misc, squeeze) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]: fn()
+for fn in [f for f in (chars, icons, backgrounds, misc, squeeze) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]: fn()

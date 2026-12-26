@@ -20,7 +20,7 @@ static func build(parent: Control, run: Run, tip: Callable) -> void:
 	var danger := run.gold < due and not last
 	t.add_child(UI.label("마지막 주 · 대공을 이기면 완제" if last else "수금 %s" % ("오늘" if run.phase == "collect" or left <= 0 else "%d일 뒤" % mini(3, left)), 9, Color("ff9a7a") if left <= 1 or last else Color("c9b49a"), Vector2(70, 6)))
 	if not last:
-		t.add_child(UI.coins(due, 11, Color("ff8a6a"), Vector2(130, 4)))
+		t.add_child(UI.coins(due, 12, Color("ff8a6a"), Vector2(130, 4)))
 		var w := 70.0; var bx := 166.0
 		var g := ColorRect.new(); g.position = Vector2(bx, 8); g.size = Vector2(w, 6); g.color = Color("3a2430"); t.add_child(g)
 		var f := ColorRect.new(); f.position = Vector2(bx, 8); f.size = Vector2(w * clampf(float(run.gold) / maxi(1, due), 0, 1), 6); f.color = Color("d9503f") if danger else Color("7fbf45"); t.add_child(f)

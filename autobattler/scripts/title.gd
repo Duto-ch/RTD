@@ -22,9 +22,9 @@ func _ready() -> void:
 	c.add_child(UI.button("새 용병단", "gold", Rect2(116, y, 160, 32), _new, 12)); y += 38
 	rate = int(Game.meta.max_rate)
 	if rate > 0:
-		c.add_child(UI.button("", "plain", Rect2(116, y, 22, 24), func(): _rate(-1), 9, "ui/i_arrow")); (c.get_child(-1) as Button).scale.x = 1
+		c.add_child(UI.button("◀", "plain", Rect2(116, y, 22, 24), func(): _rate(-1)))
 		rate_l = UI.label("", 11, UI.PAPER, Vector2(138, y + 5), 116, 1, 4); c.add_child(rate_l)
-		c.add_child(UI.button("", "plain", Rect2(254, y, 22, 24), func(): _rate(1), 9, "ui/i_arrow")); _rate(0); y += 30
+		c.add_child(UI.button("▶", "plain", Rect2(254, y, 22, 24), func(): _rate(1))); _rate(0); y += 30
 	c.add_child(UI.button("도움말", "plain", Rect2(116, y, 77, 24), func(): _main().help(), 9)); c.add_child(UI.button("설정", "plain", Rect2(199, y, 77, 24), func(): _main().menu(), 9))
 	var m := Game.meta
 	c.add_child(UI.label("최고 %d주 · 완제 %d번" % [m.best_week, m.clears] if m.runs > 0 else "", 9, UI.PAPER, Vector2(8, 344), 0, 0, 4))
