@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); loan(); guests(); skies(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); guests(); skies(); card_text(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -83,6 +83,12 @@ func guests() -> void:
 		if k == "drunk": ok(r.reroll_cost() == 1, "다섯 번 뒤 유료")
 	var p := Run.create(5); p.pick_start(0); p.week = 3; p.met = DB.GUESTS.keys().filter(func(x): return x != "gambler"); p._invite(); p.gold = 0
 	ok(p.guest_take() == "" and p.phase == "guest", "돈 없으면 거래 안 됨")
+
+## 상점 카드(안쪽 폭 78)에 이름·인연 문구가 다 들어가는지
+func card_text() -> void:
+	var w := func(t: String, k: int) -> float: return UI.font(k).get_string_size(t, 0, -1, UI.FONTS[k][1]).x
+	for id in DB.UNITS:
+		ok(w.call(DB.link_text(id, 1), 9) <= 78, "카드 문구 넘침: " + DB.link_text(id, 1)); ok(w.call(DB.UNITS[id].n, 9 if DB.UNITS[id].n.length() > 4 else 11) <= 54, "카드 이름 넘침: " + DB.UNITS[id].n)
 
 func skies() -> void:
 	var team := [{id = "vivian", star = 1, c = 0, r = 1}]; var foes := [{k = "archer", c = 0, r = 0, hp = 1.0, atk = 1.0}]
