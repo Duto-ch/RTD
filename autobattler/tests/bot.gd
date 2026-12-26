@@ -78,6 +78,8 @@ static func play(seed_: int, level: String, rate: int) -> Run:
 					var e: float = p * c.pay + (5.0 if c.extra != "" and p > 0.7 else 0.0)
 					if e > be: be = e; bi = i
 				r.choose(bi)
+			"guest":
+				if r.gold < r.guest.cost + 4 or r.guest_take() == "": r.guest_refuse()
 			"prep":
 				if level == "debtor" and r.day == 1: r.borrow()  # 외상을 늘 쓰는 초보
 				shop(r, sk)

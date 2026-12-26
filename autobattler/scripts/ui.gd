@@ -56,7 +56,7 @@ static func button(s: String, kind: String, r: Rect2, cb: Callable, k := 11, ic 
 	b.pivot_offset = r.size / 2
 	b.mouse_entered.connect(func(): if not b.disabled: Sfx.play("hover"); b.create_tween().tween_property(b, "scale", Vector2.ONE * 1.04, 0.08))
 	b.mouse_exited.connect(func(): b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.1))
-	b.pressed.connect(func(): Sfx.play("click"); cb.call())
+	b.pressed.connect(func(): Sfx.play("click"); if cb.is_valid(): cb.call())
 	return b
 
 static func coins(n: int, k := 11, col := INK, pos := Vector2.ZERO, outline := 0) -> HBoxContainer:

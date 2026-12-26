@@ -13,6 +13,10 @@ func _ready() -> void:
 		match r.phase:
 			"start": r.pick_start(0); m.screen.show_phase(); await _w(0.3)
 			"contract": r.choose(r.rng.randi() % r.contracts.size()); m.screen.done.emit(); await _w(1.0)
+			"guest":
+				m.screen.ui.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("거래") or b.text == "거절").filter(func(b): return not b.disabled)[0].pressed.emit(); await _w(0.4)
+				if r.phase == "guest": m.screen.show_phase(); continue
+				m.screen.show_phase(); await _w(0.3)
 			"prep":
 				var f: Field = m.screen; r.gold += int(a[1])
 				if r.can_borrow() and r.rng.randf() < 0.4: f._do_borrow()

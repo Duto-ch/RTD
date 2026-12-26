@@ -29,7 +29,7 @@ static func build(parent: Control, run: Run, tip: Callable) -> void:
 		z.mouse_entered.connect(func(): tip.call(Cards.text_tip("이번 주 빚", "사흘째 정산 뒤 %dG를 갚아야 함. 모자라면 용병을 팔아 메우고, 그래도 모자라면 파산.%s" % [due, " 다음 주에는 외상 %dG가 더해짐." % run.owed_next if run.owed_next else ""], 170), Vector2(100, 24), true)); z.mouse_exited.connect(func(): tip.call(null))
 	# 유물
 	var x := 300.0
-	for r in run.relics:
+	for r in run.active_relics():
 		var h := Control.new(); h.position = Vector2(x, 2); h.size = Vector2(16, 18); t.add_child(h)
 		h.add_child(Cards.relic_icon(r, Vector2(2, 3)))
 		h.mouse_entered.connect(func(): tip.call(Cards.text_tip(DB.RELICS[r].n, DB.RELICS[r].d, 140), Vector2(h.position.x - 60, 24), true)); h.mouse_exited.connect(func(): tip.call(null))

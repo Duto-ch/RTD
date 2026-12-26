@@ -10,6 +10,7 @@ const SAY := {
 	"near": ["내일이 수금일이야. 잊지 않았지?", "돈 냄새가 나는군, 내일이지?"],
 	"collect": ["자, 약속한 날이군.", "한 푼도 못 깎아 주네."],
 	"short": ["모자란데? 용병을 넘겨도 좋아.", "사람도 돈이 되지. 골라 보게."],
+	"guest": ["손님이 왔군. 난 못 들은 걸로 하지.", "이상한 녀석이랑 거래하진 말게."],
 	"relic": ["잘 갚았으니 담보물 하나 돌려주지.", "하나만이야. 욕심부리지 말고."],
 	"baron": ["마지막 빚은 내가 직접 받겠네."],
 }
@@ -50,6 +51,7 @@ func show_phase() -> void:
 	match run.phase:
 		"start": _start()
 		"contract": _contracts()
+		"guest": _guest()
 		"collect": _collect()
 		"relic": _relics()
 
@@ -108,6 +110,25 @@ func _start() -> void:
 		UI.pop(p, 0.8, 0.3, 0.08 * i)
 
 # ── 의뢰 ──
+## 둘째 날 손님: 거래 하나를 받거나 거절
+func _guest() -> void:
+	var g: Dictionary = DB.GUESTS[run.guest.k]; _head("술집 손님"); _say("guest")
+	var p := UI.panel("paper", Rect2(160, 78, 320, 158), 6); ui.add_child(p); UI.pop(p, 0.8, 0.3)
+	var win := UI.panel("slot", Rect2(12, 14, 84, 92), 5); win.clip_contents = true; p.add_child(win)
+	var v := UnitView.new(g.spr, 3.0); v.position = Vector2(42, 80); win.add_child(v); v.hop(8, 0.4)
+	p.add_child(UI.label(g.n, 12, UI.INK, Vector2(108, 14)))
+	p.add_child(UI.label("“%s”" % g.say, 9, UI.SUB, Vector2(108, 34), 200))
+	var deal := UI.label(run.guest_text(), 11, Color("7a3f9a"), Vector2(108, 60), 202); p.add_child(deal)
+	var cost: int = run.guest.cost
+	var yes := UI.button("거래  %dG" % cost if cost else "거래", "gold", Rect2(66, 118, 92, 28), Callable(), 12); yes.disabled = run.gold < cost; p.add_child(yes)
+	var no := UI.button("거절", "plain", Rect2(166, 118, 92, 28), func(): run.guest_refuse(); Game.save(); show_phase(), 12); p.add_child(no)
+	yes.pressed.connect(func():
+		var res := run.guest_take()
+		if res == "": return
+		Game.save(); Sfx.play("coin" if cost else "levelup"); yes.hide(); no.hide(); v.hop(14, 0.4)
+		deal.text = res; UI.pop(deal, 1.5, 0.3)
+		p.add_child(UI.button("계속", "green", Rect2(116, 118, 92, 28), show_phase, 12)))
+
 func _contracts() -> void:
 	var n := run.contracts.size()
 	_head("의뢰 게시판"); _say("baron" if n == 1 else "near" if run.day == 3 else "contract")
@@ -125,8 +146,8 @@ func _contracts() -> void:
 		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/field_%s.png" % Field.FIELD_BG[run.week]); bg.position = Vector2(-330, -216); win.add_child(bg)
 		var yard := Node2D.new(); yard.y_sort_enabled = true; win.add_child(yard)
 		for f in c.foes:
-			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
-			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, 40 + f.r * 16); yard.add_child(v)
+			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 0.8 if d.spr.begins_with("img:") else minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
+			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 40 + f.r * 16)); yard.add_child(v)
 		var fr := ReferenceRect.new(); fr.position = win.position; fr.size = win.size; fr.border_color = UI.INK; fr.editor_only = false; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(fr)
 		# 구성
 		var cnt := {}
@@ -146,7 +167,7 @@ func _contracts() -> void:
 
 static func _strength(team: Array, foes: Array) -> float:
 	var t: Array = team if not team.is_empty() else [{id = "stein", star = 1, c = 2, r = 0}]
-	var b := Battle.new(); b.setup(t, foes, Game.run.relics if not team.is_empty() else [], 1)
+	var b := Battle.new(); b.setup(t, foes, Game.run.active_relics() if not team.is_empty() else [], 1)
 	return b.strength(0 if not team.is_empty() else 1)
 
 func _foes_tip(cnt: Dictionary, foes: Array) -> Panel:

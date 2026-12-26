@@ -30,6 +30,10 @@ var contract: Dictionary = {}
 var rate := 0  # 이자율(난이도)
 var next_uid := 1
 var owed := 0       # 지난주에 외상한 몫 (이번 주 빚에 더해짐)
+var guest := {}     # 오늘 찾아온 손님 {k, cost, n, id}
+var met: Array = []  # 이번 판에 만난 손님
+var lent := ""      # 이번 주만 빌린 유물
+var bet := 0        # 오늘 전투에 건 돈
 var owed_next := 0  # 이번 주에 외상한 몫 (다음 주 빚에 더해짐)
 var log_ := {wins = 0, losses = 0, earned = 0, paid = 0, best = "", kills = 0, spent = 0}
 var last := {}  # 마지막 정산
@@ -48,7 +52,8 @@ func _shuffle(a: Array) -> void:
 	for i in range(a.size() - 1, 0, -1):
 		var j := rng.randi() % (i + 1); var x = a[i]; a[i] = a[j]; a[j] = x
 
-func has(relic: String) -> bool: return relic in relics
+func has(relic: String) -> bool: return relic in relics or relic == lent
+func active_relics() -> Array: return relics + [lent] if lent else relics
 func battle_no() -> int: return (week - 1) * 3 + day - 1
 func max_slots() -> int: return slots + (1 if has("estate_deed") else 0)
 func board() -> Array: return units.filter(func(u): return u.c >= 0)
@@ -70,6 +75,62 @@ func new_day() -> void:
 		for i in shop.size(): if shop[i] == "": shop[i] = _roll_id()
 	locked = false
 	_make_contracts()
+	if day == 2 and week in range(2, WEEKS) and rng.randf() < 0.75: _invite()
+
+# ── 술집 손님 ──
+func _invite() -> void:
+	var ks := DB.GUESTS.keys().filter(func(k): return k not in met); _shuffle(ks)
+	for k in ks:
+		var g := {k = k, cost = 0, n = 0, id = ""}
+		match k:
+			"gambler": g.cost = 4 + week; g.n = int(g.cost * 2.25)
+			"scout":
+				if free_bench() < 0: continue
+				g.cost = 3
+			"trainer":
+				var us := board().filter(func(u): return u.star == 1 and DB.UNITS[u.id].t <= 2)
+				if us.is_empty(): continue
+				us.sort_custom(func(a, b): return power(a) > power(b)); g.id = us[0].id; g.n = us[0].uid; g.cost = 5
+			"seer", "drunk": g.cost = 2
+			"pawn": g.id = DB.RELICS.keys().filter(func(r): return r not in relics and r not in ["guild_ledger", "contract", "estate_deed"])[rng.randi() % 20]; g.cost = 2 + week / 2
+			"forger": g.n = maxi(3, roundi(due() * 0.2))
+			"noble": g.n = 3 + week
+		guest = g; met.append(k); phase = "guest"; return
+
+func guest_text() -> String:
+	var t: String = DB.GUESTS[guest.k].t
+	match guest.k:
+		"gambler": return t % guest.n
+		"trainer": return t % [DB.UNITS[guest.id].n, 2]
+		"pawn": return t % [DB.RELICS[guest.id].n, DB.RELICS[guest.id].d]
+		"forger", "noble": return t % [guest.n, guest.n]
+	return t
+
+## 거래를 받아들인다. 결과 글을 돌려준다 (돈이 모자라면 "")
+func guest_take() -> String:
+	if gold < guest.cost: return ""
+	gold -= guest.cost; phase = "contract"
+	match guest.k:
+		"gambler":
+			if rng.randf() < 0.5: gold += guest.n; return "앞면! +%dG" % guest.n
+			return "뒷면... %dG 날림" % guest.cost
+		"scout":
+			var ids: Array = DB.ids_by_tier(3); var id: String = ids[rng.randi() % ids.size()]; add_unit(id); return "%s 합류" % DB.UNITS[id].n
+		"trainer":
+			for u in units: if u.uid == guest.n: u.star += 1; _merge(u); break
+			return "%s ★2" % DB.UNITS[guest.id].n
+		"seer":
+			for i in shop.size(): var ids: Array = DB.ids_by_tier(4 if rng.randf() < 0.2 else 3); shop[i] = ids[rng.randi() % ids.size()]
+			return "상점에 귀한 얼굴들"
+		"pawn": lent = guest.id; return "%s 대여" % DB.RELICS[lent].n
+		"drunk": rerolls = -5; return "왁자지껄 — 리롤 5번 무료"
+		"forger":
+			var caught := rng.randf() < 1 / 3.0; owed += guest.n if caught else -guest.n
+			return "들켰다! 빚 +%dG" % guest.n if caught else "감쪽같다 — 빚 -%dG" % guest.n
+		"noble": bet = guest.n; return "내기 성립"
+	return ""
+
+func guest_refuse() -> void: phase = "contract"
 
 func shop_size() -> int: return 5 + (1 if has("contract") else 0)
 
@@ -88,7 +149,7 @@ func _fill_shop() -> void:
 	for i in shop_size(): shop.append(_roll_id())
 
 # ── 상점 ──
-func reroll_cost() -> int: return 0 if has("lucky_coin") and rerolls < 2 else 1
+func reroll_cost() -> int: return 0 if rerolls < (2 if has("lucky_coin") else 0) else 1
 
 func reroll() -> bool:
 	if gold < reroll_cost(): return false
@@ -114,6 +175,10 @@ func free_bench() -> int:
 func add_unit(id: String) -> Dictionary:
 	var u := {uid = next_uid, id = id, star = 1, c = -1, r = maxi(0, free_bench())}
 	next_uid += 1; units.append(u)
+	return _merge(u)
+
+## 같은 용병 셋이 모이면 별 승급 (이어서 또 모이면 한 번 더)
+func _merge(u: Dictionary) -> Dictionary:
 	var res := {uid = u.uid, merged = 0}
 	while true:
 		var same := units.filter(func(v): return v.id == u.id and v.star == u.star)
@@ -244,7 +309,7 @@ func few_limit() -> int: return maxi(2, max_slots() - 1)
 # ── 전투·정산 ──
 func make_battle(seed_ := -1) -> Battle:
 	var b := Battle.new()
-	b.setup(board(), contract.foes, relics, seed_ if seed_ >= 0 else rng.randi(), max_slots())
+	b.setup(board(), contract.foes, active_relics(), seed_ if seed_ >= 0 else rng.randi(), max_slots())
 	return b
 
 ## 전투 결과를 돈으로. 줄마다 [이름, 금액]
@@ -266,6 +331,7 @@ func settle(b: Battle) -> Dictionary:
 		if has("golden_grail"): lines.append(["황금 성배", 2])
 	else: log_.losses += 1
 	if b.gold > 0: lines.append(["전리품", b.gold])
+	if bet: lines.append(["귀족과 내기", bet if win else -bet]); bet = 0
 	if b.fallen() > 0 and not has("mason_hammer"): lines.append(["치료비 (%d명)" % b.fallen(), -b.fallen()])
 	var sum := 0
 	for l in lines: sum += l[1]
@@ -305,7 +371,7 @@ func worth() -> int:
 
 func pay_debt() -> bool:
 	if gold < due(): return false
-	gold -= due(); log_.paid += due(); owed = owed_next; owed_next = 0
+	gold -= due(); log_.paid += due(); owed = owed_next; owed_next = 0; lent = ""
 	if week >= WEEKS: phase = "clear"; return true  # 대공에게 지고도 돈으로 갚은 경우
 	_relic_offers(); phase = "relic"; week += 1; day = 0
 	return true
@@ -323,7 +389,7 @@ func pick_relic(i: int) -> void:
 	_next_day()
 
 # ── 저장 ──
-const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "owed", "owed_next", "next_uid", "log_", "last"]
+const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "owed", "owed_next", "guest", "met", "lent", "bet", "next_uid", "log_", "last"]
 
 func to_dict() -> Dictionary:
 	var d := {seed = str(rng.seed), state = str(rng.state)}
@@ -332,7 +398,7 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> Run:
 	var r := Run.new()
-	for k in KEYS: r.set(k, _ints(d[k]))
+	for k in KEYS: if d.has(k): r.set(k, _ints(d[k]))  # 예전 저장에 없는 값은 기본값
 	r.rng.seed = int(d.seed); r.rng.state = int(d.state)
 	return r
 

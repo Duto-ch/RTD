@@ -33,6 +33,7 @@ func mk(week: int, seed_ := 5) -> Run:
 			"settle": r.after_settle()
 			"collect": r.gold = maxi(r.gold, r.due()); r.pay_debt()
 			"relic": r.pick_relic(0)
+			"guest": r.guest_refuse()
 	while r.phase != "contract": r.pick_relic(0)
 	Game.run = r; return r
 
@@ -63,6 +64,15 @@ func _skills() -> void:  # 높은 등급 이펙트 보기: 여섯 명씩 차례�
 		m.go(); await get_tree().create_timer(1.2).timeout
 		var f: Field = m.screen; f.start_battle(); for u in f.b.us: if u.side == 0: u.mana = u.mmax; u.mhp *= 3; u.hp = u.mhp / 2; if u.side == 1: u.mhp *= 5; u.hp = u.mhp
 		for i in 3: await snap("sk%d_%d" % [g / 4, i], 1.55 if i == 0 else 0.5)
+func _final() -> void:
+	var r := mk(7); r.day = 3; r.new_day(); m.go(); await snap("final_c", 1.6)
+	r.choose(0); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	m.screen.start_battle(); await snap("final0", 0.9)
+	for i in 5: await snap("final%d" % (i + 1), 1.9)
+func _guest() -> void:
+	var r := mk(3)
+	for k in ["trainer", "forger", "pawn", "seer"]:
+		r.week = 3; r.gold = 30; r.met = DB.GUESTS.keys().filter(func(x): return x != k); r._invite(); m.go(); await snap("guest_" + k, 1.8)
 func _loan() -> void: await _prep(); m.screen._do_borrow(); await snap("loan", 0.9); m.screen.start_battle(); m.help(); await snap("help", 0.6)
 func _codex() -> void:
 	var i := 0

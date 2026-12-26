@@ -147,7 +147,7 @@ const FOES := {
 	"warlord": {n = "산적왕 브록", spr = "char:molly", c = "w", p = 60, at = 2, sc = 1.7, boss = 1, m = {hp = 5.0, atk = 1.8}, sk = {n = "쇠공 휘두르기", t = "self", r = 60, d = 1.8, push = 40, stun = 0.6, fx = ["hammer", "s"]}, d = "주변을 쓸어버림"},
 	"queen": {n = "마녀 여왕", spr = "char:verona", c = "g", p = 60, at = 0, sc = 1.7, boss = 1, m = {hp = 4.6, atk = 1.6}, sk = {n = "유성우", t = "cluster", r = 60, d = 2.0, dot = 0.4, ddur = 3, fx = ["starfall", "c"]}, d = "모인 자리에 유성우"},
 	"lichking": {n = "해골 군주", spr = "pfx:m_skull", c = "h", p = 60, at = 1, sc = 1.7, boss = 1, fly = 1, m = {hp = 5.2, atk = 1.7}, sk = {n = "망자 소환", t = "summon", s = "skull", k = 2, fx = ["portal", "s"]}, d = "불타는 해골을 계속 소환"},
-	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.9, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["collect", "t"]}, d = "이자가 붙듯 모두에게 피해"},
+	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.3, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["collect", "t"]}, d = "이자가 붙듯 모두에게 피해"},
 }
 
 ## 의뢰 종류: 이름·적 후보(앞이 기본, 뒤로 갈수록 어려운 주에)·전장
@@ -168,6 +168,18 @@ const CLAUSES := {
 	"fast": {t = "%d초 안 승리", v = 14, g = 3},
 	"clean": {t = "전원 생존", v = 0, g = 4},
 	"few": {t = "%d명 이하 출전", v = 0, g = 4},
+}
+
+## 술집 손님: 2~6주 둘째 날에 찾아와 거래를 건다. 효과는 Run.guest_take 가 처리
+const GUESTS := {
+	"gambler": {n = "떠돌이 도박꾼", spr = "char:jonathan", say = "동전 한 번 던져 보겠나?", t = "절반 확률로 %dG 받음"},
+	"scout": {n = "용병 소개꾼", spr = "char:finn", say = "쓸 만한 녀석을 하나 아는데.", t = "무작위 레어 용병 합류"},
+	"trainer": {n = "은퇴한 교관", spr = "char:brynhild", say = "저 녀석, 싹수가 보이는군.", t = "%s ★%d 승급"},
+	"seer": {n = "점쟁이", spr = "char:olaf", say = "귀한 얼굴들이 보인다네...", t = "오늘 상점 전부 레어 이상"},
+	"pawn": {n = "전당포 주인", spr = "char:leo", say = "이번 주만 빌려주지.", t = "%s — %s"},
+	"drunk": {n = "술 취한 손님", spr = "char:atle", say = "한 잔 사면 친구들을 불러 주지!", t = "오늘 리롤 5번 무료"},
+	"forger": {n = "장부 위조꾼", spr = "char:edda", say = "숫자 하나쯤 고쳐도 모를걸.", t = "이번 주 빚 -%dG · 들키면 +%dG (셋 중 하나)"},
+	"noble": {n = "심심한 귀족", spr = "char:winston", say = "오늘 전투에 걸겠네. 자네는?", t = "오늘 이기면 +%dG · 지면 -%dG"},
 }
 
 const RELICS := {

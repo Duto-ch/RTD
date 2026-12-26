@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); loan(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); guests(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -64,6 +64,25 @@ func loan() -> void:
 	ok(Run.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))).due(2) == r.due(2), "외상 저장")
 	var owe := r.due(2); r.gold = r.due(); r.pay_debt(); ok(r.due() == owe and r.due(3) == Run.DEBT[3], "다음 주에 갚을 외상")
 	r.week = Run.WEEKS - 1; r.phase = "prep"; ok(not r.borrow(), "6주차부터 외상 금지")
+
+func guests() -> void:
+	for k in DB.GUESTS:
+		var r := Run.create(5); r.pick_start(0); r.gold = 50; r.week = 3; r.day = 2; r.met = DB.GUESTS.keys().filter(func(x): return x != k); r._invite()
+		ok(r.phase == "guest" and r.guest.k == k and not "%" in r.guest_text(), "손님 " + k)
+		var back := Run.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))); ok(back.guest_text() == r.guest_text() and back.guest_take() != "", "손님 저장 " + k)
+		var n := r.units.size(); var d := r.due()
+		ok(r.guest_take() != "" and r.phase == "contract", "거래 " + k)
+		match k:
+			"scout": ok(r.units.size() == n + 1, "소개꾼 합류")
+			"trainer": ok(r.units.any(func(u): return u.star == 2), "교관 승급")
+			"seer": ok(r.shop.all(func(i): return DB.UNITS[i].t >= 3), "점쟁이 상점")
+			"pawn": ok(r.has(r.guest.id) and r.relics.is_empty(), "빌린 유물"); r.gold = 99; r.pay_debt(); ok(not r.has(r.guest.id), "주가 끝나면 반납")
+			"drunk": for i in 5: ok(r.reroll_cost() == 0, "무료 리롤"); r.reroll()
+			"forger": ok(absi(r.due() - d) == r.guest.n, "장부 위조")
+			"noble": ok(r.bet > 0, "내기")
+		if k == "drunk": ok(r.reroll_cost() == 1, "다섯 번 뒤 유료")
+	var p := Run.create(5); p.pick_start(0); p.week = 3; p.met = DB.GUESTS.keys().filter(func(x): return x != "gambler"); p._invite(); p.gold = 0
+	ok(p.guest_take() == "" and p.phase == "guest", "돈 없으면 거래 안 됨")
 
 func battles() -> void:
 	var team := [{id = "stein", star = 1, c = 2, r = 1}, {id = "sigrid", star = 1, c = 0, r = 1}, {id = "emma", star = 1, c = 0, r = 2}]

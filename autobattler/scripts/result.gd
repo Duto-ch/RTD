@@ -12,8 +12,10 @@ func _ready() -> void:
 	var row := Node2D.new(); add_child(row)
 	var team := run.units
 	for i in team.size():
-		var v := UnitView.new("char:" + team[i].id); v.position = Vector2(320 + (i - (team.size() - 1) / 2.0) * minf(38, 560.0 / team.size()), 336); row.add_child(v)
+		var v := UnitView.new("char:" + team[i].id); v.position = Vector2(270 + (i - (team.size() - 1) / 2.0) * minf(38, 480.0 / team.size()), 336); row.add_child(v)
 		if clear: var tw := v.create_tween().set_loops(); tw.tween_interval(0.1 * i); tw.tween_callback(v.hop.bind(12.0, 0.4)); tw.tween_interval(0.9)
+	var g := UnitView.new(DB.FOES.baron.spr); g.face = -1; g.position = Vector2(590, 300); add_child(g)
+	var b := UI.panel("bubble", Rect2(478, 208, 116, 20), 4); b.add_child(UI.label("내, 내 장부가...!" if clear else "짐은 두고 나가게.", 9, UI.INK, Vector2(0, 4), 116, 1)); add_child(b); UI.pop(b, 0.6, 0.6)
 	Sfx.music(""); Sfx.play("clear" if clear else "lose")
 	var p := UI.panel("paper", Rect2(200, 40, 240, 240), 6); add_child(p); UI.pop(p, 0.8, 0.35)
 	p.add_child(UI.label("완 제" if clear else "파 산", 28, Color("c8322a") if not clear else Color("a8671a"), Vector2(0, 12), 240, 1))
@@ -24,4 +26,4 @@ func _ready() -> void:
 	if clear and run.rate < 8: p.add_child(UI.label("이자율 %d%% 열림" % ((run.rate + 1) * 2), 11, Color("6a3fa8"), Vector2(0, y + 2), 240, 1))
 	var m := get_tree().root.get_node("Main")
 	p.add_child(UI.button("새 용병단", "gold", Rect2(20, 200, 96, 28), func(): Game.start(run.rate); m.go())); p.add_child(UI.button("처음으로", "plain", Rect2(124, 200, 96, 28), func(): Game.run = null; Game.save(); m.go()))
-	if clear: for i in 5: get_tree().create_timer(0.4 + i * 0.5).timeout.connect(func(): if is_inside_tree(): Fx.play(self, "firework", Vector2(randf_range(80, 560), randf_range(60, 160)), 0.9))
+	if clear: for i in 5: get_tree().create_timer(0.4 + i * 0.5).timeout.connect(func(): if is_inside_tree(): Fx.play(row, "firework", Vector2(randf_range(80, 560), randf_range(60, 160)), 0.9))
