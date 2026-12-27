@@ -7,8 +7,10 @@ func _init(r: Run) -> void: run = r
 
 func _ready() -> void:
 	var clear := run.phase == "clear"
-	var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/%s.png" % ("title" if clear else "tavern")); bg.modulate = Color.WHITE if clear else Color(0.4, 0.36, 0.5); add_child(bg)
-	add_child(Ambient.new("spring" if clear else "tavern"))
+	for n in ["title", "", "title_hill"] if clear else ["tavern"]:
+		if n == "": _split_moon(); continue
+		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/%s.png" % n); bg.modulate = Color.WHITE if clear else Color(0.4, 0.36, 0.5); add_child(bg)
+	add_child(Ambient.new("tavern"))
 	var row := Node2D.new(); add_child(row)
 	var team := run.units
 	for i in team.size():
@@ -27,3 +29,12 @@ func _ready() -> void:
 	var m := get_tree().root.get_node("Main")
 	p.add_child(UI.button("새 용병단", "gold", Rect2(20, 200, 96, 28), func(): Game.start(run.rate); m.go())); p.add_child(UI.button("처음으로", "plain", Rect2(124, 200, 96, 28), func(): Game.run = null; Game.save(); m.go()))
 	if clear: for i in 5: get_tree().create_timer(0.4 + i * 0.5).timeout.connect(func(): if is_inside_tree(): Fx.play(row, "firework", Vector2(randf_range(80, 560), randf_range(60, 160)), 0.9))
+
+## 제목 화면의 금화 달이 두 쪽으로 갈라진다
+func _split_moon() -> void:
+	for i in 2:
+		var h := Sprite2D.new(); h.texture = load("res://assets/bg/title_moon.png"); h.region_enabled = true; h.region_rect = Rect2(106 * i, 0, 106, 212); h.offset.x = -53 + 106 * i; h.position = Vector2(520, 104); add_child(h)
+		var tw := h.create_tween(); tw.tween_interval(0.7)
+		if i: tw.tween_callback(func(): Sfx.play("boom"))
+		tw.tween_property(h, "position:x", 520.0 - 9 + 18 * i, 0.12); tw.parallel().tween_property(h, "rotation", -0.07 + 0.14 * i, 0.12)
+		tw.tween_property(h, "position", Vector2(520 - 30 + 60 * i, 140), 9.0).set_trans(Tween.TRANS_SINE); tw.parallel().tween_property(h, "rotation", -0.24 + 0.48 * i, 9.0)

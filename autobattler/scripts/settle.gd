@@ -3,6 +3,7 @@ extends Control
 ## 정산서: 한 줄씩 적히고 도장이 찍힌다. 옆에는 용병별 활약
 
 signal closed
+signal again  # 연장전
 
 var run: Run
 var b: Battle
@@ -46,8 +47,11 @@ func _ready() -> void:
 	tw.tween_property(st, "scale", Vector2.ONE, 0.13).set_ease(Tween.EASE_IN); tw.parallel().tween_property(st, "modulate:a", 0.88, 0.1)
 	tw.tween_callback(func(): Sfx.play("stamp"); var q := create_tween(); q.tween_property(self, "position", Vector2(0, 3), 0.04); q.tween_property(self, "position", Vector2.ZERO, 0.08))
 	_recap()
-	var btn := UI.button("술집으로" if res.extra != "relic" else "담보물 고르기", "green", Rect2(250, 312, 140, 30), func(): closed.emit(), 12); add_child(btn); btn.modulate.a = 0
-	tw.tween_property(btn, "modulate:a", 1.0, 0.15)
+	var btns := [UI.button("술집으로" if res.extra != "relic" else "담보물 고르기", "green", Rect2(250, 312, 140, 30), func(): closed.emit(), 12)]
+	if run.can_encore():  # 한 주에 한 번, 받은 돈을 걸고 한 번 더
+		btns[0].position.x = 172; btns.append(UI.button("연장전  %dG → %dG" % [res.sum, run.encore_pay()], "red", Rect2(328, 312, 140, 30), func(): again.emit(), 11))
+		btns.append(UI.label("적 40% 강해짐 · 지면 0G · 한 주에 한 번", 9, UI.PAPER, Vector2(298, 345), 200, 1, 4))
+	for q in btns: add_child(q); q.modulate.a = 0; tw.parallel().tween_property(q, "modulate:a", 1.0, 0.15)
 
 func _rule(p: Control, y: float) -> void:
 	for i in 22: var c := ColorRect.new(); c.color = Color("c9a874"); c.position = Vector2(17 + i * 8, y); c.size = Vector2(5, 1); p.add_child(c)

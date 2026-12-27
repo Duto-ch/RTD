@@ -80,32 +80,6 @@ pal_icon('star_on', ['...k...', '..kyk..', 'kkkwkkk', 'kywyyyk', '.kyyyk.', 'kyy
 R = {'k': '2a1820', 'r': 'd9503f', 'd': '8a2a30', 'h': 'ff9a7a'}
 pal_icon('heart_off', ['.kk.kk.', 'khrkrrk', 'krrrrdk', 'krrrddk', '.krddk.', '..kdk..', '...k...'], R)
 
-# 로고
-def logo():
-    f = ImageFont.truetype(str(HERE / 'assets/fonts/Galmuri14.ttf'), 15); txt = '외상 용병단'
-    m = Image.new('L', (200, 24)); ImageDraw.Draw(m).text((2, 2), txt, 255, font=f, fontmode='1' if False else None)
-    m = m.point(lambda v: 255 if v > 127 else 0)
-    # 획을 두껍게: 2배로 키운 뒤 오른쪽·아래로 한 도트씩
-    m = m.resize((m.width * 2, m.height * 2), 0); m = Image.fromarray(__import__('numpy').maximum.reduce([__import__('numpy').roll(__import__('numpy').array(m), s, (0, 1)) for s in ((0, 0), (0, 1), (1, 0), (1, 1))])); m = m.crop(m.getbbox())
-    K = 2; big = m.resize((m.width * K, m.height * K), 0); W, H = big.width + 16, big.height + 18
-    base = Image.new('L', (W, H)); base.paste(big, (7, 6))
-    out = Image.new('RGBA', (W, H)); px = out.load(); b = base.load()
-    def near(x, y, r):
-        return any(0 <= x + i < W and 0 <= y + j < H and b[x + i, y + j] for i in range(-r, r + 1) for j in range(-r, r + 1) if i * i + j * j <= r * r + 1)
-    top, bot = hx('fff6c8'), hx('f0982c')
-    for y in range(H):
-        for x in range(W):
-            if b[x, y]:
-                t = (y - 6) / big.height; t = round(t * 5) / 5
-                c = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)) + (255,)
-                if y and not b[x, y - 1]: c = hx('ffffff')
-                elif y + 1 < H and not b[x, y + 1]: c = hx('a8501c')
-                px[x, y] = c
-            elif near(x, y, 2): px[x, y] = hx('3a1626')
-            elif near(x, y - 4, 2): px[x, y] = hx('1c0a16')
-    out.save(O / 'logo.png'); print('logo', out.size)
-logo()
-ic = Image.open(HERE / 'assets/ui/coin.png').resize((40, 40), 0); a = Image.new('RGBA', (48, 48), hx('4a2b24')); a.alpha_composite(ic, (4, 4)); a.resize((192, 192), 0).save(HERE / 'assets/icon.png')
 print(len(list(O.glob('*.png'))), 'ui')
 # 명당 칸 그림 (전장 바닥에 놓임)
 S = {'k': '2a1820', 'w': 'ffffff', 'c': '6af4ff', 'C': 'd8ffff', 'm': 'e05ad8', 'M': 'ffc0fa', 'p': 'f08ac0', 'y': 'ffd84a', 'g': '5fae4a', 'G': '2f6a3a', 'o': 'a8671a',

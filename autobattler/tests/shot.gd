@@ -37,7 +37,24 @@ func mk(week: int, seed_ := 5) -> Run:
 	while r.phase != "contract": r.pick_relic(0)
 	Game.run = r; return r
 
-func _title() -> void: Game.run = null; m.go(); await snap("title", 1.5)
+func _cutin() -> void:
+	var r := mk(5); r.choose(1); Bot.swap_in(r); m.go(); await get_tree().create_timer(1.2).timeout
+	var f: Field = m.screen; f.start_battle(); var u: Battle.U = f.b.us.filter(func(x): return x.side == 0 and DB.UNITS[x.id].t == 4)[0]
+	f._cutin(u); await snap("cutin", 0.4); m.help(); await snap("help", 0.6); m.over.get_node("help").queue_free() if m.over.has_node("help") else m.go()
+
+func _encore() -> void:
+	var r := mk(3); r.choose(0); Bot.swap_in(r); r.gold = 12; m.go(); await get_tree().create_timer(1.2).timeout
+	var f: Field = m.screen; f.speed = 3; f.start_battle()
+	while r.phase != "settle": await get_tree().create_timer(0.3).timeout
+	await snap("encore", 5.0); f.done.emit() if not r.encore() else m.go(); await snap("encore_b", 1.6)
+
+## 성과급: 전투 중 용병을 골라 돈을 준 순간
+func _bonus() -> void:
+	var r := mk(5); r.choose(1); Bot.swap_in(r); r.gold = 12; m.go(); await get_tree().create_timer(1.2).timeout
+	var f: Field = m.screen; f.start_battle(); await get_tree().create_timer(3.0).timeout
+	var u: Battle.U = f.b.us[1]; u.mana = 0; get_viewport().warp_mouse(f.to_screen(f.view_of[u].position + Vector2(0, -10)) * 2); await snap("bonus", 0.15); f._pay_bonus(u); await snap("bonus_b", 0.12)
+
+func _title() -> void: Game.run = null; m.go(); await snap("title", 2.6); await snap("title_b", 6.3); await snap("title_c", 1.4)
 func _start() -> void: Game.run = Run.create(3); m.go(); await snap("start", 1.8)
 func _contract() -> void: mk(3); m.go(); await snap("contract", 2.0)
 func _prep() -> void:

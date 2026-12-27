@@ -21,7 +21,7 @@ window.fetch = async (u, o) => {
 	const body = b[0] === 0x1f && b[1] === 0x8b ? new Response(b).body.pipeThrough(new DecompressionStream('gzip')) : b;
 	return new Response(body, { headers: { 'content-type': 'application/wasm' } });
 };
-</script>''', 1).replace('<html lang="en">', '<html lang="ko">')
+</script>''', 1).replace('<html lang="en">', '<html lang="ko">').replace('<title>외상 용병단', '<title>Blades on Credit')
 (W / 'index.pck').rename(W / 'pack.wasm')
 (W / 'index.html').write_text(h)
 for p in W.glob('*.import'): p.unlink()

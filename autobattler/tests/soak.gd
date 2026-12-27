@@ -23,8 +23,13 @@ func _ready() -> void:
 				for i in 6: f._do_buy(r.rng.randi() % r.shop.size()); f._do_reroll(); await _w(0.1)
 				f._do_level(); Bot.shop(r, false); Bot.arrange(r, r.contract.foes, 3); f.refresh(); await _w(0.3)
 				f.start_battle()
-				while r.phase == "prep": await _w(0.5)
-				await _w(3.0); m.screen.get_child(-1).closed.emit(); await _w(1.0)
+				while r.phase == "prep":
+					if r.rng.randf() < 0.3 and not f.b.over: f._pay_bonus(f.b.us[0])
+					await _w(0.5)
+				await _w(3.0); var s: Settle = m.screen.get_child(-1)
+				if r.can_encore() and r.rng.randf() < 0.5: s.again.emit()
+				else: s.closed.emit()
+				await _w(1.0)
 			"collect":
 				while r.gold < r.due() and r.units.size() > 1: r.sell(r.units[-1].uid)
 				if r.gold < r.due(): r.bankrupt(); m.go(); await _w(1.0)

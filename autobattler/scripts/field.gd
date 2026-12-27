@@ -65,6 +65,10 @@ var spot_tex: Texture2D
 var tug: Control
 var clock: Label
 var hot_u: Battle.U
+var bonus_l: Label
+var cut: Control
+var cut_seen := {}
+var bonus_box: ColorRect
 var speed_btn: Button
 
 func _init(r: Run) -> void: run = r
@@ -90,9 +94,9 @@ func _ready() -> void:
 	speed = float(Game.meta.speed)
 	_camera(0)
 	_build_bottom(); _spawn_foes(); refresh(true)
-	var name_ := UI.label(DB.MAPS[run.map_key(run.contract)].n, 28, UI.PAPER, Vector2(0, 40), 640, 1, 6); txt.add_child(name_); name_.modulate.a = 0  # 장소 이름이 잠깐 떴다 사라짐
+	var name_ := UI.label("연장전" if run.contract.has("encore") else DB.MAPS[run.map_key(run.contract)].n, 28, Color("ff8a6a") if run.contract.has("encore") else UI.PAPER, Vector2(0, 40), 640, 1, 6); txt.add_child(name_); name_.modulate.a = 0  # 장소 이름이 잠깐 떴다 사라짐
 	var nt := name_.create_tween(); nt.tween_property(name_, "modulate:a", 1.0, 0.25).set_delay(0.35); nt.parallel().tween_property(name_, "position:y", 46.0, 0.3).set_delay(0.35); nt.tween_interval(0.9); nt.tween_property(name_, "modulate:a", 0.0, 0.4); nt.tween_callback(name_.queue_free)
-	Sfx.music("game", 1.12 if run.contract.has("boss") else 1.0)
+	Sfx.music("game", 1.12 if run.contract.has("boss") or run.contract.has("encore") else 1.0)
 
 ## 전장 좌표 ↔ 화면 좌표
 func to_screen(p: Vector2) -> Vector2: return top_root.position + (p + Vector2(X0, Y0)) * top_root.scale.x
@@ -119,6 +123,7 @@ func _spawn_foes() -> void:
 		var d: Dictionary = DB.FOES[f.k]
 		var v := UnitView.new(d.spr, d.get("sc", 1.0)); v.face = -1; v.position = Battle.foe_pos(f.c, f.r); v.fly = 9.0 if d.has("fly") else 0.0
 		v.ring = Color(0.95, 0.25, 0.2, 0.55)
+		if run.contract.has("encore"): v.modulate = Color(1.25, 0.8, 0.82)  # 독이 오른 적
 		units.add_child(v); foe_views.append(v)
 
 ## 날씨 연출
@@ -211,6 +216,9 @@ func _unit_under(p: Vector2):
 
 func _unhandled_input(e: InputEvent) -> void:
 	if fighting and e is InputEventKey and e.pressed and e.keycode >= KEY_1 and e.keycode <= KEY_3: _set_speed(e.keycode - KEY_0)
+	if fighting and not b.over and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		var who := _fighter_at(e.position)
+		if who: _pay_bonus(who)
 	if fighting or run.phase != "prep": return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
@@ -515,6 +523,7 @@ func start_battle() -> void:
 	if run.contract.has("boss"): acc -= 1.2; _boss_intro()
 	tug = Control.new(); hud.add_child(tug); tug.draw.connect(_draw_tug)
 	clock = UI.label("", 11, UI.PAPER, Vector2(300, 36), 40, 1, 4); hud.add_child(clock)
+	bonus_l = UI.label("", 9, UI.GOLD, Vector2(0, 4), 236, 1); bonus_box = ColorRect.new(); bonus_box.color = Color(0.09, 0.05, 0.1, 0.72); bonus_box.position = Vector2(202, 336); bonus_box.size = Vector2(236, 20); bonus_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; bonus_box.add_child(bonus_l); hud.add_child(bonus_box); _bonus_text()
 	speed_btn = UI.button("×%d" % int(speed), "plain", Rect2(594, 332, 40, 24), func(): _set_speed(1 if speed >= 3 else int(speed) + 1), 11, "ui/i_speed"); hud.add_child(speed_btn)
 
 ## 보스 등장: 위아래 띠 + 이름, 카메라가 잠깐 보스를 비춤
@@ -549,7 +558,7 @@ func _draw_tug() -> void:
 func _battle_process(dt: float) -> void:
 	if not b.over: _battle_hover()
 	if hold > 0: hold -= dt; return
-	var k := speed
+	var k := minf(speed, 1.0) if hot_u and hot_u.side == 0 else speed  # 성과급 줄 용병을 고르는 동안은 천천히
 	if slowmo > 0: slowmo -= dt; k = 0.25
 	Engine.time_scale = k if not b.over or slowmo > 0 else 1.0
 	acc += dt
@@ -579,14 +588,44 @@ func _battle_process(dt: float) -> void:
 	if b.t >= Battle.RAGE_AT: clock.add_theme_color_override("font_color", Color("ff7a5a"))
 	elif run.contract.clause == "fast": clock.add_theme_color_override("font_color", Color("a8e0ff") if b.t <= DB.CLAUSES.fast.v else Color("a89aa4"))
 
-## 전투 중 올려 보면 정보 (싸움을 안 가리게 왼쪽 아래에)
-func _battle_hover() -> void:
-	var m := to_field(get_global_mouse_position()); var who: Battle.U = null
+func _fighter_at(p: Vector2) -> Battle.U:
+	var m := to_field(p); var who: Battle.U = null
 	for u in b.us:
 		var q: Vector2 = m - view_of[u].position - Vector2(0, -10)
-		if u.alive and absf(q.x) < 13 and absf(q.y) < 15: who = u
+		if u.alive and absf(q.x) < 13 and absf(q.y) < 15 and (who == null or u.side == 0): who = u  # 겹치면 우리 용병 먼저
+	return who
+
+## 유니크가 이 전투에서 처음 스킬을 쓰면 얼굴과 스킬 이름이 크게 지나간다
+func _cutin(u: Battle.U) -> void:
+	if cut_seen.has(u.id) or is_instance_valid(cut): return
+	cut_seen[u.id] = 1; var d: Dictionary = DB.UNITS[u.id]; var col: Color = DB.FAC[d.f].col
+	cut = Control.new(); cut.position = Vector2(-330, 268); cut.size = Vector2(320, 56); cut.clip_contents = true; cut.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(cut)
+	for q in [[320, col.lightened(0.35)], [314, Color("1c0f22")], [308, col.darkened(0.45)]]: var s := Polygon2D.new(); s.color = q[1]; s.polygon = PackedVector2Array([Vector2(0, 0), Vector2(q[0], 0), Vector2(q[0] - 26, 56), Vector2(0, 56)]); cut.add_child(s)
+	for i in 7: var r := ColorRect.new(); r.color = Color(col.lightened(0.3), 0.35); r.position = Vector2(randf_range(0, 200), 4 + i * 8); r.size = Vector2(randf_range(30, 90), 1); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; cut.add_child(r); r.create_tween().tween_property(r, "position:x", r.position.x + 120, 0.8)
+	var v := UnitView.new("char:" + u.id, 4.0); v.position = Vector2(52, 74); cut.add_child(v)
+	cut.add_child(UI.label(d.n, 11, col.lightened(0.5), Vector2(104, 2), 0, 0, 3)); cut.add_child(UI.label(u.sk.n, 28 if UI.width(u.sk.n, 28) < 176 else 12, UI.PAPER, Vector2(104, 20), 0, 0, 5))
+	var tw := cut.create_tween().set_ignore_time_scale(true); tw.tween_property(cut, "position:x", 0.0, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); tw.tween_interval(0.75); tw.tween_property(cut, "position:x", -330.0, 0.14).set_ease(Tween.EASE_IN); tw.tween_callback(cut.queue_free)
+	hold = maxf(hold, 0.28); Sfx.play("levelup", 0.6, 0.8)
+
+## 성과급: 동전이 용병에게 날아가고, 닿는 순간 스킬
+func _pay_bonus(u: Battle.U) -> void:
+	var v: UnitView = view_of[u]; var n := run.bonus_cost(); var why := run.pay_bonus(u)
+	if why != "": _float(v.position + Vector2(0, -36), why, Color("ffb09a"), 9); Sfx.play("deny"); return
+	var c := Sprite2D.new(); c.texture = UI.tex("coin"); c.position = Vector2(572, 11); add_child(c); var to := to_screen(v.position + Vector2(0, -12))
+	c.create_tween().tween_property(c, "position", to, 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).finished.connect(c.queue_free)
+	Fx.play(fxs, "collect", v.position + Vector2(0, -10), 0.5, false, 1.4); v.flash(Color(2.6, 2.2, 1.0)); v.hop(8, 0.25); _float(v.position + Vector2(0, -44), "성과급 -%dG" % n, UI.GOLD, 11, 18.0)
+	Sfx.play("coin"); Sfx.play("levelup", 0.6, 1.2); _refresh_top(); _bonus_text()
+
+func _bonus_text() -> void:
+	var n := run.bonus_cost(); bonus_l.text = "용병 클릭 — 성과급 %dG · 스킬 즉시 발동" % n; bonus_l.modulate = Color.WHITE if run.gold >= n else Color(0.7, 0.62, 0.68)
+
+## 전투 중 올려 보면 정보 (싸움을 안 가리게 왼쪽 아래에)
+func _battle_hover() -> void:
+	var who := _fighter_at(get_global_mouse_position())
 	if who == hot_u: return
+	if hot_u and hot_u.alive: view_of[hot_u].ring = Color(0.3, 0.8, 1, 0.4) if hot_u.side == 0 else Color(1, 0.3, 0.2, 0.4)
 	hot_u = who
+	if who and who.side == 0: view_of[who].ring = Color(1, 0.85, 0.25, 0.95)
 	if who == null: _tip(null); return
 	_tip(Cards.unit_tip(who.id, who.star, run) if who.side == 0 else Cards.foe_tip(who.id, {hp = who.mhp / (DB.CLS[who.cls].hp * DB.FOES[who.id].m.get("hp", 1.0)), atk = who.atk / (DB.CLS[who.cls].atk * DB.FOES[who.id].m.get("atk", 1.0))}), Vector2(-20, 400), true)
 
@@ -599,6 +638,7 @@ func _event(e: Array) -> void:
 			if u.tgt: v.face = u.face; v.attack(clampf(e[2] * 0.42, 0.1, 0.6), e[2], Vector2(u.tgt.x - u.x, u.tgt.y - u.y), u.rng < 60)
 		"cast":
 			var v: UnitView = view_of[e[1]]; v.cast_pose(0.35); Sfx.play("cast", 0.5)
+			if e[1].side == 0 and DB.UNITS[e[1].id].t == 4: _cutin(e[1])
 			if not e[1].sk.is_empty(): _float(v.position + Vector2(0, -v.height - 14), e[1].sk.n, Color("e6d2ff") if e[1].side == 0 else Color("ffb8a8"), 9, 10)
 			Fx.play(fxs, "mburst", v.position + Vector2(0, -10), 0.28, false, 2.2)
 		"skill": _skill_fx(e[1], e[2], e[3], e[4], e[5])
@@ -716,10 +756,10 @@ func _after() -> void:
 		if u.alive and (u.side == 0) == b.win:
 			var tw := create_tween().set_loops(5); tw.tween_interval(randf_range(0.02, 0.2)); tw.tween_callback(func(): if is_instance_valid(view_of[u]): view_of[u].hop(9, 0.32)); tw.tween_interval(0.36)
 	if b.win: Fx.play(fxs, "confetti", Vector2(110, 40), 1.0); Fx.play(fxs, "confetti", Vector2(260, 30), 1.0)
-	clock.hide(); speed_btn.hide(); tug.hide()
+	clock.hide(); speed_btn.hide(); tug.hide(); bonus_box.hide()
 	for u in b.us: view_of[u].get_node("bar").queue_free()
 	left.hide(); right.hide()
-	var s := Settle.new(run, b, res); s.closed.connect(func(): run.after_settle(); Game.save(); done.emit())
+	var s := Settle.new(run, b, res); s.closed.connect(func(): run.after_settle(); Game.save(); done.emit()); s.again.connect(func(): run.encore(); Game.save(); done.emit())
 	var t2 := create_tween(); t2.tween_interval(0.5); t2.tween_callback(func(): add_child(s))
 
 func _exit_tree() -> void: Engine.time_scale = 1.0

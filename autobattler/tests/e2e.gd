@@ -43,6 +43,8 @@ func _ready() -> void:
 			await mouse(from); await mouse(from, true); ok(f.drag != null, "집기"); await mouse(to); await mouse(to, false); ok(u.c == 0 and u.r == 3, "끌어 놓기 (%d,%d)" % [u.c, u.r])
 			var g := r.gold; var k: int = r.units.size(); from = f.to_screen(f.cell_pos(0, 3) + Vector2(0, -8)); await mouse(from); await mouse(from, true); await mouse(Vector2(320, 330)); await mouse(Vector2(320, 330), false); ok(r.units.size() == k - 1 and r.gold > g, "해고")
 		await press("출전!", 0.5); ok(f.fighting, "전투 시작"); f.speed = 3
+		if day == 1:
+			await wait(1.5); r.gold = 5; f.b.us[0].mana = 0; await click(f.to_screen(f.view_of[f.b.us[0]].position + Vector2(0, -10))); ok(r.gold == 4 and r.bonuses == 1, "성과급 클릭 (%dG)" % r.gold)
 		for i in 80:
 			if r.phase == "settle": break
 			await wait(0.5)

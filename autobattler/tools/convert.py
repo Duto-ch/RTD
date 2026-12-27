@@ -129,7 +129,7 @@ def backgrounds():
                 if sum(c) < 260 and c[2] >= c[1]: v = rnd.randint(150, 255); px[x, y] = (v, v, min(255, v + 20))
         save(g, A / f'bg/field_{n}.png')
     save(dots(Image.open(PUB / 'tavern/tavern_bg.webp'), 128), A / 'bg/tavern.png')
-    save(dots(Image.open(PUB / 'lobby/lobby_key.webp'), 128), A / 'bg/title.png')
+    save(dots(Image.open(PUB / 'lobby/lobby_key.webp'), 128), HERE / 'tools/maps_src/castle.png')
     print('bg ok')
 
 def misc():

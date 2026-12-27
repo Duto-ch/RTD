@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); loan(); guests(); skies(); spots(); card_text(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); guests(); skies(); spots(); bonus(); encore(); card_text(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -103,6 +103,25 @@ func spots() -> void:
 	var u: Dictionary = r.board()[0]; r.contract.spots = []; var a: float = r.make_battle(1).us[0].atk
 	r.contract.spots = [[u.c, u.r], [9, 9]]; var b := r.make_battle(1)
 	ok(is_equal_approx(b.us[0].atk, a * 1.2), "명당 공격력"); ok(b.us.size() < 2 or not u.has("spot"), "명당이 저장에 섞이지 않음")
+
+## 성과급: 바로 스킬, 줄 때마다 비싸짐, 못 줄 때는 돈이 안 나감
+func bonus() -> void:
+	var r := Run.create(5); r.pick_start(0); r.choose(0); r.gold = 3; var b := r.make_battle(1); var u := b.us[0]
+	b.tick(); b.ev.clear(); ok(r.pay_bonus(u) == "" and r.gold == 2 and r.bonus_cost() == 2, "성과급 1G")
+	ok(r.pay_bonus(u) != "" and r.gold == 2, "이미 준비된 용병에는 안 나감"); ok(r.pay_bonus(b.us[-1]) != "" and r.gold == 2, "적에게는 안 나감")
+	var cast := false
+	for i in 40: b.tick(); cast = cast or b.ev.any(func(e): return e[0] == "cast" and e[1] == u)
+	ok(cast, "성과급 뒤 스킬"); r.gold = 0; ok(r.pay_bonus(b.us[0]) != "" and r.gold == 0, "돈 없으면 못 줌")
+	r.make_battle(1); ok(r.bonus_cost() == 1, "다음 전투는 다시 1G")
+
+## 연장전: 받은 돈을 걸고, 이기면 1.5배, 지면 0G, 한 주에 한 번
+func encore() -> void:
+	for win in [true, false]:
+		var r := Run.create(5); r.pick_start(0); r.choose(0); r.gold = 10; r.contract.clause = ""; r.contract.extra = ""; var b := r.make_battle(1); b.run(); b.win = true; r.settle(b)
+		var got: int = r.last.sum; var hp: float = r.contract.foes[0].hp; ok(got > 0 and r.gold == 10 + got and r.encore(), "연장전 걸기")
+		ok(r.gold == 10 and r.phase == "prep" and is_equal_approx(r.contract.foes[0].hp, hp * 1.4), "건 돈·센 적")
+		b = r.make_battle(1); b.run(); b.win = win; b.gold = 0; r.settle(b)
+		ok(r.last.lines[0][1] == (ceili(got * 1.5) if win else 0) and not r.encore(), "연장전 결과"); r.after_settle(); ok(r.day == 2, "다음 날")
 
 func skies() -> void:
 	var team := [{id = "vivian", star = 1, c = 0, r = 1}]; var foes := [{k = "archer", c = 0, r = 0, hp = 1.0, atk = 1.0}]

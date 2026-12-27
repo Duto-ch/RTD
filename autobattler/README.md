@@ -1,4 +1,4 @@
-# 외상 용병단
+# Blades on Credit (외상 용병단)
 
 고도 4.5.1 로 만든 오토배틀러. 빚으로 차린 용병단을 꾸려 7주 안에 완제하는 게임. 기획은 `DESIGN.md`.
 
@@ -16,6 +16,7 @@ godot --path .
 | 오른쪽 클릭 | 해고 |
 | R / E / Q | 리롤 / 인원 늘리기 / 외상 |
 | Space | 출전 |
+| 전투 중 용병 클릭 | 성과급 — 돈을 내고 스킬 즉시 발동 |
 | 1 · 2 · 3 | 전투 배속 |
 | ESC | 메뉴 |
 
@@ -23,7 +24,7 @@ godot --path .
 ```bash
 godot --headless --path . --import                                   # 처음 한 번
 godot --headless --path . res://tests/cli.tscn -- test               # 규칙 시험
-godot --headless --path . res://tests/cli.tscn -- bot 40 casual 0 1  # 밸런스 봇: 판 수, casual|skilled|debtor, 이자율, 시드
+godot --headless --path . res://tests/cli.tscn -- bot 40 casual 0 1  # 밸런스 봇: 판 수, casual|skilled|debtor|tipper|gambler, 이자율, 시드
 godot --headless --fixed-fps 60 --path . res://tests/soak.tscn -- 1 25 0   # 화면을 거쳐 한 판 끝까지: 시드, 날마다 얹을 골드, 이자율
 tests/shot.sh prep,battle /tmp/shots                                 # 화면 찍기 + 단추 겹침·글자 넘침 점검
 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --resolution 1280x720 res://tests/e2e.tscn   # 마우스로 한 주

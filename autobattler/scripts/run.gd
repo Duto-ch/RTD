@@ -37,6 +37,8 @@ var bet := 0        # 오늘 전투에 건 돈
 var owed_next := 0  # 이번 주에 외상한 몫 (다음 주 빚에 더해짐)
 var log_ := {wins = 0, losses = 0, earned = 0, paid = 0, best = "", kills = 0, spent = 0}
 var last := {}  # 마지막 정산
+var encored := 0  # 마지막으로 연장전을 치른 주
+var bonuses := 0  # 이번 전투에서 성과급을 준 횟수
 
 static func create(seed_: int, rate_ := 0) -> Run:
 	var r := Run.new()
@@ -319,17 +321,27 @@ func few_limit() -> int: return maxi(2, max_slots() - 1)
 
 # ── 전투·정산 ──
 func make_battle(seed_ := -1) -> Battle:
-	var b := Battle.new()
+	var b := Battle.new(); bonuses = 0
 	var m: Dictionary = DB.MAPS[map_key(contract)]
 	var team := board().map(func(u): return u.merged({spot = [m.e, spot_value(contract)]}) if on_spot(u.c, u.r) else u)
 	b.setup(team, contract.foes, active_relics() + [contract.get("sky", "")], seed_ if seed_ >= 0 else rng.randi(), max_slots())
 	return b
+
+## 성과급: 전투 중 돈을 주면 그 용병이 바로 스킬을 쓴다. 한 전투에서 줄 때마다 1G씩 비싸짐
+func bonus_cost() -> int: return 1 + bonuses
+func pay_bonus(u: Battle.U) -> String:
+	if u.side != 0 or not u.alive: return "우리 용병만"
+	if u.mana >= u.mmax or u.cast >= 0: return "이미 스킬 준비됨"
+	if gold < bonus_cost(): return "골드 부족"
+	gold -= bonus_cost(); log_.spent += bonus_cost(); bonuses += 1; u.mana = u.mmax
+	return ""
 
 ## 전투 결과를 돈으로. 줄마다 [이름, 금액]
 func settle(b: Battle) -> Dictionary:
 	var lines := []
 	var win := b.win
 	if win: lines.append(["의뢰 보수", contract.pay])
+	elif contract.has("encore"): lines.append(["연장전 패배", 0])
 	else: lines.append(["선금 (처치 %d%%)" % roundi(b.kill_ratio() * 100), int(contract.pay * 0.5 * b.kill_ratio())])
 	if win:
 		log_.wins += 1
@@ -368,6 +380,16 @@ func borrow() -> bool:
 	owed_next = loan_owed(); gold += loan(); return true
 
 ## 정산 화면을 닫을 때
+## 연장전: 이긴 날, 받은 돈을 통째로 걸고 더 세진 같은 적과 한 번 더. 지면 0G, 한 주에 한 번
+func can_encore() -> bool: return phase == "settle" and last.win and last.sum > 0 and last.extra != "relic" and encored != week and not contract.has("boss")
+func encore_pay() -> int: return ceili(last.sum * 1.5)
+func encore_foes() -> Array: return contract.foes.map(func(f): return f.merged({hp = f.hp * 1.4, atk = f.atk * 1.4}, true))
+func encore() -> bool:
+	if not can_encore(): return false
+	encored = week; gold -= last.sum; log_.earned -= last.sum
+	contract = contract.merged({pay = encore_pay(), foes = encore_foes(), clause = "", extra = "", encore = true, n = "연장전"}, true)
+	phase = "prep"; return true
+
 func after_settle() -> void:
 	if contract.get("boss", "") == "baron" and last.win: phase = "clear"; return
 	if last.extra == "relic": _relic_offers(); phase = "relic"; return
@@ -402,7 +424,7 @@ func pick_relic(i: int) -> void:
 	_next_day()
 
 # ── 저장 ──
-const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "owed", "owed_next", "guest", "met", "lent", "bet", "next_uid", "log_", "last"]
+const KEYS := ["phase", "week", "day", "gold", "slots", "units", "shop", "locked", "rerolls", "relics", "offers", "contracts", "contract", "rate", "owed", "owed_next", "guest", "met", "lent", "bet", "next_uid", "log_", "last", "encored"]
 
 func to_dict() -> Dictionary:
 	var d := {seed = str(rng.seed), state = str(rng.state)}

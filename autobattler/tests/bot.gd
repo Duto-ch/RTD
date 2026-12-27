@@ -61,10 +61,20 @@ static func arrange(r: Run, foes: Array, tries: int) -> void:
 		if s >= cur: cur = s
 		else: r.move(u.uid, oc, orr)
 
+## 밀리면 성과급을 주는 초보 (2초마다 살핀다, 한 전투에 많아야 3번)
+static func tip(r: Run, b: Battle) -> void:
+	var left := func(s: int) -> float: return b.us.reduce(func(n, u): return n + (u.hp if u.side == s and u.alive else 0.0), 0.0)
+	while not b.over:
+		b.tick()
+		if int(b.t / Battle.DT) % 40 != 0 or r.bonuses >= 3 or left.call(0) > left.call(1): continue
+		var a := b.us.filter(func(u): return u.side == 0 and u.alive and u.mana < u.mmax * 0.6 and u.cast < 0)
+		a.sort_custom(func(x, y): return DB.UNITS[x.id].t * x.star > DB.UNITS[y.id].t * y.star)
+		if a: r.pay_bonus(a[0])
+
 static func play(seed_: int, level: String, rate: int) -> Run:
 	var r := Run.create(seed_, rate); var sk := level == "skilled"
 	r.pick_start(0)
-	var guard := 0
+	var guard := 0; var sure := false  # gambler: 넉넉히 이긴 날 연장전을 거는 초보
 	while r.phase not in ["over", "clear"] and guard < 200:
 		guard += 1
 		match r.phase:
@@ -84,8 +94,12 @@ static func play(seed_: int, level: String, rate: int) -> Run:
 				if level == "debtor" and r.day == 1: r.borrow()  # 외상을 늘 쓰는 초보
 				shop(r, sk)
 				if sk: arrange(r, r.contract.foes, 10)
-				var b := r.make_battle(); b.run(); r.settle(b)
-			"settle": r.after_settle()
+				var b := r.make_battle()
+				if level == "tipper": tip(r, b)
+				b.run(); r.settle(b); sure = b.us.filter(func(u): return u.side == 0 and u.alive).size() >= r.board().size() * 0.7
+			"settle":
+				if r.can_encore() and (sure if level == "gambler" else sk and sim(r, r.encore_foes(), 4) > 0.95): r.encore()
+				else: r.after_settle()
 			"collect":
 				while r.gold < r.due() and r.units.size() > 1:
 					var w := r.units.duplicate(); w.sort_custom(func(a, b): return r.power(a) - (0.0 if a.c >= 0 else 9.0) < r.power(b) - (0.0 if b.c >= 0 else 9.0)); r.sell(w[0].uid)
