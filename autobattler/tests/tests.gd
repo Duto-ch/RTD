@@ -7,7 +7,7 @@ func ok(c: bool, what: String) -> void:
 	if not c: fails += 1; printerr("실패: ", what)
 
 func run() -> int:
-	data(); links(); merge(); economy(); loan(); guests(); skies(); card_text(); battles(); save(); full_run()
+	data(); links(); merge(); economy(); loan(); guests(); skies(); spots(); card_text(); battles(); save(); full_run()
 	print("테스트 ", "통과" if fails == 0 else "실패 %d" % fails)
 	return 1 if fails else 0
 
@@ -68,7 +68,7 @@ func loan() -> void:
 func guests() -> void:
 	for k in DB.GUESTS:
 		var r := Run.create(5); r.pick_start(0); r.gold = 50; r.week = 3; r.day = 2; r.met = DB.GUESTS.keys().filter(func(x): return x != k); r._invite()
-		ok(r.phase == "guest" and r.guest.k == k and not "%" in r.guest_text(), "손님 " + k)
+		ok(r.phase == "guest" and r.guest.k == k and not "%s" in r.guest_text() and not "%d" in r.guest_text(), "손님 " + k)
 		var back := Run.from_dict(JSON.parse_string(JSON.stringify(r.to_dict()))); ok(back.guest_text() == r.guest_text() and back.guest_take() != "", "손님 저장 " + k)
 		var n := r.units.size(); var d := r.due()
 		ok(r.guest_take() != "" and r.phase == "contract", "거래 " + k)
@@ -89,6 +89,20 @@ func card_text() -> void:
 	var w := func(t: String, k: int) -> float: return UI.font(k).get_string_size(t, 0, -1, UI.FONTS[k][1]).x
 	for id in DB.UNITS:
 		ok(w.call(DB.link_text(id, 1), 9) <= 78, "카드 문구 넘침: " + DB.link_text(id, 1)); ok(w.call(DB.UNITS[id].n, 9 if DB.UNITS[id].n.length() > 4 else 11) <= 54, "카드 이름 넘침: " + DB.UNITS[id].n)
+
+## 명당: 그 칸에 선 용병만 세지고, 의뢰마다 장소 그림·서로 다른 두 칸이 있음
+func spots() -> void:
+	for t in DB.THEMES + [{map = "vault"}]: ok(DB.MAPS.has(t.get("map", "")), "장소 " + str(t.get("map", "")))
+	for k in DB.MAPS: ok(DB.LINK.has(DB.MAPS[k].e) and (k == "" or ResourceLoader.exists("res://assets/bg/field_%s.png" % k)), "장소 그림 " + k)
+	var r := Run.create(5); r.pick_start(0)
+	for c in r.contracts: ok(c.spots.size() == 2 and c.spots[0] != c.spots[1] and c.spots.all(func(s): return s[0] < Run.COLS and s[1] < Run.ROWS), "명당 두 칸")
+	var seen := {}
+	for i in 60: for s in r._spots(): seen[s] = 1
+	ok(seen.size() == Run.COLS * Run.ROWS, "명당은 어느 칸에나")
+	r.contract = r.contracts[0]; r.contract.map = "canyon"
+	var u: Dictionary = r.board()[0]; r.contract.spots = []; var a: float = r.make_battle(1).us[0].atk
+	r.contract.spots = [[u.c, u.r], [9, 9]]; var b := r.make_battle(1)
+	ok(is_equal_approx(b.us[0].atk, a * 1.2), "명당 공격력"); ok(b.us.size() < 2 or not u.has("spot"), "명당이 저장에 섞이지 않음")
 
 func skies() -> void:
 	var team := [{id = "vivian", star = 1, c = 0, r = 1}]; var foes := [{k = "archer", c = 0, r = 0, hp = 1.0, atk = 1.0}]

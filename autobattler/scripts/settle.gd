@@ -24,7 +24,7 @@ func _ready() -> void:
 		a.modulate.a = 0; v.modulate.a = 0; p.add_child(a); p.add_child(v)
 		tw.tween_callback(func(): Sfx.play("coin" if l[1] > 0 else "tick", 0.7)); tw.tween_property(a, "modulate:a", 1.0, 0.08); tw.parallel().tween_property(v, "modulate:a", 1.0, 0.08); tw.tween_interval(0.16)
 		y += 17
-	y = maxf(y + 4, 150); _rule(p, y)
+	y = maxf(y + 4, 156); _rule(p, y)
 	var tot := UI.label("받은 돈", 12, UI.INK, Vector2(18, y + 9)); p.add_child(tot)
 	var num := UI.coins(0, 12, Color("a8671a"), Vector2(140, y + 8)); p.add_child(num); var nl := num.get_child(1) as Label
 	tw.tween_method(func(x: float): nl.text = str(int(x)); if int(x) > 0: Sfx.play("tick", 0.5, 1, 0.05), 0.0, float(res.sum), 0.35)
@@ -33,9 +33,12 @@ func _ready() -> void:
 		var need := run.due() - run.gold
 		after.text = "이번 주 빚까지 %dG 남음" % need if need > 0 else "이번 주 빚을 갚을 만큼 모음"
 		if need <= 0: after.add_theme_color_override("font_color", Color("3f8a2f"))
+		for q in [[Rect2(18, y + 42, 174, 8), UI.INK], [Rect2(19, y + 43, 172, 6), Color("c9b08c")]]: var c := ColorRect.new(); c.position = q[0].position; c.size = q[0].size; c.color = q[1]; p.add_child(c)
+		var fill := ColorRect.new(); fill.position = Vector2(19, y + 43); fill.size = Vector2(0, 6); fill.color = Color("4f9a3a") if need <= 0 else Color("d9902a"); p.add_child(fill)
+		tw.parallel().tween_property(fill, "size:x", roundf(172 * clampf(run.gold / float(run.due()), 0, 1)), 0.4).set_ease(Tween.EASE_OUT)
 	if res.extra != "":
 		var name_: String = "담보물 1개" if res.extra == "relic" else "%s 합류" % DB.UNITS[res.extra].n
-		p.add_child(UI.label("덤: " + name_, 9, Color("6a3fa8"), Vector2(18, y + 38)))
+		p.add_child(UI.label("덤: " + name_, 9, Color("6a3fa8"), Vector2(18, y + 56)))
 	# 도장
 	var st := UI.label("완 수" if res.win else "실 패", 28, Color("c8322a") if res.win else Color("5a5a70"), Vector2(98, y - 36), 0, 0); st.rotation = -0.22; st.pivot_offset = Vector2(34, 18); st.scale = Vector2(2.6, 2.6); st.modulate.a = 0; p.add_child(st)
 	var ring := StyleBoxFlat.new(); ring.draw_center = false; ring.set_border_width_all(2); ring.border_color = Color("c8322a") if res.win else Color("5a5a70"); ring.set_corner_radius_all(4); ring.anti_aliasing = false; ring.set_expand_margin_all(3); st.add_theme_stylebox_override("normal", ring)

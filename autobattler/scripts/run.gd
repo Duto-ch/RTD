@@ -254,7 +254,7 @@ func _make_contracts() -> void:
 func _scale(risk: int) -> Vector2:
 	var n := battle_no()
 	var p: float = RISK[risk].pow * (1 + 0.01 * rate)
-	return Vector2((1.0 + n * 0.115) * p, (1.0 + n * 0.075) * p)  # 체력, 공격력
+	return Vector2((1.0 + n * 0.12) * p, (1.0 + n * 0.08) * p)  # 체력, 공격력
 
 func pay_of(risk: int) -> int:
 	return int(round(PAY[week] * RISK[risk].pay)) + (4 if risk == 2 and has("treasure_map") else 0)
@@ -270,7 +270,7 @@ func _contract(theme: Dictionary, risk: int) -> Dictionary:
 		var p: float = DB.FOES[k].p
 		if p > budget + 3 and foes.size() >= 2: break
 		budget -= p; _put(foes, taken, k, sc)
-	var c := {n = theme.n, risk = risk, foes = foes, pay = pay_of(risk), clause = "", extra = "", sky = ""}
+	var c := {n = theme.n, risk = risk, foes = foes, pay = pay_of(risk), clause = "", extra = "", sky = "", map = theme.get("map", ""), spots = _spots()}
 	if rng.randf() < 0.65:
 		c.clause = ["fast", "clean", "few"][rng.randi() % 3]
 	if risk == 2 and rng.randf() < 0.45:
@@ -283,7 +283,17 @@ func _boss_contract(boss: String, risk: int) -> Dictionary:
 	_put(foes, taken, boss, sc, 1)
 	var minions: Array = {"kingslime": ["slime"], "warlord": ["thug", "poacher"], "queen": ["witch", "butterfly"], "lichking": ["ghost", "wisp"], "baron": ["deserter", "gunman", "shaman"]}[boss]
 	for i in mini(6, 1 + week / 2 + (2 if boss == "baron" else 0)): _put(foes, taken, minions[i % minions.size()], sc)
-	return {n = "현상수배: %s" % DB.FOES[boss].n if boss != "baron" else "마지막 담판", risk = risk, foes = foes, pay = int(PAY[week] * 1.7), clause = "", extra = "relic" if boss != "baron" else "", boss = boss}
+	return {n = "현상수배: %s" % DB.FOES[boss].n if boss != "baron" else "마지막 담판", risk = risk, foes = foes, pay = int(PAY[week] * 1.7), clause = "", extra = "relic" if boss != "baron" else "", boss = boss,
+		map = {"kingslime": "swamp", "warlord": "canyon", "queen": "witch", "lichking": "grave", "baron": "vault"}[boss], spots = _spots()}
+
+## 명당 칸: 전장마다 두 자리. 거기 선 용병만 그 장소의 힘을 받음
+func _spots() -> Array:
+	var cells := range(COLS * ROWS); var a: int = cells.pop_at(rng.randi() % cells.size()); var z: int = cells[rng.randi() % cells.size()]
+	return [[a / ROWS, a % ROWS], [z / ROWS, z % ROWS]]
+
+func map_key(c: Dictionary) -> String: return c.get("map", "")
+func spot_value(c: Dictionary) -> float: return DB.MAPS[map_key(c)].v * (2 if has("compass") else 1)
+func on_spot(c: int, r: int) -> bool: return [c, r] in contract.get("spots", [])
 
 func _put(foes: Array, taken: Dictionary, k: String, sc: Vector2, row := -1) -> void:
 	var at: int = DB.FOES[k].at
@@ -310,7 +320,9 @@ func few_limit() -> int: return maxi(2, max_slots() - 1)
 # ── 전투·정산 ──
 func make_battle(seed_ := -1) -> Battle:
 	var b := Battle.new()
-	b.setup(board(), contract.foes, active_relics() + [contract.get("sky", "")], seed_ if seed_ >= 0 else rng.randi(), max_slots())
+	var m: Dictionary = DB.MAPS[map_key(contract)]
+	var team := board().map(func(u): return u.merged({spot = [m.e, spot_value(contract)]}) if on_spot(u.c, u.r) else u)
+	b.setup(team, contract.foes, active_relics() + [contract.get("sky", "")], seed_ if seed_ >= 0 else rng.randi(), max_slots())
 	return b
 
 ## 전투 결과를 돈으로. 줄마다 [이름, 금액]

@@ -13,6 +13,9 @@ func _ready() -> void:
 	var ids := DB.UNITS.keys(); ids.shuffle()
 	for i in 11:
 		var v := UnitView.new("char:" + ids[i]); v.position = Vector2(30 + i * 58 + randf_range(-10, 10), 296 + (i * 37) % 50); v.walking = true; v.face = 1; row.add_child(v); parade.append(v)
+	var g := UnitView.new(DB.FOES.baron.spr); g.position = Vector2(-40, 330); g.walking = true; g.face = 1; row.add_child(g); parade.append(g)  # 빚 받으러 뒤쫓는 대금업자
+	var bub := UI.panel("bubble", Rect2(-112, -62, 96, 20), 4); bub.add_child(UI.label("이보게, 이자는?", 9, UI.INK, Vector2(0, 4), 96, 1)); g.add_child(bub)
+	var bt := bub.create_tween().set_loops(); bt.tween_property(bub, "modulate:a", 1.0, 0.1); bt.tween_interval(2.6); bt.tween_property(bub, "modulate:a", 0.0, 0.2); bt.tween_interval(3.0)
 	var logo := Sprite2D.new(); logo.texture = UI.tex("logo"); logo.position = Vector2(196, 70); add_child(logo)
 	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "position:y", 67.0, 1.4).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "position:y", 73.0, 1.4).set_trans(Tween.TRANS_SINE)
 	add_child(UI.label("빚으로 차린 용병단, 7주 안에 완제하라", 11, UI.PAPER, Vector2(66, 116), 260, 1, 4))

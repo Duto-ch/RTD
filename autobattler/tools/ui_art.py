@@ -107,3 +107,18 @@ def logo():
 logo()
 ic = Image.open(HERE / 'assets/ui/coin.png').resize((40, 40), 0); a = Image.new('RGBA', (48, 48), hx('4a2b24')); a.alpha_composite(ic, (4, 4)); a.resize((192, 192), 0).save(HERE / 'assets/icon.png')
 print(len(list(O.glob('*.png'))), 'ui')
+# 명당 칸 그림 (전장 바닥에 놓임)
+S = {'k': '2a1820', 'w': 'ffffff', 'c': '6af4ff', 'C': 'd8ffff', 'm': 'e05ad8', 'M': 'ffc0fa', 'p': 'f08ac0', 'y': 'ffd84a', 'g': '5fae4a', 'G': '2f6a3a', 'o': 'a8671a',
+     'r': 'd9402f', 'R': 'ff8a6a', 's': '7a6a92', 'S': 'b8a8d0', 'v': 'b48aff', 'V': 'f0e0ff', 'P': 'ffb8a0', 'W': 'fff0dc', 'b': '7ab0ff'}
+for n, rows in {
+    'field': ['..p.....y....', '.pwp...ywy...', '..p..b..y....', '..g.bwb.g.r..', '.gg..b..grwr.', '..g..g..g.r..', '..gg.g.gg.g..', '...ggggggg...'],
+    'cave': ['......c......', '.....cCc.....', '.....cCc..m..', '..c..cCc.mMm.', '.cCc.cCc.mMm.', '.cCc.cCc.mMm.', '.cCcccCcmmMm.', '..cCcCCcmMm..', '...cccccmm...'],
+    'swamp': ['......p......', '..p..ppp..p..', '..pp.pwp.pp..', '...ppwywpp...', '.pp.pwywp.pp.', '..pppwywppp..', 'gg.ppppppp.gg', '.ggGgggggGgg.', '...ggggggg...'],
+    'canyon': ['...k.........', '...krrrrrr...', '...krRRRrrr..', '...krRRrr....', '...krrrrrrr..', '...k.........', '...k.........', '.ooyoo.......', 'ooyyyooo.....'],
+    'grave': ['....sssss....', '...sSSSSSs...', '...sSSkSSs...', '...sSkkkSs...', '...sSSkSSs...', '...sSSkSSs...', '...sSSSSSs...', '.ggsSSSSSsgg.', '..ggggggggg..'],
+    'witch': ['....vvvvv....', '..vv..V..vv..', '.v...V.V...v.', 'v..VVVVVVV..v', 'v...V...V...v', 'v..V..V..V..v', '.v.VV...VV.v.', '..vv.....vv..', '....vvvvv....'],
+    'beach': ['....WWWWW....', '..WWPWPWPWW..', '.WPWPWPWPWPW.', '.WPWPWPWPWPW.', '..WPWPWPWPW..', '...WPWPWPW...', '....WPWPW....', '...WWWWWWW...'],
+    'vault': ['....oooo.....', '...oyyyyo....', '...oooooo....', '.ooooyyyyo...', 'oyyyyoooooo..', 'ooooooyyyyo..', 'oyyyyooooooo.', 'oooooooyyyyo.', '.oooo..oooo..']}.items():
+    pal_icon('spot_' + n, rows, S)
+C = {'k': '2a1820', 'y': 'f5bd35', 'o': 'a8671a', 'W': 'fff3d6', 'r': 'd9402f', 'b': '3f6fb0', 's': 'c9b08c'}
+pal_icon('../relics/compass', ['....kkkk....', '..kkyyyykk..', '.kyyWWWWyyk.', '.kyWWWWrWyk.', 'kyWWWWrrWWyk', 'kyWWWrrWWWyk', 'kyWWWbbWWWok', 'kyWWbbWWWWok', '.kyWbWWWsok.', '.kyoWWWsook.', '..kkooookk..', '....kkkk....'], C)

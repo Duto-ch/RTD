@@ -36,4 +36,5 @@ godot --headless --path . --export-release Windows                   # 윈도우
 ```
 
 ## 리소스 출처
+전투 장소 5곳(동굴·묘지·협곡·버섯 숲·금고)의 원본은 PixelLab 으로 만든 그림(`tools/maps_src/`)이고 `tools/maps.py` 가 전장 크기에 맞춘다. 늪·해변은 같은 도구가 합성.
 캐릭터·배경·음악은 이 저장소의 용병단 디펜스(RTD). 생물·이펙트는 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT), 글꼴은 [갈무리](https://github.com/quiple/galmuri)(OFL). 라이선스 원문은 `assets/pfx`·`assets/fonts` 안에.

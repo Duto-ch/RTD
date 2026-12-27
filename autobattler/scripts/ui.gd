@@ -24,8 +24,23 @@ static func label(s: String, k := 11, col := INK, pos := Vector2.ZERO, w := 0.0,
 	style_font(l, k, col, outline, ocol)
 	l.add_theme_constant_override("line_spacing", 2 if k != 7 else 1)
 	if w > 0: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = w; l.size.x = w; l.horizontal_alignment = align as HorizontalAlignment
-	l.text = s  # 줄바꿈을 켠 뒤에 넣어야 폭이 안 늘어남
+	l.text = fold(s, k, w) if w > 0 else s  # 줄바꿈을 켠 뒤에 넣어야 폭이 안 늘어남
 	return l
+
+## 한글은 엔진이 글자 사이 아무 데서나 줄을 바꾸므로, 띄어쓰기에서만 바뀌게 미리 나눔
+static func fold(s: String, k: int, w: float) -> String:
+	var out := []
+	for para in s.split("\n"):
+		var line := ""
+		for word in para.split(" "):
+			var next := word if line == "" else line + " " + word
+			if line != "" and width(next, k) > w: out.append(line); line = word
+			else: line = next
+		out.append(line)
+	return "\n".join(out)
+
+static func width(s: String, k: int) -> float: return font(k).get_string_size(s, 0, -1, FONTS[k][1]).x
+static func lines(s: String, k: int, w: float) -> int: return fold(s, k, w).count("\n") + 1
 
 static func box(n: String, m := 5, content := 0.0) -> StyleBoxTexture:
 	var s := StyleBoxTexture.new(); s.texture = tex(n); s.set_texture_margin_all(m); s.set_content_margin_all(content)

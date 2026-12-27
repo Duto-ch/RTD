@@ -147,6 +147,7 @@ func setup(team: Array, foes: Array, relic_ids: Array, seed_: int, slots := 99) 
 	var linked := {}
 	for l in links:
 		_apply_link(us[l[0]], us[l[1]], l[2], l[3]); linked[l[1]] = true
+	for i in n_ally: if team[i].has("spot"): _apply_link(us[i], us[i], team[i].spot[0], team[i].spot[1])
 	_relics_start(n_ally, linked, slots)
 	var fac := factions_of(team)
 	for f in fac:

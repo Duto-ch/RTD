@@ -101,8 +101,8 @@ func _start() -> void:
 			var f := Cards.Face.new(id, Vector2(46, 44), 1.334); f.position = Vector2(13, y + 3); p.add_child(f)
 			p.add_child(UI.label(DB.UNITS[id].n, 12, UI.INK, Vector2(68, y))); p.add_child(Cards.badges(id, Vector2(68, y + 16)))
 			var dia := Cards.Dia.new(id, 5); dia.position = Vector2(118, y + 2); p.add_child(dia)
-			p.add_child(UI.label("인연", 9, UI.SUB, Vector2(68, y + 29)))
-			p.add_child(UI.label(DB.link_text(id, 1), 9, UI.link_color(DB.UNITS[id].l[1]).darkened(0.5), Vector2(12, y + 52), 130))
+			p.add_child(UI.label(DB.link_text(id, 1), 9, UI.link_color(DB.UNITS[id].l[1]).darkened(0.5), Vector2(68, y + 33)))
+			p.add_child(UI.label("스킬 「%s」" % DB.UNITS[id].sk.n, 9, Color("6a3fa8"), Vector2(12, y + 54)))
 			var z := Control.new(); z.position = Vector2(6, y); z.size = Vector2(140, 64); p.add_child(z)
 			z.mouse_entered.connect(func(): _tip(Cards.unit_tip(id, 1), Vector2(p.position.x + (156 if i < 2 else -192), p.position.y + 10))); z.mouse_exited.connect(func(): _tip(null))
 			y += 80
@@ -134,49 +134,60 @@ func _contracts() -> void:
 	_head("의뢰 게시판"); _say("baron" if n == 1 else "near" if run.day == 3 else "contract")
 	var mine := _strength(run.board(), [])
 	for i in n:
-		var c: Dictionary = run.contracts[i]
-		var p := UI.panel("paper", Rect2(320 - n * 98 + i * 196 + 6, 56, 184, 230), 6); ui.add_child(p)
-		p.mouse_filter = Control.MOUSE_FILTER_STOP; var tilt: float = [-0.018, 0.01, 0.022][i]; p.pivot_offset = Vector2(92, 4)
+		var c: Dictionary = run.contracts[i]; var home := Vector2(320 - n * 98 + i * 196 + 6, 56)
+		var p := UI.panel("paper", Rect2(home, Vector2(184, 234)), 6); ui.add_child(p); p.mouse_filter = Control.MOUSE_FILTER_STOP
 		p.add_child(UI.icon("pin", Color.WHITE, Vector2(88, -2), "ui/"))
 		p.add_child(UI.label(c.n, 12, Color("a02c2c") if c.has("boss") else UI.INK, Vector2(0, 8), 184, 1))
 		var hs := HBoxContainer.new(); hs.position = Vector2(92 - (c.risk + 1) * 4.5, 23); hs.add_theme_constant_override("separation", 2); p.add_child(hs)
 		for k in c.risk + 1: hs.add_child(UI.icon("skull", [Color("6f9a5a"), Color("c98a2a"), Color("c8322a")][c.risk]))
-		# 적 진형 그림
-		var win := Control.new(); win.position = Vector2(9, 34); win.size = Vector2(166, 96); win.clip_contents = true; win.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(win)
-		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/field_%s.png" % Field.FIELD_BG[run.week]); bg.position = Vector2(-330, -216); win.add_child(bg)
+		# 싸울 곳과 적 진형 그림 (카드를 기울이면 자르는 네모가 안 따라가므로 똑바로 둠)
+		var map: Dictionary = DB.MAPS[run.map_key(c)]
+		var fr := ColorRect.new(); fr.position = Vector2(8, 33); fr.size = Vector2(168, 94); fr.color = UI.INK; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(fr)
+		var win := Control.new(); win.position = Vector2(1, 1); win.size = Vector2(166, 92); win.clip_contents = true; win.mouse_filter = Control.MOUSE_FILTER_IGNORE; fr.add_child(win)
+		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/field_%s.png" % Field.bg_key(run, c)); bg.position = Vector2(-map.x, -212); win.add_child(bg)
 		var yard := Node2D.new(); yard.y_sort_enabled = true; win.add_child(yard)
 		for f in c.foes:
 			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 0.8 if d.spr.begins_with("img:") else 0.85 * minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
-			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 43 + f.r * 15)); yard.add_child(v)
-		var fr := ReferenceRect.new(); fr.position = win.position; fr.size = win.size; fr.border_color = UI.INK; fr.editor_only = false; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(fr)
-		# 구성
+			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 44 + f.r * 10)); yard.add_child(v)
+		var strip := ColorRect.new(); strip.position = Vector2(0, 78); strip.size = Vector2(166, 14); strip.color = Color(0.08, 0.04, 0.09, 0.72); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE; win.add_child(strip)
+		strip.add_child(UI.label(map.n, 9, UI.PAPER, Vector2(4, 1)))
+		var fx := UI.label(DB.LINK[map.e] % DB.num(run.spot_value(c)), 9, UI.link_color(map.e), Vector2(62, 1), 100, 2); strip.add_child(fx)
+		strip.add_child(UI.icon(Field.spot_icon(run, c), Color.WHITE, Vector2(147 - UI.width(fx.text, 9), 2), "ui/"))
+		# 구성과 전력 견주기
 		var cnt := {}
 		for f in c.foes: cnt[f.k] = cnt.get(f.k, 0) + 1
-		p.add_child(UI.label(" · ".join(cnt.keys().map(func(k): return "%s %d" % [DB.FOES[k].n, cnt[k]])), 9, UI.SUB, Vector2(10, 132), 166))
-		var str_: float = _strength([], c.foes); var ratio := str_ / maxf(1, mine)
-		p.add_child(UI.label("전력 %d" % str_, 9, UI.INK, Vector2(10, 158))); p.add_child(UI.label("우리 %d" % mine, 9, Color("3f8a2f") if ratio < 0.95 else (Color("b07a1a") if ratio < 1.2 else UI.RED), Vector2(66, 158)))
-		if c.clause: p.add_child(UI.label("조건  %s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], 9, Color("2a6aa8"), Vector2(10, 171)))
-		if c.get("sky", ""): p.add_child(UI.label("%s  %s" % [DB.SKIES[c.sky].n, DB.SKIES[c.sky].d], 9, Color("8a4fb0"), Vector2(10, 184)))
-		if c.extra: p.add_child(UI.label("덤  " + ("담보물 1개" if c.extra == "relic" else "%s(%s) 합류" % [DB.UNITS[c.extra].n, DB.GRADE[DB.UNITS[c.extra].t]]), 9, Color("6a3fa8"), Vector2(10, 184)))
-		p.add_child(UI.label("보수", 9, UI.SUB, Vector2(12, 205))); p.add_child(UI.coins(c.pay, 12, Color("a8671a"), Vector2(36, 202)))
-		p.add_child(UI.button("수락", ["green", "gold", "red"][c.risk], Rect2(94, 198, 80, 26), func(): Sfx.play("stamp"); run.choose(i); Game.save(); done.emit(), 12))
-		p.mouse_entered.connect(func(): Sfx.play("paper", 0.4); p.create_tween().tween_property(p, "rotation", 0.0, 0.1); _tip(null))
-		p.mouse_exited.connect(func(): p.create_tween().tween_property(p, "rotation", tilt, 0.15))
-		var z := Control.new(); z.position = win.position; z.size = Vector2(166, 122); p.add_child(z)
-		z.mouse_entered.connect(func(): _tip(_foes_tip(cnt, c.foes), Vector2(p.position.x + (188 if i < 2 and n > 1 else -164), 60))); z.mouse_exited.connect(func(): _tip(null))
-		p.rotation = tilt; UI.pop(p, 0.85, 0.3, 0.07 * i); p.pivot_offset = Vector2(92, 4)
+		p.add_child(UI.label(" · ".join(cnt.keys().map(func(k): return ("%s %d" % [DB.FOES[k].n, cnt[k]]).replace(" ", "\u00a0"))), 9, UI.SUB, Vector2(10, 128), 166))
+		var foe := _strength([], c.foes); var share := mine / maxf(1, mine + foe); var good := Color("4f9a3a") if share > 0.5 else (Color("c98a2a") if share > 0.42 else UI.RED)
+		p.add_child(UI.label("우리 %d" % mine, 9, good, Vector2(10, 155))); p.add_child(UI.label("적 %d" % foe, 9, UI.SUB, Vector2(94, 155), 80, 2))
+		for q in [[Rect2(10, 168, 164, 6), UI.INK], [Rect2(11, 169, 162, 4), Color("b9a58c")], [Rect2(11, 169, roundf(162 * share), 4), good]]:
+			var bar := ColorRect.new(); bar.position = q[0].position; bar.size = q[0].size; bar.color = q[1]; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(bar)
+		var rows := []
+		if c.clause: rows.append(["조건  %s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], Color("2a6aa8")])
+		if c.get("sky", ""): rows.append(["%s  %s" % [DB.SKIES[c.sky].n, DB.SKIES[c.sky].d], Color("8a4fb0")])
+		if c.extra: rows.append(["덤  " + ("담보물 1개" if c.extra == "relic" else "%s(%s) 합류" % [DB.UNITS[c.extra].n, DB.GRADE[DB.UNITS[c.extra].t]]), Color("6a3fa8")])
+		for k in rows.size(): p.add_child(UI.label(rows[k][0], 9, rows[k][1], Vector2(10, 177 + 12 * k)))
+		p.add_child(UI.label("보수", 9, UI.SUB, Vector2(12, 211))); p.add_child(UI.coins(c.pay, 12, Color("a8671a"), Vector2(36, 208)))
+		p.add_child(UI.button("수락", ["green", "gold", "red"][c.risk], Rect2(94, 203, 80, 26), func(): Sfx.play("stamp"); run.choose(i); Game.save(); done.emit(), 12))
+		p.mouse_entered.connect(func(): Sfx.play("paper", 0.4); _tip(null); p.create_tween().tween_property(p, "position:y", home.y - 3, 0.1))
+		p.mouse_exited.connect(func(): p.create_tween().tween_property(p, "position:y", home.y, 0.12))
+		var z := Control.new(); z.position = fr.position; z.size = Vector2(168, 122); p.add_child(z)
+		z.mouse_entered.connect(func(): _tip(_foes_tip(cnt, c), Vector2(home.x + (188 if i < 2 and n > 1 else -164), 60))); z.mouse_exited.connect(func(): _tip(null))
+		UI.pop(p, 0.85, 0.3, 0.07 * i)
 
 static func _strength(team: Array, foes: Array) -> float:
 	var t: Array = team if not team.is_empty() else [{id = "stein", star = 1, c = 2, r = 0}]
-	var b := Battle.new(); b.setup(t, foes, Game.run.active_relics() if not team.is_empty() else [], 1)
+	var b := Battle.new(); b.setup(t, foes, Game.run.active_relics() if not team.is_empty() else [], 1, Game.run.max_slots())
 	return b.strength(0 if not team.is_empty() else 1)
 
-func _foes_tip(cnt: Dictionary, foes: Array) -> Panel:
+func _foes_tip(cnt: Dictionary, c: Dictionary) -> Panel:
+	var foes: Array = c.foes
 	var p := UI.panel("paper", Rect2(0, 0, 160, 10), 6); var y := 7.0
 	for k in cnt:
 		var one: Dictionary = foes.filter(func(f): return f.k == k)[0]; var t := Cards.foe_tip(k, one)
 		p.add_child(UI.label("%s ×%d" % [DB.FOES[k].n, cnt[k]], 11, Color("a02c2c"), Vector2(8, y))); y += 14
 		var s: String = DB.FOES[k].get("d", "특기 없음"); p.add_child(UI.label(s, 9, UI.SUB, Vector2(8, y), 146)); y += 16; t.free()
+	var m: Dictionary = DB.MAPS[run.map_key(c)]; var s2 := "%s 칸 둘 — 그 칸에 선 용병 %s" % [m.s, DB.LINK[m.e] % DB.num(run.spot_value(c))]
+	p.add_child(UI.label("명당", 11, Color("7a3f9a"), Vector2(8, y))); p.add_child(UI.label(s2, 9, UI.SUB, Vector2(8, y + 14), 146)); y += 16 + 12 * UI.lines(s2, 9, 146)
 	p.size.y = y + 4
 	return p
 

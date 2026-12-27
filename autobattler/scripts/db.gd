@@ -151,15 +151,27 @@ const FOES := {
 }
 
 ## 의뢰 종류: 이름·적 후보(앞이 기본, 뒤로 갈수록 어려운 주에)·전장
+## 싸우는 곳. s = 명당 칸 이름, e·v = 그 칸에 선 용병이 받는 힘(LINK 와 같은 종류), x = 의뢰 그림에 보일 자리, l = 불빛 [x, y, 색, 크기]
+const MAPS := {
+	"": {n = "성 앞 들판", s = "꽃밭", e = "hp", v = 25, x = 330, l = []},
+	"cave": {n = "수정 동굴", s = "수정", e = "skill", v = 35, x = 196, l = [[222, 222, "ff7af0", 0.8], [288, 222, "6af4ff", 0.8], [390, 240, "6affd8", 0.4]]},
+	"swamp": {n = "안개 늪", s = "연꽃", e = "regen", v = 2.5, x = 250, l = [[330, 246, "c8ffb0", 1.6]]},
+	"canyon": {n = "붉은 협곡", s = "깃발", e = "atk", v = 20, x = 372, l = [[463, 224, "ffb04a", 1.1]]},
+	"grave": {n = "달빛 묘지", s = "묘비", e = "revive", v = 25, x = 200, l = [[230, 232, "b07aff", 1.3], [430, 232, "b07aff", 1.3]]},
+	"witch": {n = "버섯 숲", s = "룬", e = "mana", v = 40, x = 300, l = [[190, 196, "ffd070", 0.5], [242, 208, "ffd070", 0.5], [487, 188, "7affa0", 0.9], [465, 303, "a88aff", 1.0]]},
+	"beach": {n = "노을 해변", s = "조개", e = "shield", v = 30, x = 380, l = [[250, 226, "ffd0a0", 1.5]]},
+	"vault": {n = "대금업자 금고", s = "금화", e = "bounty", v = 40, x = 236, l = [[275, 208, "ffa03a", 1.0], [350, 236, "ffe27a", 0.9], [200, 232, "ffe27a", 0.9]]},
+}
+
 const THEMES := [
 	{n = "슬라임 소탕", foes = ["slime", "slime", "rslime", "butterfly", "frog"], w = 1},
-	{n = "산적단 토벌", foes = ["thug", "cutpurse", "poacher", "brute", "gunman"], w = 1},
-	{n = "박쥐 동굴", foes = ["bat", "bat", "snake", "eye", "ghost"], w = 1},
-	{n = "늪지 정화", foes = ["frog", "snake", "slime", "jelly", "butterfly"], w = 1},
+	{n = "산적단 토벌", map = "canyon", foes = ["thug", "cutpurse", "poacher", "brute", "gunman"], w = 1},
+	{n = "박쥐 동굴", map = "cave", foes = ["bat", "bat", "snake", "eye", "ghost"], w = 1},
+	{n = "늪지 정화", map = "swamp", foes = ["frog", "snake", "slime", "jelly", "butterfly"], w = 1},
 	{n = "탈영병 추적", foes = ["lancer", "archer", "deserter", "shaman", "gunman"], w = 2},
-	{n = "묘지 야경", foes = ["ghost", "skull", "wisp", "bat", "rslime"], w = 2},
-	{n = "마녀 집회", foes = ["witch", "butterfly", "wisp", "thug", "shaman"], w = 3},
-	{n = "심해의 손님", foes = ["jelly", "frog", "eye", "snake", "wisp"], w = 3},
+	{n = "묘지 야경", map = "grave", foes = ["ghost", "skull", "wisp", "bat", "rslime"], w = 2},
+	{n = "마녀 집회", map = "witch", foes = ["witch", "butterfly", "wisp", "thug", "shaman"], w = 3},
+	{n = "심해의 손님", map = "beach", foes = ["jelly", "frog", "eye", "snake", "wisp"], w = 3},
 ]
 const BOSS_WEEK := {2: "kingslime", 4: "warlord", 5: "queen", 6: "lichking", 7: "baron"}
 
@@ -219,6 +231,7 @@ const RELICS := {
 	"lake_pearl": {n = "호수의 진주", d = "체력 절반 아래로 처음 떨어지면 18% 회복"},
 	"red_orb": {n = "외톨이 구슬", d = "인연을 못 받은 용병 공격력·체력 +25%"},
 	"green_orb": {n = "소수 정예", d = "빈 자리 하나마다 모두 공격력 +10%"},
+	"compass": {n = "지관의 나침반", d = "명당 칸 효과 2배"},
 	"blue_orb": {n = "거울 구슬", d = "인연 효과 +30%"},
 }
 

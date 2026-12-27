@@ -10,8 +10,11 @@ const BENCH_X := 200.0
 const BENCH_Y := 287.0
 const Z := 5.0 / 3.0            # 전장 확대: 1080p 에서 도트 하나가 정확히 5px
 const PREP_AT := Vector2(320, 143)
-const FIGHT_AT := Vector2(320, 205)
+const FIGHT_AT := Vector2(320, 214)
 const FOCUS := Vector2(320, 179)
+static func spot_icon(r: Run, c: Dictionary) -> String: return "spot_" + (r.map_key(c) if r.map_key(c) else "field")
+## 의뢰에 정해진 장소가 없으면 주차마다 바뀌는 성 앞 들판
+static func bg_key(r: Run, c: Dictionary) -> String: return r.map_key(c) if r.map_key(c) else FIELD_BG[r.week]
 const FIELD_BG := ["", "spring", "autumn", "dusk", "snow", "dawn", "night", "blood"]
 
 var run: Run
@@ -58,6 +61,7 @@ var speed := 1.0
 var hold := 0.0      # 타격 순간 멈춤
 var slowmo := 0.0
 var fighting := false
+var spot_tex: Texture2D
 var tug: Control
 var clock: Label
 var hot_u: Battle.U
@@ -67,11 +71,13 @@ func _init(r: Run) -> void: run = r
 
 func _ready() -> void:
 	root = Node2D.new(); add_child(root)
-	bg = Sprite2D.new(); bg.centered = false; bg.position.y = -122; bg.texture = load("res://assets/bg/field_%s.png" % FIELD_BG[run.week]); root.add_child(bg)
+	bg = Sprite2D.new(); bg.centered = false; bg.position.y = -122; bg.texture = load("res://assets/bg/field_%s.png" % bg_key(run, run.contract)); root.add_child(bg); _lights()
+	spot_tex = UI.tex(spot_icon(run, run.contract))
 	grid = Node2D.new(); grid.draw.connect(_draw_grid); root.add_child(grid)
 	links = LinkLayer.new(); root.add_child(links)
-	air = Node2D.new(); add_child(air); air.add_child(Ambient.new(FIELD_BG[run.week])); _sky(run.contract.get("sky", ""))  # 상점 판 아래에
+	air = Node2D.new(); add_child(air); air.add_child(Ambient.new(bg_key(run, run.contract))); _sky(run.contract.get("sky", ""))  # 상점 판 아래에
 	bottom = Control.new(); add_child(bottom)
+	right = Control.new(); add_child(right)  # 의뢰 쪽지는 몬스터를 가리지 않게 뒤에
 	top_root = Node2D.new(); add_child(top_root)
 	world = Node2D.new(); top_root.add_child(world)
 	for n in [grid, links, world]: n.position = Vector2(X0, Y0)
@@ -79,7 +85,7 @@ func _ready() -> void:
 	fxs = Node2D.new(); world.add_child(fxs)
 	txt = Node2D.new(); add_child(txt)
 	hud = Control.new(); add_child(hud)
-	left = Control.new(); hud.add_child(left); right = Control.new(); hud.add_child(right)
+	left = Control.new(); hud.add_child(left)
 	tip_box = Control.new(); tip_box.z_index = 60; add_child(tip_box)  # 체력 막대·피해 숫자보다 위
 	speed = float(Game.meta.speed)
 	_camera(0)
@@ -285,6 +291,24 @@ func _draw_grid() -> void:
 		if marks.has(Vector2i(c, r)): col = Color(marks[Vector2i(c, r)], 0.34 + 0.1 * sin(Time.get_ticks_msec() / 160.0))
 		if hot == Vector2i(c, r): col = Color(1, 1, 0.8, 0.5)
 		_tile(rc, col)
+		if run.on_spot(c, r): _spot(rc)
+
+## 명당 칸: 빛나는 테두리와 그 장소의 그림
+func _spot(r: Rect2) -> void:
+	var m: Dictionary = DB.MAPS[run.map_key(run.contract)]; var col := UI.link_color(m.e); var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 320.0)
+	grid.draw_rect(r.grow_individual(-2, -1, -2, -1), Color(col, 0.16 + 0.12 * k))
+	for i in 4:
+		var p := Vector2(r.position.x if i % 2 == 0 else r.end.x, r.position.y if i < 2 else r.end.y); var d := Vector2(1 if i % 2 == 0 else -1, 1 if i < 2 else -1)
+		grid.draw_line(p, p + Vector2(8 * d.x, 0), col, 2); grid.draw_line(p, p + Vector2(0, 6 * d.y), col, 2)
+	grid.draw_texture(spot_tex, (r.get_center() - spot_tex.get_size() / 2).round())
+
+## 장소의 불빛: 모닥불·수정·창문이 숨 쉬듯 밝아짐
+func _lights() -> void:
+	for l in DB.MAPS[run.map_key(run.contract)].l:
+		var s := Sprite2D.new(); s.texture = Tavern._glow(); s.position = Vector2(l[0], l[1]) + bg.position; s.scale = Vector2.ONE * l[3]; s.modulate = Color(Color(l[2]), 0.3)
+		s.material = CanvasItemMaterial.new(); s.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; root.add_child(s)
+		var tw := s.create_tween().set_loops(); var t := randf_range(0.5, 1.1)
+		tw.tween_property(s, "modulate:a", 0.5, t).set_trans(Tween.TRANS_SINE); tw.tween_property(s, "modulate:a", 0.26, t * 1.2).set_trans(Tween.TRANS_SINE)
 
 func _tile(r: Rect2, col: Color) -> void:
 	grid.draw_rect(Rect2(r.position + Vector2(2, 0), r.size - Vector2(4, 0)), col); grid.draw_rect(Rect2(r.position + Vector2(0, 2), Vector2(2, r.size.y - 4)), col); grid.draw_rect(Rect2(r.position + Vector2(r.size.x - 2, 2), Vector2(2, r.size.y - 4)), col)
@@ -404,12 +428,14 @@ func _refresh_side() -> void:
 		y += 19
 	var c := run.contract
 	var sky: String = c.get("sky", "")
-	var q := UI.panel("glass", Rect2(516, 27, 120, 30 + (14 if c.clause else 0) + (14 if sky else 0)), 4); right.add_child(q)
+	var m: Dictionary = DB.MAPS[run.map_key(c)]; var rows := [["     " + DB.LINK[m.e] % DB.num(run.spot_value(c)), UI.link_color(m.e)]]
+	if c.clause: rows.append(["%s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], Color("a8e0ff")])
+	if sky: rows.append([DB.SKIES[sky].d, Color("ffe39a")])
+	var q := UI.panel("glass", Rect2(532, 27, 104, 21 + 13 * rows.size()), 4); right.add_child(q)
 	q.add_child(UI.label(c.n.replace("현상수배: ", ""), 9, UI.PAPER, Vector2(6, 3)))
-	for i in c.risk + 1: q.add_child(UI.icon("skull", Color("ff7a5a"), Vector2(107 - i * 8, 5)))
-	q.add_child(UI.label("보수", 9, Color("c9b49a"), Vector2(6, 16))); q.add_child(UI.coins(c.pay, 11, UI.GOLD, Vector2(28, 14)))
-	if c.clause: q.add_child(UI.label("%s +%dG" % [run.clause_text(c), DB.CLAUSES[c.clause].g + run.week / 2], 9, Color("a8e0ff"), Vector2(6, 30)))
-	if sky: q.add_child(UI.label("%s %s" % [DB.SKIES[sky].n, DB.SKIES[sky].d], 7, Color("ffe39a"), Vector2(6, 46 if c.clause else 32)))
+	q.add_child(UI.coins(c.pay, 11, UI.GOLD, Vector2(75, 2)))
+	q.add_child(UI.icon(spot_icon(run, c), Color.WHITE, Vector2(6, 18), "ui/"))
+	for i in rows.size(): q.add_child(UI.label(rows[i][0], 9, rows[i][1], Vector2(6, 17 + 13 * i)))
 
 func _tip(card, at := Vector2.ZERO, right_of := false) -> void:
 	UI.clear(tip_box)
@@ -438,7 +464,7 @@ func _hint() -> void:
 		if run.units.size() < 3 and run.gold >= 2 and not moved: s = "아래 카드를 눌러 용병 고용"
 		elif not moved: s = "용병을 끌어 다른 칸으로 — 색칠된 칸의 동료가 강해짐"
 		else: s = "준비되면 출전!"
-	elif run.day == 2: s = "같은 용병 셋이 모이면 별 승급"
+	elif run.day == 2: s = "빛나는 명당 칸 — 거기 선 용병만 강해짐" if not moved else "같은 용병 셋이 모이면 별 승급"
 	else: s = "이번 전투가 끝나면 수금 — 빚 %dG 준비" % run.due()
 	if run.day == 2 and run.gold < 3: s = "돈이 모자라면 외상 — 갚는 건 다음 주"
 	hint = UI.panel("bubble", Rect2(320 - s.length() * 4.6 - 10, 240, s.length() * 9.2 + 20, 19), 4); hud.add_child(hint); hint.add_child(UI.label(s, 9, UI.INK, Vector2(0, 4), hint.size.x, 1))
@@ -468,6 +494,9 @@ func start_battle() -> void:
 		var st := v.get_node_or_null("stars")
 		if st: st.queue_free()
 		_add_bar(u, v)
+	for u in b.us:  # 명당에 선 용병이 먼저 빛남
+		if u.side == 0 and run.on_spot(u.col, u.row):
+			var m: Dictionary = DB.MAPS[run.map_key(run.contract)]; view_of[u].flash(UI.link_color(m.e) * 2); _poof(Vector2(u.x, u.y)); _float(Vector2(u.x, u.y - 30), m.s, UI.link_color(m.e), 11)
 	# 인연이 켜지며 힘이 실린다
 	for l in b.links:
 		var v: UnitView = view_of[b.us[l[1]]]
@@ -538,7 +567,7 @@ func _battle_process(dt: float) -> void:
 	for u in b.us: if u.alive: lo = lo.min(Vector2(u.x, u.y)); hi = hi.max(Vector2(u.x, u.y))
 	if hi.x > lo.x and slowmo <= 0 and acc > -0.4:
 		var z := clampf(minf(640.0 / (hi.x - lo.x + 110), 290.0 / (hi.y - lo.y + 70)), Z, 2.0); var k2 := 1 - exp(-dt * 1.6 / Engine.time_scale)
-		zoom = lerpf(zoom, z, k2); focus = focus.lerp(Vector2(X0 + (lo.x + hi.x) / 2, Y0 + (lo.y + hi.y) / 2 - 14), k2); at = at.lerp(Vector2(320, 200), k2)
+		zoom = lerpf(zoom, z, k2); focus = focus.lerp(Vector2(X0 + (lo.x + hi.x) / 2, Y0 + (lo.y + hi.y) / 2 - 14), k2); at = at.lerp(Vector2(320, 210), k2)
 	tug.queue_redraw()
 	clock.text = "%d" % ceili(b.t) if b.t < Battle.RAGE_AT else "격노!"
 	if b.t >= Battle.RAGE_AT: clock.add_theme_color_override("font_color", Color("ff7a5a"))
@@ -683,6 +712,7 @@ func _after() -> void:
 	if b.win: Fx.play(fxs, "confetti", Vector2(110, 40), 1.0); Fx.play(fxs, "confetti", Vector2(260, 30), 1.0)
 	clock.hide(); speed_btn.hide(); tug.hide()
 	for u in b.us: view_of[u].get_node("bar").queue_free()
+	left.hide(); right.hide()
 	var s := Settle.new(run, b, res); s.closed.connect(func(): run.after_settle(); Game.save(); done.emit())
 	var t2 := create_tween(); t2.tween_interval(0.5); t2.tween_callback(func(): add_child(s))
 

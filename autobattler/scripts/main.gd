@@ -70,14 +70,14 @@ func menu() -> void:
 func help() -> void:
 	var c := Control.new(); c.size = Vector2(640, 360); c.mouse_filter = Control.MOUSE_FILTER_STOP; over.add_child(c); over.move_child(c, 0)
 	var dim := ColorRect.new(); dim.color = Color(0, 0, 0, 0.6); dim.size = c.size; dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(dim)
-	var p := UI.panel("paper", Rect2(110, 22, 420, 316), 6); c.add_child(p); UI.pop(p, 0.9, 0.2)
-	p.add_child(UI.label("용병단 운영 지침", 12, UI.INK, Vector2(0, 10), 420, 1))
-	var y := 36.0
+	var p := UI.panel("paper", Rect2(90, 18, 460, 324), 6); c.add_child(p); UI.pop(p, 0.9, 0.2)
+	p.add_child(UI.label("용병단 운영 지침", 12, UI.INK, Vector2(0, 10), 460, 1))
+	var y := 34.0
 	for s in [["돈 = 목숨", "전투에 져도 끝나지 않음 · 사흘마다 오는 수금일에 빚을 못 갚으면 파산"], ["의뢰", "적 구성·진형·보수를 보고 고름 · 지면 처치한 만큼만 받음 · 쓰러진 용병마다 치료비 1G"],
 		["인연", "용병마다 정해진 칸의 동료를 강하게 함 · 카드의 작은 칸 그림에서 색칠된 곳 · 끌어 보면 이어질 선이 미리 보임"], ["외상", "한 주에 한 번 돈을 빌림 · 다음 주 빚에 이자까지 더해짐 · 6주차부터는 안 빌려줌"], ["별 승급", "같은 용병 3명 → ★2 · 다시 3명 → ★3 · 체력과 공격력, 인연이 모두 강해짐"],
-		["파벌", "필드에 같은 파벌의 서로 다른 용병이 2·4·6명이면 효과"], ["조작", "끌어서 배치 · 오른쪽 클릭 해고 · R 리롤 · E 인원 늘리기 · Q 외상 · Space 출전"]]:
-		p.add_child(UI.label(s[0], 12, Color("a8501c"), Vector2(18, y))); p.add_child(UI.label(s[1], 9, UI.INK, Vector2(86, y + 1), 316)); y += 36 if s[1].length() > 38 else 26
-	p.add_child(UI.button("확인", "green", Rect2(160, 282, 100, 26), func(): c.queue_free()))
+		["명당", "전장마다 빛나는 칸 둘 · 거기 선 용병만 그 장소의 힘을 받음 · 장소는 의뢰 그림에서 미리 보임"], ["파벌", "필드에 같은 파벌의 서로 다른 용병이 2·4·6명이면 효과"], ["조작", "끌어서 배치 · 오른쪽 클릭 해고 · R 리롤 · E 인원 늘리기 · Q 외상 · Space 출전"]]:
+		p.add_child(UI.label(s[0], 12, Color("a8501c"), Vector2(18, y))); p.add_child(UI.label(s[1], 9, UI.INK, Vector2(86, y + 1), 356)); y += 10 + 12 * UI.lines(s[1], 9, 356)
+	p.add_child(UI.button("확인", "green", Rect2(180, 290, 100, 26), func(): c.queue_free()))
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: menu()

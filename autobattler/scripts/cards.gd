@@ -78,7 +78,7 @@ static func unit_tip(id: String, star: int, run: Run = null) -> Panel:
 	var l2 := ln.duplicate(); l2.position.y = y; p.add_child(l2)
 	p.add_child(UI.label("스킬 「%s」" % d.sk.n, 11, Color("6a3fa8"), Vector2(8, y + 4)))
 	var t := UI.label(DB.skill_text(d.sk, c.atk * mul), 9, UI.INK, Vector2(8, y + 18), 172); p.add_child(t)
-	var lines := ceili(t.text.length() * 8.2 / 172.0)
+	var lines := t.text.count("\n") + 1
 	y += 20 + lines * 12
 	if star < 3: p.add_child(UI.label("★%d: 체력·공격력 ×%.2f, 인연 ×%.1f" % [star + 1, DB.STAR_MUL[star + 1] / DB.STAR_MUL[star], DB.LINK_MUL[star + 1] / DB.LINK_MUL[star]], 9, UI.SUB, Vector2(8, y + 1))); y += 13
 	p.size.y = y + 7
@@ -90,9 +90,9 @@ static func foe_tip(k: String, f: Dictionary) -> Panel:
 	p.add_child(UI.label(d.n, 12, Color("a02c2c"), Vector2(8, 5)))
 	p.add_child(UI.label("체력 %d · 공격력 %d" % [c.hp * d.m.get("hp", 1.0) * f.hp, c.atk * d.m.get("atk", 1.0) * f.atk], 9, UI.INK, Vector2(8, 20)))
 	var y := 33.0
-	if d.has("d"): p.add_child(UI.label(d.d, 9, Color("8a3a2a"), Vector2(8, y), 134)); y += 12 * ceili(d.d.length() * 8.2 / 134.0) + 1
+	if d.has("d"): p.add_child(UI.label(d.d, 9, Color("8a3a2a"), Vector2(8, y), 134)); y += 12 * UI.lines(d.d, 9, 134) + 1
 	if d.has("sk"):
-		var t := UI.label("「%s」 %s" % [d.sk.n, DB.skill_text(d.sk, c.atk * d.m.get("atk", 1.0) * f.atk)], 9, UI.SUB, Vector2(8, y), 134); p.add_child(t); y += 12 * ceili(t.text.length() * 8.2 / 134.0) + 1
+		var t := UI.label("「%s」 %s" % [d.sk.n, DB.skill_text(d.sk, c.atk * d.m.get("atk", 1.0) * f.atk)], 9, UI.SUB, Vector2(8, y), 134); p.add_child(t); y += 12 * (t.text.count("\n") + 1) + 1
 	p.size.y = y + 6
 	return p
 
@@ -107,7 +107,7 @@ static func fac_tip(f: String, n: int) -> Panel:
 static func text_tip(head: String, body: String, w := 150) -> Panel:
 	var p := UI.panel("paper", Rect2(0, 0, w, 10), 6)
 	p.add_child(UI.label(head, 12, UI.INK, Vector2(8, 5))); p.add_child(UI.label(body, 9, UI.SUB, Vector2(8, 20), w - 16))
-	p.size.y = 26 + 12 * ceili(body.length() * 8.2 / (w - 16.0))
+	p.size.y = 26 + 12 * UI.lines(body, 9, w - 16)
 	return p
 
 static func relic_icon(id: String, pos := Vector2.ZERO, sc := 1) -> TextureRect:
