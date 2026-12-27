@@ -45,6 +45,7 @@ Eslabong 에서 **구조**(구단 운영 + 관전형 아레나 전투)를, 월�
 
 ## 검사
 - `tests/headless.sh parse` 모든 스크립트가 읽히나 · `sim_test` 전투 규칙 · `cam_test` 카메라 · `tactics <대진 수> <씨앗>` 전술이 결과를 바꾸나 · `play 4` 단추만 눌러 네 경기 + 저장 복원
+- `tools/export.sh` 윈도우 exe · 웹 판 내보내기 (`build/`, 커밋 안 함)
 - `tests/view.sh shot_ui <폴더>` · `shot_battle <폴더> <경기장> <씨앗> <시각들>` 화면 찍기
 
 ## 기록

@@ -15,8 +15,8 @@ func open() -> void:
 	var y := 132.0
 	if Game.has_save(): UI.button(self, "이어하기", Rect2(250, y, 140, 30), _continue, "orange"); y += 34.0
 	UI.button(self, "새 용병단", Rect2(250, y, 140, 30), func(): main.go(func(): return NewClub.new()), "white" if Game.has_save() else "orange"); y += 34.0
-	UI.button(self, "설정", Rect2(250, y, 68, 26), func(): add_child(Modal.settings()), "white")
-	UI.button(self, "끝내기", Rect2(322, y, 68, 26), func(): get_tree().quit(), "white")
+	var web := OS.has_feature("web"); UI.button(self, "설정", Rect2(250, y, 140 if web else 68, 26), func(): add_child(Modal.settings()), "white")
+	if not web: UI.button(self, "끝내기", Rect2(322, y, 68, 26), func(): get_tree().quit(), "white")
 
 func _continue() -> void:
 	if Game.load_save(): main.hub()
