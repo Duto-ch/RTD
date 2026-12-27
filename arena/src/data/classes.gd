@@ -23,7 +23,7 @@ const LIST := {
 	"rogue": {"name": "도적", "role": "dive", "hp": 965, "atk": 74, "int": 0.72, "range": 23, "spd": 74, "armor": 0.04, "price": 100,
 		"kind": "melee", "arc": 0.0, "wind": 0.16, "weapon": "dagger", "off": "dagger", "hold": "swing",
 		"skill": "그림자 도약", "desc": "약한 적의 등 뒤로 순간이동해 급소를 찌름", "pas": "후열을 먼저 노림"},
-	"duelist": {"name": "결투가", "role": "front", "hp": 710, "atk": 52, "int": 0.78, "range": 33, "spd": 64, "armor": 0.05, "price": 105,
+	"duelist": {"name": "펜서", "role": "front", "hp": 710, "atk": 52, "int": 0.78, "range": 33, "spd": 64, "armor": 0.05, "price": 105,
 		"kind": "melee", "arc": 0.0, "wind": 0.18, "weapon": "rapier", "hold": "thrust",
 		"skill": "응수 자세", "desc": "공격을 모두 피하며 맞받아 찌름", "pas": "20% 확률로 공격을 피함"},
 	"archer": {"name": "궁수", "role": "back", "hp": 680, "atk": 59, "int": 0.95, "range": 165, "spd": 54, "armor": 0.0, "price": 100,
