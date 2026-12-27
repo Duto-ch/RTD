@@ -90,6 +90,8 @@ func _ready() -> void:
 	speed = float(Game.meta.speed)
 	_camera(0)
 	_build_bottom(); _spawn_foes(); refresh(true)
+	var name_ := UI.label(DB.MAPS[run.map_key(run.contract)].n, 28, UI.PAPER, Vector2(0, 40), 640, 1, 6); txt.add_child(name_); name_.modulate.a = 0  # 장소 이름이 잠깐 떴다 사라짐
+	var nt := name_.create_tween(); nt.tween_property(name_, "modulate:a", 1.0, 0.25).set_delay(0.35); nt.parallel().tween_property(name_, "position:y", 46.0, 0.3).set_delay(0.35); nt.tween_interval(0.9); nt.tween_property(name_, "modulate:a", 0.0, 0.4); nt.tween_callback(name_.queue_free)
 	Sfx.music("game", 1.12 if run.contract.has("boss") else 1.0)
 
 ## 전장 좌표 ↔ 화면 좌표
@@ -240,7 +242,11 @@ func _drop(p: Vector2) -> void:
 	if c.x > -9:
 		var why := run.move(u.uid, c.x, c.y)
 		if why != "": _toast(why); Sfx.play("deny")
-		else: moved = true; Sfx.play("place"); v.position = cell_pos(u.c, u.r); v.land(); Game.save()
+		else:
+			moved = true; Sfx.play("place"); v.position = cell_pos(u.c, u.r); v.land(); Game.save()
+			if run.on_spot(u.c, u.r):
+				var m: Dictionary = DB.MAPS[run.map_key(run.contract)]
+				_float(v.position + Vector2(0, -30), DB.LINK[m.e] % DB.num(run.spot_value(run.contract)), UI.link_color(m.e), 11, 18.0); v.flash(UI.link_color(m.e) * 2); Sfx.play("link")
 	refresh()
 
 func _sell(u: Dictionary) -> void:

@@ -47,7 +47,7 @@ func _maps() -> void:
 	for k in DB.MAPS:
 		var r := mk(3 + i % 3); i += 1; var c: Dictionary = r.contracts[0]; c.map = k
 		for t in DB.THEMES: if t.get("map", "") == k: c.n = t.n; c.foes = t.foes.map(func(f): return {k = f, c = randi() % 3, r = t.foes.find(f) % 4, hp = 1.6, atk = 1.0})
-		r.choose(0); Bot.arrange(r, c.foes, 6); m.go(); await snap("map_" + (k if k else "field"), 1.4)
+		r.choose(0); Bot.arrange(r, c.foes, 6); m.go(); await snap("map_%s_n" % (k if k else "field"), 1.1); await snap("map_" + (k if k else "field"), 1.6)
 		m.screen.start_battle(); await snap("map_%s_b" % (k if k else "field"), 2.4)
 func _early() -> void:
 	Game.meta.runs = 0
