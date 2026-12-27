@@ -371,8 +371,8 @@ func hurt(o: BUnit, src: BUnit, dmg: float, kind: String) -> bool:
 	d *= 1.0 - o.armor
 	if o.dr > 0.0: d *= 1.0 - o.dr_amt
 	if teams[o.team].stance == "charge": d *= 1.06
-	elif teams[o.team].stance == "hold": d *= 0.97
-	if src != null and time < 8.0 and teams[src.team].stance == "charge": d *= 1.12
+	elif teams[o.team].stance == "hold": d *= 0.93
+	if src != null and time < 8.0 and teams[src.team].stance == "charge": d *= 1.09
 	if o.cls == "guard" and kind == "proj": d *= 0.5; ev("block", {"u": o})
 	for m in units:
 		if m != o and m.team == o.team and m.alive() and m.has("guardian") and dist(m.pos, o.pos) < 60.0: d *= 0.86; break
