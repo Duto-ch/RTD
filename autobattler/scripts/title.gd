@@ -45,9 +45,8 @@ func _ready() -> void:
 		seen = true; moon.position.y = 330; glow.modulate.a = 0; logo.position.y = -80; tag.position.y = -31
 		var m := moon.create_tween(); m.tween_property(moon, "position:y", MOON.y, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); m.parallel().tween_property(glow, "modulate:a", 0.34, 1.5)
 		for q in [[logo, 77.0], [tag, 126.0]]: q[0].create_tween().tween_property(q[0], "position:y", q[1], 0.7).set_delay(0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	add_child(UI.label("빚으로 차린 용병단, 7주 안에 완제하라", 11, UI.PAPER, Vector2(42, 150), 260, 1, 4))
 	var c := Control.new(); add_child(c)
-	var y := 174.0
+	var y := 162.0
 	if Game.run: c.add_child(UI.button("이어하기  %d주 %d일" % [Game.run.week, maxi(1, Game.run.day)], "green", Rect2(92, y, 160, 32), func(): _main().go(), 12)); y += 38
 	c.add_child(UI.button("새 용병단", "gold", Rect2(92, y, 160, 32), _new, 12)); y += 38
 	rate = int(Game.meta.max_rate)

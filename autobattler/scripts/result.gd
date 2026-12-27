@@ -21,9 +21,8 @@ func _ready() -> void:
 	Sfx.music(""); Sfx.play("clear" if clear else "lose")
 	var p := UI.panel("paper", Rect2(200, 40, 240, 240), 6); add_child(p); UI.pop(p, 0.8, 0.35)
 	p.add_child(UI.label("완 제" if clear else "파 산", 28, Color("c8322a") if not clear else Color("a8671a"), Vector2(0, 12), 240, 1))
-	p.add_child(UI.label("빚 문서를 불태우고 자유로워진 용병단" if clear else "%d주 만에 문을 닫은 용병단" % run.week, 9, UI.SUB, Vector2(0, 48), 240, 1))
-	var y := 72.0
-	for l in [["승리 / 패배", "%d / %d" % [run.log_.wins, run.log_.losses]], ["번 돈", "%dG" % run.log_.earned], ["갚은 빚", "%dG" % run.log_.paid], ["처치", "%d" % run.log_.kills], ["이자율", "%d%%" % (run.rate * 2)]]:
+	var y := 56.0
+	for l in [["버틴 기간", "%d주" % run.week], ["승리 / 패배", "%d / %d" % [run.log_.wins, run.log_.losses]], ["번 돈", "%dG" % run.log_.earned], ["갚은 빚", "%dG" % run.log_.paid], ["처치", "%d" % run.log_.kills], ["이자율", "%d%%" % (run.rate * 2)]]:
 		p.add_child(UI.label(l[0], 11, UI.SUB, Vector2(34, y))); p.add_child(UI.label(l[1], 11, UI.INK, Vector2(110, y), 96, 2)); y += 17
 	if clear and run.rate < 8: p.add_child(UI.label("이자율 %d%% 열림" % ((run.rate + 1) * 2), 11, Color("6a3fa8"), Vector2(0, y + 2), 240, 1))
 	var m := get_tree().root.get_node("Main")

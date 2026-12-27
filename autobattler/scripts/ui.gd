@@ -97,11 +97,10 @@ static func link_color(e: String) -> Color:
 	return Color("ff9a4a")
 
 ## 화면 제목: 나무 간판
-static func sign_(s: String, y: float, sub := "") -> Control:
+static func sign_(s: String, y: float) -> Control:
 	var w := maxf(150, s.length() * 13 + 60); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for x in [320 - w / 2 + 16, 320 + w / 2 - 18]: var r := ColorRect.new(); r.color = Color("2a1820"); r.position = Vector2(x, 20); r.size = Vector2(2, y - 18); c.add_child(r)
 	c.add_child(panel("wood", Rect2(320 - w / 2, y, w, 24), 6)); c.add_child(label(s, 12, GOLD, Vector2(320 - w / 2, y + 4), w, 1, 4))
-	if sub: c.add_child(label(sub, 9, PAPER, Vector2(120, y + 26), 400, 1, 4))
 	return c
 
 static func clear(n: Node) -> void:

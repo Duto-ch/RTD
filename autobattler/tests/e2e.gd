@@ -44,8 +44,9 @@ func _ready() -> void:
 			var g := r.gold; var k: int = r.units.size(); from = f.to_screen(f.cell_pos(0, 3) + Vector2(0, -8)); await mouse(from); await mouse(from, true); await mouse(Vector2(320, 330)); await mouse(Vector2(320, 330), false); ok(r.units.size() == k - 1 and r.gold > g, "해고")
 		await press("출전!", 0.5); ok(f.fighting, "전투 시작"); f.speed = 3
 		if day == 1:
-			await wait(1.5); r.gold = 5; f.b.us[0].mana = 0; await click(f.to_screen(f.view_of[f.b.us[0]].position + Vector2(0, -10))); ok(r.gold == 4 and r.bonuses == 1, "성과급 클릭 (%dG)" % r.gold)
-		for i in 80:
+			await wait(0.4); r.gold = 5; f.b.us[0].mana = 0;  # 늦게 누르면 이미 쓰러져 있을 수 있음
+			await click(f.to_screen(f.view_of[f.b.us[0]].position + Vector2(0, -10))); ok(r.gold == 4 and r.bonuses == 1, "성과급 클릭 (%dG)" % r.gold); await mouse(Vector2(320, 60))
+		for i in 140:  # 전투 한도 60초(배속 1) + 멈춤 연출보다 길게
 			if r.phase == "settle": break
 			await wait(0.5)
 		ok(r.phase == "settle", "정산"); await wait(3.5)

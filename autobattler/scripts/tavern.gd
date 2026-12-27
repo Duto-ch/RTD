@@ -86,12 +86,12 @@ func _wander(v: UnitView) -> void:
 		v.face = 1 if to.x > v.position.x else -1; v.walking = true
 		var t := v.create_tween(); t.tween_property(v, "position", to, v.position.distance_to(to) / 28.0); t.tween_callback(func(): v.walking = false; _wander(v)))
 
-func _head(s: String, sub := "") -> void:
-	ui.add_child(UI.sign_(s, 27, sub))
+func _head(s: String) -> void:
+	ui.add_child(UI.sign_(s, 27))
 
 # ── 창단 ──
 func _start() -> void:
-	_head("창단 멤버 고르기", "빚 문서에 서명하는 순간, 이들은 당신의 용병"); _say("start")
+	_head("창단 멤버 고르기"); _say("start")
 	for i in run.offers.size():
 		var p := UI.panel("paper", Rect2(74 + i * 170, 68, 152, 212), 6); ui.add_child(p); p.mouse_filter = Control.MOUSE_FILTER_STOP
 		var y := 10.0
@@ -234,7 +234,7 @@ func _pay() -> void:
 
 # ── 담보물 ──
 func _relics() -> void:
-	_head("담보물 돌려받기", "하나만 — 이번 판 내내 효과"); _say("relic")
+	_head("담보물 돌려받기"); _say("relic")
 	for i in run.offers.size():
 		var id: String = run.offers[i]; var p := UI.panel("paper", Rect2(98 + i * 154, 84, 136, 160), 6); ui.add_child(p); p.mouse_filter = Control.MOUSE_FILTER_STOP; p.pivot_offset = Vector2(68, 80)
 		var g := Sprite2D.new(); g.texture = _glow(); g.position = Vector2(68, 46); g.scale = Vector2(0.8, 0.8); g.modulate = Color(1, 0.75, 0.3, 0.7); p.add_child(g)
