@@ -1,5 +1,6 @@
 extends Node
 ## 효과음·배경음. 같은 소리가 한꺼번에 겹치지 않게 짧은 간격을 둔다
+const LOUD := 0.3      # 전체 음량 (사용자 결정 2026-12-28: 너무 커서 70% 줄임) — 설정 막대는 이 안에서 움직인다
 var vol_sfx := 0.8
 var vol_bgm := 0.6
 var _pool: Array[AudioStreamPlayer] = []
@@ -9,6 +10,7 @@ var _now := ""
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	AudioServer.set_bus_volume_db(0, linear_to_db(LOUD))
 	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
 	_bgm = AudioStreamPlayer.new(); add_child(_bgm)
 

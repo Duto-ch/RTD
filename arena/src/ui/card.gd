@@ -5,7 +5,7 @@ const STANCE := {"charge": ["돌격", "시작 8초 동안 공격 +9%, 받는 피
 const AIM := {"near": ["가까운 적", "가장 가까운 적부터"], "weak": ["약한 적", "체력이 적은 적부터"], "back": ["뒷줄", "궁수·마법사부터"], "captain": ["대장", "대장을 쓰러뜨리면 상대가 6초 동안 느려짐"]}
 
 static func talent(t: float) -> Array:
-	return ["S", Color("e0702a")] if t >= 1.07 else (["A", Color("c8489a")] if t >= 1.02 else (["B", Color("3f8fd0")] if t >= 0.97 else ["C", Color("8a7788")]))
+	return ["S", Color("e0702a")] if t >= 1.07 else (["A", Color("8a2f5f")] if t >= 1.02 else (["B", Color("3f8fd0")] if t >= 0.97 else ["C", Color("7c6343")]))
 static func stars(par: Node, n: int, p: Vector2) -> void: for i in n: UI.image(par, Art.icon("s_star"), p + Vector2(i * 9, 0))
 static func mood(c: int) -> String: return "good" if c >= 80 else ("mid" if c >= 45 else "bad")
 
@@ -30,9 +30,9 @@ static func detail(par: Node, m: Dictionary, club: String, r: Rect2, btns: Array
 	UI.label(sk, "필살 " + D.skill, Rect2(7, 4, W - 28, 13), "b", UI.ORANGE); UI.para(sk, D.desc, Rect2(7, 18, W - 28, 24), "s")
 	UI.label(sk, D.pas, Rect2(7, 43, W - 28, 11), "xs", Color("7a5a9a")); y += 61.0
 	for k in m.perks:
-		var P: Dictionary = Perks.LIST[k]; UI.label(p, P.name, Rect2(12, y, W - 20, 12), "s", Color("b0486a") if P.has("cls") else UI.INK); UI.label(p, P.desc, Rect2(12, y + 11, W - 20, 10), "xs", UI.SUB); y += 23.0
+		var P: Dictionary = Perks.LIST[k]; UI.label(p, P.name, Rect2(12, y, W - 20, 12), "s", Color("8a2438") if P.has("cls") else UI.INK); UI.label(p, P.desc, Rect2(12, y + 11, W - 20, 10), "xs", UI.SUB); y += 23.0
 	if not m.has("uid"):                    # 새 용병단 고르기: 5레벨에 얻을 비기 미리 보기
-		var X: Dictionary = Perks.LIST["x_" + m.cls]; UI.label(p, X.name, Rect2(12, y + 2, W - 20, 12), "s", Color("b0486a")); UI.para(p, X.desc, Rect2(12, y + 15, W - 24, 26), "s", UI.SUB); y += 48.0
+		var X: Dictionary = Perks.LIST["x_" + m.cls]; UI.label(p, X.name, Rect2(12, y + 2, W - 20, 12), "s", Color("8a2438")); UI.para(p, X.desc, Rect2(12, y + 15, W - 24, 26), "s", UI.SUB); y += 48.0
 		UI.para(p, "레벨이 오를 때마다 특성 셋 중 하나를 고름. 비기는 4레벨부터 나옴", Rect2(12, y, W - 24, 30), "s", UI.SUB)
 	if m.perks.is_empty() and m.has("uid") and btns.size() > 0: UI.label(p, "특성 없음 — 레벨이 오르면 하나씩 고름", Rect2(12, y, W - 20, 12), "xs", UI.SUB)
 	var by := r.size.y - 32.0; var bw := (W - 12.0) / maxf(btns.size(), 1.0)

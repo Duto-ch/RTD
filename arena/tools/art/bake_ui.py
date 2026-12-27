@@ -1,8 +1,8 @@
-"""UI 9조각 틀 (UI 도트). 흰 카드 + 주황 강조 — 월드 플리퍼처럼 깔끔한 판에 도트 아이콘. 실행: python3 bake_ui.py -> assets/ui/*.png"""
+"""UI 9조각 틀 (UI 도트). 양피지 + 참나무 틀 + 쇠 모서리, 강조는 꼭두서니 빨강 (사용자 결정 2026-12-28: 중세 느낌 강하게). 실행: python3 bake_ui.py -> assets/ui/*.png"""
 import os, numpy as np
 from PIL import Image
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/ui"); os.makedirs(OUT, exist_ok=True)
-H = lambda h: tuple(int(h[i:i+2], 16) for i in (0, 2, 4)); INK = H("3b2b45"); S = 24
+H = lambda h: tuple(int(h[i:i+2], 16) for i in (0, 2, 4)); INK = H("2b1c12"); S = 24
 CUT = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}
 def mask(w, h, x0, y0, x1, y1, r):
     """도트 모서리: 줄마다 정해진 만큼 깎는다"""
@@ -18,15 +18,29 @@ def card(n, face, edge=INK, shade=None, top=None, r=4, lip=2, drop=0, press=0, h
     if top: t = f.copy(); t[y0+2:] = False; a[t] = (*top, 255)
     if drop: m = mask(S, h, 0, drop, S, h, r) & (a[..., 3] == 0); a[m] = (*INK, 60)
     save(n, a)
-card("panel", H("fffdf7"), shade=H("e9ddcc"), top=H("ffffff"), drop=2); card("panel_in", H("f6eee2"), edge=H("dccdb9"), shade=H("f6eee2"), lip=0, r=3)
-card("dark", H("3b2b45"), edge=H("241a2e"), shade=H("2f2238"), top=H("54405f"), r=4); card("glass", H("2a1f35"), edge=H("2a1f35"), lip=0, r=3)
-card("tip", H("fffdf7"), edge=H("ff8a3c"), shade=H("ffe6cf"), r=3)
-for n, (f, s, t) in dict(orange=("ff9640", "d9622a", "ffc07a"), white=("fffdf7", "dccdb9", "ffffff"), teal=("36bdb4", "1d8089", "7fe6d8"), coral=("f2625c", "b8344f", "ffa28c"), gold=("ffd04a", "d9962a", "ffeb99")).items():
+OAK, OAK_L, OAK_D, IRON, IRON_L, IRON_D, PAPER = (H(c) for c in ("7a5230", "a87a48", "553619", "7f858c", "b9bfc4", "4a4e57", "ecdcb6"))
+def framed(n, face, line, drop=2):
+    """참나무 틀 + 쇠 모서리 + 양피지. 모서리 8칸 안에서 끝나야 9조각으로 늘어난다"""
+    a = np.zeros((S, S, 4), np.uint8); y1 = S-drop; a[mask(S, S, 0, 0, S, y1, 2)] = (*INK, 255)
+    a[1:y1-1, 1:S-1] = (*OAK, 255); a[1, 1:S-1] = a[1:y1-1, 1] = (*OAK_L, 255); a[y1-2, 1:S-1] = a[2:y1-1, S-2] = (*OAK_D, 255)
+    a[3:y1-3, 3:S-3] = (*face, 255); a[3, 3:S-3] = a[3:y1-3, 3] = (*line, 255)
+    for y, x, fy, fx in ((0, 0, 1, 1), (0, S-1, 1, -1), (y1-1, 0, -1, 1), (y1-1, S-1, -1, -1)):      # 쇠 모서리: ㄱ자 판 + 못
+        for i in range(6):
+            for k in (1, 2):
+                for u, v in ((k, i), (i, k)):
+                    if u+v > 1 and max(u, v) > 0 and min(u, v) > 0: a[y+fy*u, x+fx*v] = (*(IRON_L if min(u, v) == 1 else IRON_D if max(u, v) == 5 else IRON), 255)
+        a[y+fy*2, x+fx*2] = (*IRON_D, 255)
+    if drop: m = mask(S, S, 0, drop, S, S, 2) & (a[..., 3] == 0); a[m] = (*INK, 90)
+    save(n, a)
+framed("panel", PAPER, H("cdb684")); card("panel_in", H("dfcb9d"), edge=H("a98a57"), shade=H("dfcb9d"), top=H("c4aa76"), lip=0, r=2)
+framed("dark", H("2f2219"), H("1f150f"), drop=0); card("glass", H("20160f"), edge=H("20160f"), lip=0, r=2)
+card("tip", PAPER, edge=H("8f2a22"), shade=H("cdb684"), r=2)
+for n, (f, s, t) in dict(orange=("9c2f26", "5f171a", "c9604a"), white=("e2cf9f", "a98a57", "f5e8c4"), teal=("2f6a66", "183d40", "5f9c8e"), coral=("7a2738", "471426", "ab4c56"), gold=("cc9a38", "80561b", "ecc970")).items():
     f, s, t = H(f), H(s), H(t); hi = tuple(min(255, v+14) for v in f)
-    card("b_"+n, f, shade=s, top=t, lip=3); card("b_"+n+"_h", hi, shade=s, top=H("ffffff"), lip=3); card("b_"+n+"_p", tuple(int(v*.94) for v in f), shade=s, lip=1, press=2)
-card("b_off", H("ddd3cc"), edge=H("9a8f98"), shade=H("c2b6b2"), lip=3)
-card("slot", H("efe4d4"), edge=H("cbb9a2"), shade=H("fffaf0"), lip=1, r=3); card("slot_on", H("fff0d8"), edge=H("ff8a3c"), shade=H("ffd9a8"), lip=1, r=3); card("card", H("fffdf7"), edge=H("cbb9a2"), shade=H("eadfce"), r=3); card("card_h", H("ffffff"), edge=H("ff8a3c"), shade=H("ffd9a8"), r=3)
-card("bar_bg", H("4a3a55"), edge=INK, lip=0, r=2, h=S); card("tab", H("e9ddcc"), edge=INK, shade=H("d5c4ae"), r=4); card("tab_on", H("ff9640"), edge=INK, shade=H("d9622a"), top=H("ffc07a"), r=4)
+    card("b_"+n, f, shade=s, top=t, lip=3, r=2); card("b_"+n+"_h", hi, shade=s, top=H("f5e8c4"), lip=3, r=2); card("b_"+n+"_p", tuple(int(v*.9) for v in f), shade=s, lip=1, press=2, r=2)
+card("b_off", H("a8987c"), edge=H("5b4a38"), shade=H("85765d"), lip=3, r=2)
+card("slot", H("d8c493"), edge=H("8b6b41"), shade=H("e8d7ac"), lip=1, r=2); card("slot_on", H("f0dca6"), edge=H("9c2f26"), shade=H("d9a95a"), lip=1, r=2); card("card", H("f0e2be"), edge=H("8b6b41"), shade=H("cdb684"), r=2); card("card_h", H("f8edce"), edge=H("9c2f26"), shade=H("d9a95a"), r=2)
+card("bar_bg", H("3a2a1f"), edge=INK, lip=0, r=2, h=S); card("tab", H("cdb684"), edge=INK, shade=H("a98a57"), r=2); card("tab_on", H("9c2f26"), edge=INK, shade=H("5f171a"), top=H("c9604a"), r=2)
 
 # ---- 작은 아이콘 (11~12칸, 글자 옆·머리 위). 큰 아이콘을 줄이면 도트가 깨지므로 따로 찍는다
 SMALL = {

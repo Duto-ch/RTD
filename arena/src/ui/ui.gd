@@ -1,11 +1,11 @@
 class_name UI
 ## 화면 부품 공장. 좌표는 640x360, 글꼴은 도트가 1:1 로 맞는 크기로만 쓴다
-const INK := Color("3b2b45")
-const SUB := Color("8a7788")
-const ORANGE := Color("e8702a")
-const CREAM := Color("fffdf7")
-const GOOD := Color("2f9e63")
-const BAD := Color("d1434b")
+const INK := Color("2b1c12")
+const SUB := Color("7c6343")
+const ORANGE := Color("a2331f")
+const CREAM := Color("f7ebcb")
+const GOOD := Color("3f7a3a")
+const BAD := Color("a3262b")
 const FONTS := {"xs": ["Galmuri7", 8], "s": ["Galmuri9", 10], "t": ["Galmuri11", 12], "b": ["Galmuri11-Bold", 12], "h": ["Galmuri14", 15], "big": ["Galmuri11-Bold", 24], "huge": ["Galmuri11-Bold", 36]}
 
 static var _bold: FontVariation
@@ -52,7 +52,7 @@ static func skin(b: Button, kind: String) -> void:
 	for s in [["normal", base], ["hover", base + "_h"], ["pressed", base + "_p"], ["disabled", "b_off"]]:
 		var st := box(s[1]); st.content_margin_top = 2 if s[0] != "pressed" else 4; st.content_margin_bottom = 4 if s[0] != "pressed" else 2; st.content_margin_left = 6; st.content_margin_right = 6; b.add_theme_stylebox_override(s[0], st)
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(c, INK if light else CREAM)
-	b.add_theme_color_override("font_disabled_color", Color("a0939c"))
+	b.add_theme_color_override("font_disabled_color", Color("5f503d"))
 
 static func image(par: Node, t: Texture2D, p: Vector2, sc := 1.0) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = t; s.centered = false; s.position = p.round(); s.scale = Vector2(sc, sc); par.add_child(s); return s
@@ -67,7 +67,7 @@ static func face(par: Node, m: Dictionary, club: String, r: Rect2, sc := 2.0) ->
 	var c := Control.new(); c.position = r.position; c.size = r.size; c.clip_contents = true; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(c)
 	var top: float = Art.J.chars[m.cls].top; hero(c, m, club, Vector2(r.size.x * 0.5, 2.0 + minf(top, 30.0) * sc).round(), sc); return c
 
-static func bar(par: Node, r: Rect2, v: float, col: Color, back := Color("4a3a55")) -> Control:
+static func bar(par: Node, r: Rect2, v: float, col: Color, back := Color("3a2a1f")) -> Control:
 	var b := Bar.new(); b.position = r.position; b.size = r.size; b.value = clampf(v, 0.0, 1.0); b.ghost = b.value; b.col = col; b.back = back; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(b); return b
 
 class Bar extends Control:

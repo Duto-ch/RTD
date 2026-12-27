@@ -25,4 +25,4 @@ func _gui_input(e: InputEvent) -> void:
 func _draw() -> void:
 	if held == 0: return
 	var s := _at(get_local_mouse_position())
-	if not s.is_empty(): draw_rect(s.r, Color("ffd84d", 0.45)); draw_rect(s.r, Color("e8702a"), false, 2.0)
+	if not s.is_empty(): draw_rect(s.r, Color("ffd84d", 0.45)); draw_rect(s.r, Color("a2331f"), false, 2.0)

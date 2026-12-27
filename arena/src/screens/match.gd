@@ -72,7 +72,7 @@ func _table() -> void:
 		var l := UI.label(q, e[0], Rect2(14, y, 110, 14), "t"); var n := UI.label(q, "%+d" % e[1], Rect2(120, y, 70, 14), "b", UI.GOOD if e[1] >= 0 else UI.BAD, HORIZONTAL_ALIGNMENT_RIGHT); total += e[1]
 		for z in [l, n]: z.modulate.a = 0.0; z.create_tween().tween_property(z, "modulate:a", 1.0, 0.15).set_delay(0.4 + y * 0.012)
 		y += 18.0
-	var ln := ColorRect.new(); ln.color = Color("e0cdbb"); ln.position = Vector2(12, y + 1); ln.size = Vector2(180, 1); q.add_child(ln); UI.label(q, "합계", Rect2(14, y + 6, 80, 16), "b"); UI.label(q, "%+d" % total, Rect2(100, y + 5, 90, 18), "h", UI.GOOD if total >= 0 else UI.BAD, HORIZONTAL_ALIGNMENT_RIGHT); y += 30.0
+	var ln := ColorRect.new(); ln.color = Color("c0a673"); ln.position = Vector2(12, y + 1); ln.size = Vector2(180, 1); q.add_child(ln); UI.label(q, "합계", Rect2(14, y + 6, 80, 16), "b"); UI.label(q, "%+d" % total, Rect2(100, y + 5, 90, 18), "h", UI.GOOD if total >= 0 else UI.BAD, HORIZONTAL_ALIGNMENT_RIGHT); y += 30.0
 	UI.image(q, Art.icon("s_fan"), Vector2(14, y)); UI.label(q, "팬 %+d" % sum.fans, Rect2(28, y - 2, 100, 14), "b"); y += 20.0
 	if not sum.season_end: UI.label(q, "지금 %d위" % c.my_rank(), Rect2(14, y, 170, 16), "b", UI.ORANGE)
 	UI.button(self, "계속", Rect2(250, 318, 140, 34), _next, "orange", "", "h")

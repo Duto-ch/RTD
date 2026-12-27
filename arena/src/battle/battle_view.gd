@@ -55,8 +55,8 @@ func _hud() -> void:
 	var c0: String = info.clubs[0]; var c1: String = info.clubs[1]
 	for i in 2:
 		var x := 72.0 if i == 0 else 346.0; var p := UI.panel(hud, Rect2(x, 4, 222, 27), "dark")
-		UI.label(p, info.names[i], Rect2(10, 2, 202, 12), "b", UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-		var b := UI.bar(p, Rect2(8, 15, 206, 7), 1.0, Art.club_color([c0, c1][i])); bars.append(b)
+		UI.label(p, info.names[i], Rect2(10, 4, 202, 12), "b", UI.CREAM, HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		var b := UI.bar(p, Rect2(8, 17, 206, 6), 1.0, Art.club_color([c0, c1][i])); bars.append(b)
 		if i == 1: b.scale.x = -1.0; b.position.x += b.size.x
 	var t := UI.panel(hud, Rect2(298, 2, 44, 31)); timer_l = UI.label(t, "0", Rect2(0, 0, 44, 28), "h", UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	foe_cheer = UI.bar(hud, Rect2(476, 31, 84, 5), 0.0, Color("ffb03a"))
@@ -175,7 +175,7 @@ func _intro(dt: float) -> void:
 		var side := -1.0 if v.u.team == 0 else 1.0; var k := clampf((intro - (0.0 if v.u.team == 1 else 0.85) - v.u.id % 5 * 0.08) / 0.9, 0.0, 1.0)
 		v.u.pos = v.u.home + Vector2(side * 260.0 * (1.0 - k), 0)
 	hud.modulate.a = clampf((intro - 1.7) * 3.0, 0.0, 1.0)
-	if was < 2.1 and intro >= 2.1: banner("준비…", Color("fffdf7"), 0.7); Sfx.play("ready")
+	if was < 2.1 and intro >= 2.1: banner("준비…", Color("f7ebcb"), 0.7); Sfx.play("ready")
 	if was < 2.9 and intro >= 2.9: banner("시작!", Color("ffd84d"), 0.7); Sfx.play("gong"); crowd.cheer(0.9); phase = "fight"; shake = 3.0
 
 func _hud_tick(_dt: float) -> void:
@@ -377,8 +377,8 @@ class Map extends Control:           # 오른쪽 위 작은 지도
 		if (e is InputEventMouseButton and e.pressed or e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT) and v.auto: v.look((e.position - Vector2(2, 2)) / (size - Vector2(4, 4)) * BattleSim.WORLD); accept_event()
 	func _draw() -> void:
 		var k := (size - Vector2(4, 4)) / BattleSim.WORLD
-		draw_rect(Rect2(Vector2.ZERO, size), UI.INK); draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("f3d9a4"))
-		draw_rect(Rect2(1, 1, size.x - 2, 7), Color("9a6a4a"))
+		draw_rect(Rect2(Vector2.ZERO, size), UI.INK); draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("c9ab74"))
+		draw_rect(Rect2(1, 1, size.x - 2, 7), Color("6b4a2c"))
 		for u in v.sim.units:
 			if u.alive(): var p := (u.pos * k + Vector2(1, 1)).round(); draw_rect(Rect2(p - Vector2.ONE, Vector2(5, 5) if u.captain else Vector2(4, 4)), UI.INK); draw_rect(Rect2(p, Vector2(3, 3) if u.captain else Vector2(2, 2)), Color("22b8a8") if u.team == 0 else Color("f04a3c"))
 		draw_rect(Rect2((v.off * k + Vector2(2, 2)).round() + Vector2(0.5, 0.5), (VIEW * k).round() - Vector2.ONE), Color.WHITE, false, 1.0)
@@ -407,7 +407,7 @@ class Over extends Node2D:           # 체력 막대·피해 숫자·배너·필
 		if not u.alive() or w.won or v.phase == "intro": return
 		var boss: bool = u.def.get("boss", false); var W := 44.0 if boss else 26.0; var p := (u.pos - Vector2(W * 0.5, w.top() * 2.0 + 10.0)).round()
 		var col := Color("7bdc5a") if u.team == 0 else Color("ff6f5c")
-		draw_rect(Rect2(p - Vector2(2, 2), Vector2(W + 4, 9 if u.def.skill != "" else 7)), UI.INK); draw_rect(Rect2(p - Vector2.ONE, Vector2(W + 2, 7 if u.def.skill != "" else 5)), Color("fffaf0")); draw_rect(Rect2(p, Vector2(W, 3)), Color("5a4a63")); draw_rect(Rect2(p, Vector2(ceilf(W * u.ratio()), 3)), col)
+		draw_rect(Rect2(p - Vector2(2, 2), Vector2(W + 4, 9 if u.def.skill != "" else 7)), UI.INK); draw_rect(Rect2(p - Vector2.ONE, Vector2(W + 2, 7 if u.def.skill != "" else 5)), Color("fffaf0")); draw_rect(Rect2(p, Vector2(W, 3)), Color("4a382a")); draw_rect(Rect2(p, Vector2(ceilf(W * u.ratio()), 3)), col)
 		if u.shield > 0.0: draw_rect(Rect2(p, Vector2(minf(W, roundf(W * u.shield / u.maxhp)), 1)), Color("c4f4ff"))
 		if u.def.skill != "": draw_rect(Rect2(p + Vector2(0, 4), Vector2(W, 1)), Color("cfc4d0")); draw_rect(Rect2(p + Vector2(0, 4), Vector2(roundf(W * u.energy / 100.0), 1)), Color("f0a92e") if u.energy < 100.0 else (Color("ff7a1f") if int(v.clock * 8.0) % 2 == 0 else Color("ffd84d")))
 		if u.captain: draw_texture(Art.icon("s_crown"), p + Vector2(roundf(W * 0.5) - 6, -13))

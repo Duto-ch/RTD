@@ -108,7 +108,7 @@ class CampHit extends Control:         # 머리 위 이름표와 고르기
 		for a: Actor in hub.stage.get_children():
 			if a.is_queued_for_deletion(): continue
 			var m: Dictionary = a.u.info; var p := a.position - position + Vector2(0, -float(Art.J.chars[m.cls].top) * 3.0 - 8.0); var on: bool = a == over or hub.sel == m; var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			if on: draw_rect(Rect2((p - Vector2(w * 0.5 + 4, 11)).round(), Vector2(w + 8, 14)), Color("e8702a"))
+			if on: draw_rect(Rect2((p - Vector2(w * 0.5 + 4, 11)).round(), Vector2(w + 8, 14)), Color("a2331f"))
 			draw_string_outline(f, (p - Vector2(w * 0.5, 0)).round(), m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, UI.INK); draw_string(f, (p - Vector2(w * 0.5, 0)).round(), m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UI.CREAM)
 			if hub.c.can_level(m): draw_texture(Art.icon("s_up"), (p + Vector2(-5, -25 + sin(Time.get_ticks_msec() * 0.006) * 2.0)).round())
 			elif m.uid == hub.c.d.captain: draw_texture(Art.icon("s_crown"), (p + Vector2(-6, -21)).round())
@@ -191,7 +191,7 @@ func _league() -> void:
 	if k.is_empty(): UI.label(p, "승격하면 하나씩 고름", Rect2(12, 196, 200, 12), "s", UI.SUB)
 	for i in k.size(): var R: Dictionary = Clubs.RELICS[k[i]]; var s := UI.panel(p, Rect2(10 + i * 66, 194, 64, 48), "panel_in"); UI.image(s, Art.icon(R.icon), Vector2(20, 3)); UI.label(s, R.name, Rect2(0, 32, 64, 11), "xs", UI.INK, HORIZONTAL_ALIGNMENT_CENTER); s.mouse_filter = MOUSE_FILTER_PASS; s.tooltip_text = R.desc
 	for i in 4:
-		var x := 14.0 + i * 100.0; var won: bool = i < c.d.league; UI.label(p, Clubs.LEAGUES[i].name, Rect2(x, 252, 92, 20), "b", UI.ORANGE if i == c.d.league else (UI.GOOD if won else Color("c4b8c0")), HORIZONTAL_ALIGNMENT_CENTER)
+		var x := 14.0 + i * 100.0; var won: bool = i < c.d.league; UI.label(p, Clubs.LEAGUES[i].name, Rect2(x, 252, 92, 20), "b", UI.ORANGE if i == c.d.league else (UI.GOOD if won else Color("a18a66")), HORIZONTAL_ALIGNMENT_CENTER)
 		if i < 3: UI.label(p, "▶", Rect2(x + 88, 252, 14, 20), "s", UI.SUB)
 
 # ---------------------------------------------------------------- 사건
