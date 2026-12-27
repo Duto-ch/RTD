@@ -3,8 +3,10 @@ extends RefCounted
 ## 한 경기의 규칙. step() 을 DT 마다 부르면 진행되고, 일어난 일은 events 에 쌓인다(화면·소리가 읽고 비움).
 ## 좌표는 화면(640x360) 그대로, 발 위치 기준. 세로는 원근 때문에 1.25배 멀게 잰다.
 const DT := 1.0 / 30.0
-const CENTER := Vector2(320, 224)
-const FIELD := Vector2(284, 84)
+const WORLD := Vector2(1280, 544)      # 경기장 전체. 화면(640x360)보다 넓어 카메라가 따라다닌다
+const CENTER := Vector2(640, 300)
+const FIELD := Vector2(570, 132)
+const START := Vector2(640, 268)       # 두 팀이 마주 서는 곳. 관중석이 보이게 가운데보다 조금 위
 const YK := 1.25
 const STORM := 55.0           # 이 시간이 지나면 모래폭풍 — 모두 점점 큰 피해
 const CHEER_BAR := 100.0
@@ -37,7 +39,7 @@ static func slot_pos(team: int, slot: int) -> Vector2:
 	var side := -1.0 if team == 0 else 1.0
 	@warning_ignore("integer_division")
 	var col := slot / 4
-	return CENTER + Vector2(side * (62.0 + col * 50.0 + (slot % 2) * 8.0), (slot % 4 - 1.5) * 42.0)
+	return START + Vector2(side * (172.0 + col * 64.0 + (slot % 2) * 10.0), (slot % 4 - 1.5) * 42.0)
 
 func spawn(m: Dictionary, team: int, p: Vector2) -> BUnit:
 	var u := BUnit.new().setup(m, team, _id); _id += 1
@@ -153,7 +155,7 @@ func _brain(u: BUnit) -> void:
 	elif d > gap:
 		want = (u.target.pos - u.pos).normalized()
 		# 수비: 초반에는 자리를 지키며 상대가 오기를 기다린다
-		if teams[u.team].stance == "hold" and time < 7.0 and u.taunt <= 0.0 and u.cls != "rogue" and d > gap + 34.0:
+		if teams[u.team].stance == "hold" and time < 8.0 and u.taunt <= 0.0 and u.cls != "rogue" and d > gap + 34.0:
 			want = (u.home - u.pos) / 18.0; want = want.limit_length(1.0)
 	elif u.ranged() and u.kite_cd <= 0.0 and u.state != BUnit.WIND:
 		for o in foes(u):
@@ -170,7 +172,7 @@ func _spread(u: BUnit) -> Vector2:
 		if m == u: continue
 		var d := dist(m.pos, u.pos)
 		if d < 38.0 and d > 0.01: v += (u.pos - m.pos) / d * (1.0 - d / 38.0) * 1.5
-	return v + (CENTER - u.pos) * Vector2(0.0008, 0.004)      # 벽에 붙은 싸움을 가운데로 살살 끈다
+	return v + (START - u.pos) * Vector2(0.0004, 0.004)      # 벽에 붙은 싸움을 가운데로 살살 끈다
 
 func _away(u: BUnit) -> Vector2:
 	var v := Vector2.ZERO
@@ -200,7 +202,7 @@ func _pick(u: BUnit) -> BUnit:
 		match aim:
 			"weak": s += o.ratio() * 80.0 + o.hp * 0.02
 			"back": s += (-75.0 if u.ranged() else -30.0) if o.reach > 80.0 else 0.0
-			"captain": s += (-85.0 if u.ranged() else -34.0) if o.captain or o.def.get("boss", false) else 0.0
+			"captain": s += (-60.0 if u.ranged() else -24.0) if o.captain or o.def.get("boss", false) else 0.0
 		if s < bs: bs = s; best = o
 	return best
 

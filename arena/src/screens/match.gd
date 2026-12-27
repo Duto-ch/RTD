@@ -2,6 +2,7 @@ class_name MatchScreen
 extends Control
 ## 경기 한 판: 마주 서기(내기) → 전투 → 정산. 창을 닫아도 정산 전에는 저장이 바뀌지 않는다
 const SPOT := [Vector2(238, 236), Vector2(186, 262), Vector2(150, 226), Vector2(104, 266), Vector2(64, 232)]
+const MID := Vector2(-320, 0)          # 넓은 경기장 그림의 가운데 부분
 var main: Node
 var c: Career
 var foe: Dictionary
@@ -13,8 +14,8 @@ var sum := {}
 var mvp := {}
 
 func open() -> void:
-	c = Game.c; foe = c.opponent(); Sfx.music("ready"); UI.image(self, Art.tex("arenas/" + c.arena()), Vector2.ZERO, 2.0)
-	var crowd := Crowd.new().setup(c.arena(), [c.d.club, _foe_col()], 0.95); crowd.scale = Vector2(2, 2); add_child(crowd); _crowd = crowd
+	c = Game.c; foe = c.opponent(); Sfx.music("ready"); UI.image(self, Art.tex("arenas/" + c.arena()), MID, 2.0)
+	var crowd := Crowd.new().setup(c.arena(), [c.d.club, _foe_col()], 0.95); crowd.scale = Vector2(2, 2); crowd.position = MID; add_child(crowd); _crowd = crowd
 	for k in 2:
 		var us: Array = (c.lineup() if k == 0 else foe.units).duplicate(); us.sort_custom(func(a, b): return _lead(a) > _lead(b))
 		for i in us.size(): var s: Vector2 = SPOT[i]; var boss: bool = Classes.LIST[us[i].cls].get("boss", false); add_child(Actor.make(us[i], c.d.club if k == 0 else _foe_col(), s if k == 0 else Vector2(640 - s.x, s.y), 3.0, 1.0 if k == 0 else -1.0)) if not boss else add_child(Actor.make(us[i], _foe_col(), Vector2(400, 250), 4.0, -1.0))
@@ -54,7 +55,7 @@ func _result() -> void:
 	main.wipe.run(func(): view.queue_free(); s.close(); _table())
 
 func _table() -> void:
-	Sfx.music("camp"); UI.image(self, Art.tex("arenas/" + Clubs.LEAGUES[sum.league].arena), Vector2.ZERO, 2.0); var d := ColorRect.new(); d.color = Color(0.16, 0.08, 0.2, 0.5); d.size = size; add_child(d)
+	Sfx.music("camp"); UI.image(self, Art.tex("arenas/" + Clubs.LEAGUES[sum.league].arena), MID, 2.0); var d := ColorRect.new(); d.color = Color(0.16, 0.08, 0.2, 0.5); d.size = size; add_child(d)
 	UI.label(self, "승리!" if sum.win else "패배…", Rect2(0, 6, 640, 44), "huge", Color("ffd84d") if sum.win else Color("c4c0dc"), HORIZONTAL_ALIGNMENT_CENTER, UI.INK)
 	var p := UI.panel(self, Rect2(14, 54, 400, 258)); UI.label(p, "활약", Rect2(12, 7, 60, 16), "h"); UI.label(p, "준 피해", Rect2(158, 10, 60, 12), "s", UI.SUB); UI.label(p, "맞은 피해·회복", Rect2(232, 10, 90, 12), "s", UI.SUB); UI.label(p, "경험치", Rect2(318, 10, 60, 12), "s", UI.SUB)
 	var top := 1.0; for u in sum.units: top = maxf(top, maxf(u.dealt, u.taken + u.healed))

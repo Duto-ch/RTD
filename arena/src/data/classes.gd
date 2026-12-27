@@ -72,5 +72,6 @@ const LIST := {
 		"kind": "melee", "arc": 1.7, "wind": 0.42, "weapon": "warhammer", "hold": "swing",
 		"skill": "왕의 포효", "desc": "적을 밀쳐내고 아군을 북돋움", "pas": "아군이 쓰러질 때마다 강해짐"},
 }
+const MEN := ["hammer", "crossbow", "storm", "bard"]      # 나머지 직업은 모두 여캐 (사용자 결정 2026-12-27: 남캐는 적게)
 const HIRE: Array[String] = ["guard", "sword", "berserk", "spear", "hammer", "monk", "rogue", "duelist", "archer",
 	"crossbow", "bomber", "trapper", "pyro", "cryo", "storm", "priest", "bard", "necro"]

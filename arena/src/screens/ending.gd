@@ -7,7 +7,7 @@ var t := 0.0
 var bits := Crowd.new()
 
 func open() -> void:
-	var win: bool = c.d.over == "win"; Sfx.music("title" if win else "camp"); UI.image(self, Art.tex("arenas/crown" if win else "arenas/camp"), Vector2.ZERO, 2.0)
+	var win: bool = c.d.over == "win"; Sfx.music("title" if win else "camp"); UI.image(self, Art.tex("arenas/crown" if win else "arenas/camp"), Vector2(-320 if win else 0, 0), 2.0)
 	if not win: var d := ColorRect.new(); d.color = Color(0.12, 0.08, 0.25, 0.55); d.size = size; add_child(d)
 	var us: Array = c.d.roster.duplicate(); us.sort_custom(func(a, b): return a.uid == c.d.captain or a.mvp > b.mvp and b.uid != c.d.captain)
 	for i in mini(us.size(), 7):

@@ -20,7 +20,7 @@ CLUB = dict(teal=HEX("6fe3cf 21a39f 14697c"), coral=HEX("ffa07c ec5450 a92c50"),
 FIX = dict(g="ffd84d", G="c98526", l="b9743f", L="7a4630", q="f1f5ff", r="b2bed6", t="6f7b9c", u="fffaf0", v="cfc4d0", n="8a4d35", N="5b2f2b", R="ea4343",
            P="a8455a", f="a5683f", F="6f412f", k="000000", B="8fe0ff", Y="fff08a", O="f0843a", V="b46cff", w="ffffff")
 OUT = "0c0810"
-LOOK = dict(guard="gold light blue", sword="brown light green", berserk="orange light blue", spear="gold light blue", hammer="dark light brown", monk="dark tan brown", rogue="silver light red",
+LOOK = dict(guard="gold light blue", sword="pink light green", berserk="orange light blue", spear="gold light blue", hammer="dark light brown", monk="dark light brown", rogue="silver light red",
             duelist="red light green", archer="brown light green", crossbow="brown light gold", bomber="orange light blue", trapper="dark dark gold", pyro="flame light red", cryo="silver pale blue",
             storm="white light blue", priest="brown light violet", bard="dark dark green", necro="violet pale violet", skeleton="white light red",
             puppet="gold light gold", beast="dark tan red", queen="silver pale blue", king="orange tan gold")
@@ -65,7 +65,7 @@ def frames(cid):
     head, torso = grid(d["head"]), grid(d["torso"]); T = raw(torso); hh, th = len(head), len(torso)
     fw, fh, bx, fx = (3, 3, 6, 13) if boss else (2, 2, 5, 8)
     if cid == "queen": fw, fh, bx, fx = 2, 1, 8, 14
-    a, b = ("uu" if cid == "skeleton" else "nN"); cx = bx+(fx+fw-bx)/2; ox = int(S/2-cx); base = S-4      # base = 발바닥 아래 줄
+    a, b = "uu" if cid == "skeleton" else d.get("legs", "nN"); cx = bx+(fx+fw-bx)/2; ox = int(S/2-cx); base = S-4      # base = 발바닥 아래 줄
     H = {k: raw(face(head, shut=k == "shut", wow=k == "wow")) for k in ("open", "shut", "wow")}
     def pose(hx=0, hy=0, tx=0, ty=0, B=(0, 0), F=(0, 0), eye="open"):
         c = np.full((S, S), -1, np.int8); ty0 = base-fh-th+ty

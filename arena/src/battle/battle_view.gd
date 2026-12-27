@@ -13,16 +13,22 @@ var acc := 0.0; var speed := 0; var freeze := 0.0; var slow := 1.0; var shake :=
 var phase := "intro"; var intro := 0.0; var out_t := 0.0; var paused := false
 var auto := true                      # false = 대장을 직접 조종
 var texts: Array[Dictionary] = []
+var nums := {}                        # 사람마다 지금 떠 있는 피해 숫자
 var timer_l: Label; var bars := []; var cheer_bar: UI.Bar; var shouts := []; var speed_b: Button; var auto_b: Button; var foe_cheer: UI.Bar; var cheer_l: Label
 var storm := 0.0
+const VIEW := Vector2(640, 360)
+var eye := BattleSim.START            # 카메라가 보는 곳 (시뮬 좌표)
+var pan := 0.0                         # 손으로 화면을 옮긴 뒤 자동으로 돌아가기까지 남은 시간
+var off := Vector2.ZERO                # 화면 왼쪽 위의 시뮬 좌표
+var map: Map
 
 func begin(s: BattleSim, i: Dictionary) -> void:
 	sim = s; info = i; size = Vector2(640, 360); mouse_filter = MOUSE_FILTER_PASS
 	var box := SubViewportContainer.new(); box.stretch = true; box.stretch_shrink = 2; box.size = Vector2(640, 360); box.mouse_filter = MOUSE_FILTER_IGNORE; add_child(box)
 	world = SubViewport.new(); world.handle_input_locally = false; box.add_child(world); world.add_child(cam)
-	var bg := Sprite2D.new(); bg.texture = Art.tex("arenas/" + info.arena); bg.centered = false; bg.region_enabled = true; bg.region_rect = Rect2(-8, -8, 336, 196); bg.position = Vector2(-8, -8); bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; cam.add_child(bg)
+	var bg := Sprite2D.new(); bg.texture = Art.tex("arenas/" + info.arena); bg.centered = false; bg.region_enabled = true; bg.region_rect = Rect2(Vector2(-8, -8), BattleSim.WORLD * 0.5 + Vector2(16, 16)); bg.position = Vector2(-8, -8); bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR; cam.add_child(bg)
 	crowd = Crowd.new().setup(info.arena, info.clubs, info.get("fill", 0.95)); cam.add_child(crowd)
-	for b in {"sand": [[7, 63], [50, 50], [270, 50], [313, 63]], "harbor": [[7, 78], [50, 70], [270, 70], [313, 78]], "crown": [[7, 65], [49, 55], [270, 55], [313, 65]], "village": [[60, 57], [263, 57]]}[info.arena]:
+	for b in Crowd.SEATS[info.arena].fire:
 		cam.add_child(Fx.make("brazier", Vector2(b[0], b[1])))
 	mid.y_sort_enabled = true
 	for n in [ground, mid, air]: cam.add_child(n)
@@ -36,7 +42,13 @@ func fx(n: String, p: Vector2, o := {}, layer: Node2D = null) -> Fx:
 	var f := Fx.make(n, p * 0.5, o); (air if layer == null else layer).add_child(f); return f
 func chest(u: BUnit) -> Vector2: return u.pos - Vector2(0, 16.0 + views[u.id].z * 2.0 if not u.def.get("boss", false) else 26.0)
 func text(p: Vector2, s: String, col: Color, k := "b", life := 0.75) -> void:
-	texts.append({"p": p + Vector2(randf_range(-5, 5), 0), "s": s, "c": col, "k": k, "t": 0.0, "life": life, "vx": randf_range(-14, 14)})
+	# 떠 있는 글자와 겹치면 그 위 칸으로 올린다
+	var w := maxf(26.0, UI.font(k).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fsize(k)).x); p.x += randf_range(-5, 5)
+	for i in 5:
+		var hit := texts.filter(func(o): return absf(o.p.x - p.x) < (o.w + w) * 0.5 and absf(o.p.y - p.y) < 13.0)
+		if hit.is_empty(): break
+		p.y = hit[0].p.y - 13.0
+	texts.append({"p": p, "w": w, "s": s, "c": col, "k": k, "t": 0.0, "life": life, "vx": randf_range(-6, 6)})
 
 # ---------------------------------------------------------------- 화면 틀
 func _hud() -> void:
@@ -48,6 +60,7 @@ func _hud() -> void:
 		if i == 1: b.scale.x = -1.0; b.position.x += b.size.x
 	var t := UI.panel(hud, Rect2(298, 2, 44, 31)); timer_l = UI.label(t, "0", Rect2(0, 0, 44, 28), "h", UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 	foe_cheer = UI.bar(hud, Rect2(476, 31, 84, 5), 0.0, Color("ffb03a"))
+	map = Map.new(); map.v = self; map.position = Vector2(572, 3); map.size = Vector2(65, 29); map.tooltip_text = "누르면 그곳을 봄 · 방향키나 끌기로도 화면 이동"; hud.add_child(map)
 	# 우리 편 카드
 	var mine := sim.units.filter(func(u): return u.team == 0); var x0 := 6.0
 	for u in mine:
@@ -63,6 +76,15 @@ func _hud() -> void:
 	speed_b = UI.button(hud, "%d배속" % int(SPD[speed]), Rect2(552, 333, 40, 24), func(): speed = (speed + 1) % SPD.size(); speed_b.text = "%d배속" % int(SPD[speed]), "white", "", "s")
 	UI.button(hud, "멈춤", Rect2(595, 333, 40, 24), func(): paused = not paused, "white", "", "s")
 	auto_b = UI.button(hud, "", Rect2(552, 308, 83, 24), _toggle, "gold", "", "s"); _auto_label(); hud.modulate.a = 0.0
+	if info.get("hint", false): _hint()
+
+## 첫 경기 안내 — 읽는 동안 멈춰 두고, 누르면 이어서 싸운다
+func _hint() -> void:
+	paused = true; hud.modulate.a = 1.0; var p := UI.panel(self, Rect2(150, 96, 340, 158)); UI.label(p, "싸움은 저절로 돼!", Rect2(0, 8, 340, 20), "h", UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
+	var y := 32.0
+	for t in [["s_horn", "환호가 차면 [1] 돌격 · [2] 버텨 · [3] 집중 중 하나를 외칠 수 있어"], ["s_crown", "[C]를 누르면 대장을 직접 조종해. 이동 WASD, 공격 왼쪽 클릭, 필살 오른쪽 클릭, 구르기 Space"], ["s_star", "경기장이 넓어! 방향키나 끌기, 오른쪽 위 지도로 다른 곳을 볼 수 있어"]]:
+		UI.image(p, Art.icon(t[0]), Vector2(14, y + 1)); UI.para(p, t[1], Rect2(34, y, 292, 28), "s", UI.INK); y += 30.0
+	UI.button(p, "좋아", Rect2(130, 126, 80, 24), func(): paused = false; p.queue_free(), "orange")
 
 func _cap() -> BUnit:
 	for u in sim.units: if u.team == 0 and u.captain: return u
@@ -86,18 +108,22 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_TAB: speed_b.pressed.emit()
 			KEY_SPACE: sim.input.dodge = not auto
 			KEY_E, KEY_Q: sim.input.skill = not auto
+	elif e is InputEventMouseMotion and auto and e.button_mask & MOUSE_BUTTON_MASK_LEFT: look(eye - e.relative)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: sim.input.skill = not auto
 
-func _drive() -> void:
+func _keys() -> Vector2:
 	var m := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	for k in [[KEY_A, Vector2.LEFT], [KEY_D, Vector2.RIGHT], [KEY_W, Vector2.UP], [KEY_S, Vector2.DOWN]]: if Input.is_physical_key_pressed(k[0]): m += k[1]
-	sim.input.move = m.limit_length(1.0); sim.input.aim = get_global_mouse_position(); sim.input.attack = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	return m.limit_length(1.0)
+
+func _drive() -> void:
+	sim.input.move = _keys(); sim.input.aim = get_global_mouse_position() + off; sim.input.attack = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 # ---------------------------------------------------------------- 매 순간
 func _process(dt: float) -> void:
 	if sim == null: return
 	clock += dt; var g = 0.0 if paused else dt * slow * (SPD[speed] if phase == "fight" else 1.0)
-	if phase == "intro": _intro(dt)
+	if phase == "intro" and not paused: _intro(dt)
 	freeze = maxf(0.0, freeze - dt)
 	if freeze > 0.0: g = 0.0
 	if phase == "fight":
@@ -107,25 +133,50 @@ func _process(dt: float) -> void:
 		var v: UnitView = views[id]; v.tick(g if phase != "intro" else dt)
 		if v.fade <= 0.0 and v.u.life >= 0.0: v.queue_free(); views.erase(id)
 	for s in shots.values(): _shot_tick(s, g)
-	crowd.tick(g if g > 0.0 else dt * 0.2); shake = maxf(0.0, shake - dt * 14.0)
-	cam.position = Vector2(randf_range(-shake, shake), randf_range(-shake, shake)).round() if shake > 0.4 else Vector2.ZERO
+	crowd.tick(g if g > 0.0 else dt * 0.2); shake = maxf(0.0, shake - dt * 14.0); _camera(dt)
+	cam.position = -off * 0.5 + (Vector2(randf_range(-shake, shake), randf_range(-shake, shake)).round() if shake > 0.4 else Vector2.ZERO)
 	for t in texts: t.t += dt
 	texts = texts.filter(func(t): return t.t < t.life)
 	over.queue_redraw(); _hud_tick(dt)
 	if phase == "out":
 		out_t += dt
 		if out_t > 0.5: slow = minf(1.0, slow + dt)
-		if randf() < dt * 5.0: crowd.confetti(Vector2(randf_range(60, 260), 20), 8); crowd.cheer(0.2)
+		if randf() < dt * 5.0: crowd.confetti(Vector2(off.x * 0.5 + randf_range(40, 280), 26), 8); crowd.cheer(0.2)
 		if out_t > 3.4: phase = "over"; done.emit(sim.winner)
+
+## 싸움이 벌어지는 곳을 따라간다. 직접 조종이면 대장, 방향키·끌기·작은 지도로 옮기면 잠시 그 자리
+func _camera(dt: float) -> void:
+	pan -= dt; var k := _keys() if auto else Vector2.ZERO
+	if k != Vector2.ZERO and phase == "fight": look(eye + k * 620.0 * dt)
+	if pan <= 0.0:
+		var to := _focus(); eye = eye.lerp(to, 1.0 - exp(-dt * (6.0 if phase == "intro" or not auto else 3.2)))
+	# 싸우는 사람이 화면 아래쪽 2/3 에 오게 — 위로 관중석이 보인다
+	off = ((eye - Vector2(320, 250)).clamp(Vector2.ZERO, BattleSim.WORLD - VIEW) * 0.5).round() * 2.0
+
+func look(p: Vector2) -> void:
+	eye = p.clamp(Vector2(320, 250), BattleSim.WORLD - Vector2(320, 110)); pan = 2.5
+
+func _focus() -> Vector2:
+	if phase == "intro": return BattleSim.START + Vector2(300.0 if intro < 1.0 else (-300.0 if intro < 1.95 else 0.0), 0)
+	var c := _cap()
+	if not auto and c != null and c.alive(): return c.pos + (get_global_mouse_position() - VIEW * 0.5) * Vector2(0.35, 0.2)
+	var s := Vector2.ZERO; var n := 0.0
+	for u in sim.units:
+		if not u.alive() or (phase == "out" and u.team != sim.winner): continue
+		var w := 1.0 if u.life < 0.0 else 0.4
+		if u.captain and u.team == 0: w += 1.0
+		if u.state != BUnit.IDLE: w += 0.6
+		s += u.pos * w; n += w
+	return s / n if n > 0.0 else eye
 
 func _intro(dt: float) -> void:
 	var was := intro; intro += dt
 	for v: UnitView in views.values():
-		var side := -1.0 if v.u.team == 0 else 1.0; var k := clampf((intro - 0.1 - v.u.id % 5 * 0.08) / 0.9, 0.0, 1.0)
+		var side := -1.0 if v.u.team == 0 else 1.0; var k := clampf((intro - (0.0 if v.u.team == 1 else 0.85) - v.u.id % 5 * 0.08) / 0.9, 0.0, 1.0)
 		v.u.pos = v.u.home + Vector2(side * 260.0 * (1.0 - k), 0)
-	hud.modulate.a = clampf((intro - 0.6) * 3.0, 0.0, 1.0)
-	if was < 1.25 and intro >= 1.25: banner("준비…", Color("fffdf7"), 0.7); Sfx.play("ready")
-	if was < 2.0 and intro >= 2.0: banner("시작!", Color("ffd84d"), 0.7); Sfx.play("gong"); crowd.cheer(0.9); phase = "fight"; shake = 3.0
+	hud.modulate.a = clampf((intro - 1.7) * 3.0, 0.0, 1.0)
+	if was < 2.1 and intro >= 2.1: banner("준비…", Color("fffdf7"), 0.7); Sfx.play("ready")
+	if was < 2.9 and intro >= 2.9: banner("시작!", Color("ffd84d"), 0.7); Sfx.play("gong"); crowd.cheer(0.9); phase = "fight"; shake = 3.0
 
 func _hud_tick(_dt: float) -> void:
 	timer_l.text = str(int(sim.time)); timer_l.add_theme_color_override("font_color", UI.BAD if sim.time > BattleSim.STORM - 10.0 else UI.INK)
@@ -151,7 +202,7 @@ func _on(e: Dictionary) -> void:
 		"swing": v.wind_total = e.wind; v.alt = not v.alt
 		"strike": _strike(u, v, e.target)
 		"hit": _hit(e, u, v)
-		"miss": text(chest(u), "회피", Color("c4f4ff"), "s"); Sfx.play("whoosh", -8.0)
+		"miss": if clock - v.dodged > 0.7: v.dodged = clock; text(chest(u) - Vector2(0, 8), "회피", Color("c4f4ff"), "s"); Sfx.play("whoosh", -8.0)
 		"block": fx("hit", chest(u) + Vector2(u.face * 14, 0)); Sfx.play("block", -8.0)
 		"parry": fx("parry", chest(u) + Vector2(u.face * 14, 0)); Sfx.play("parry", -4.0)
 		"counter": v.since = 0.0; fx("thrust", chest(u), {"dir": e.target.pos - u.pos}); freeze = maxf(freeze, 0.04)
@@ -186,7 +237,7 @@ func _on(e: Dictionary) -> void:
 		"death": _death(e, u, v)
 		"captain_down": banner("%s 대장 쓰러짐!" % ("우리" if u.team == 0 else "상대"), UI.BAD if u.team == 0 else Color("ffd84d"), 1.3, "사기가 꺾여 6초 동안 느려짐"); shake = 6.0; Sfx.play("gong", -4.0)
 		"shout": _shout_fx(e)
-		"cheer": crowd.cheer(clampf(e.n / 40.0, 0.12, 0.8)); if e.n >= 25.0: Sfx.play("cheer", -6.0); crowd.confetti(Vector2(100 if e.team == 0 else 220, 26), 10)
+		"cheer": crowd.cheer(clampf(e.n / 40.0, 0.12, 0.8)); if e.n >= 25.0: Sfx.play("cheer", -6.0); crowd.confetti(Vector2(off.x * 0.5 + (90 if e.team == 0 else 230), 30), 10)
 		"first": text(chest(u) - Vector2(0, 26), "첫 처치!", Color("ffd84d"), "b", 1.3)
 		"ready": if u.team == 0: fx("spark", chest(u) - Vector2(0, 16)); Sfx.play("ready_skill", -12.0)
 		"storm": banner("모래폭풍!", Color("ffb03a"), 1.4, "모두 계속 피해를 입음"); storm = 1.0; Sfx.play("wind")
@@ -207,7 +258,11 @@ func _hit(e: Dictionary, u: BUnit, v: UnitView) -> void:
 	v.flash = 0.07; v.hurt = 0.12 if e.kind != "proj" else 0.08; var at := chest(u) + Vector2(randf_range(-5, 5), randf_range(-6, 6))
 	var heavy: bool = e.dmg > u.maxhp * 0.12 or e.crit
 	fx("crit" if e.crit else ("hit" if e.src == null or e.src.cls != "cryo" else "hit_ice"), at)
-	if e.dmg > u.maxhp * 0.025: text(chest(u) - Vector2(0, 18), str(int(e.dmg)), Color("ffd84d") if e.crit else (Color("ffffff") if u.team == 1 else Color("ffb0a0")), "big" if e.crit else ("b" if heavy else "s"), 0.8 if e.crit else 0.6)
+	# 같은 사람이 연달아 맞으면 숫자 하나에 더한다 — 겹치면 아무것도 못 읽는다
+	var n: Dictionary = nums.get(u.id, {})
+	if not n.is_empty() and n.t < 0.3 and clock - n.born < 0.8: n.sum += e.dmg; n.crit = n.crit or e.crit; n.t = 0.0
+	else: text(chest(u) - Vector2(0, 18), "", Color.WHITE); n = texts[-1]; n.sum = e.dmg; n.crit = e.crit; n.born = clock; nums[u.id] = n
+	n.s = str(int(n.sum)); n.k = "big" if n.crit and n.sum > u.maxhp * 0.2 else ("h" if n.crit or n.sum > u.maxhp * 0.16 else "b"); n.c = Color("ffd84d") if n.crit else (Color("ffffff") if u.team == 1 else Color("ffb0a0"))
 	if heavy: v.pop(55.0); shake = maxf(shake, 2.0); freeze = maxf(freeze, 0.045 if e.crit else 0.02)
 	Sfx.play("crit" if e.crit else ("hit" if e.kind == "melee" else "hit_soft"), -5.0 if e.crit else -9.0)
 
@@ -274,7 +329,7 @@ func _finish(w: int) -> void:
 	phase = "out"; slow = 0.25; freeze = 0.25; shake = 6.0; crowd.cheer(1.0)
 	for v: UnitView in views.values(): if v.u.alive() and v.u.team == w: v.won = true; v.u.vel = Vector2.ZERO; v.u.stun = 0.0; v.u.ch = {}; v.u.state = BUnit.IDLE
 	banner("승리!" if w == 0 else "패배…", Color("ffd84d") if w == 0 else Color("c4c0dc"), 3.0); Sfx.music(""); Sfx.play("win" if w == 0 else "lose"); Sfx.play("cheer")
-	for i in 6: crowd.confetti(Vector2(60 + i * 40, 24), 14)
+	for i in 6: crowd.confetti(Vector2(off.x * 0.5 + 60 + i * 40, 30), 14)
 
 # ---------------------------------------------------------------- 작은 그리기 도구
 class Zap extends Node2D:            # 번개 줄기 · 갈고리 사슬
@@ -311,9 +366,22 @@ class Fall extends Sprite2D:         # 화살비 한 발
 class Ghost extends Sprite2D:        # 잔상
 	var life := 0.2
 	static func make(s: Sprite2D, l: float, c: Color) -> Ghost:
-		var g := Ghost.new(); g.texture = s.texture; g.hframes = s.hframes; g.vframes = s.vframes; g.frame = s.frame; g.centered = s.centered; g.offset = s.offset; g.flip_h = s.flip_h; g.life = l; g.position = s.global_position
+		var g := Ghost.new(); g.texture = s.texture; g.hframes = s.hframes; g.vframes = s.vframes; g.frame = s.frame; g.centered = s.centered; g.offset = s.offset; g.flip_h = s.flip_h; g.life = l; g.position = s.position
 		var m := ShaderMaterial.new(); m.shader = Art._shader; m.set_shader_parameter("flash", Color(c, 1.0)); g.material = m; g.modulate.a = 0.55; g.z_index = -1; g.scale = s.global_scale; return g
 	func _process(dt: float) -> void: life -= dt; if life <= 0.0: queue_free()
+
+class Map extends Control:           # 오른쪽 위 작은 지도
+	var v: BattleView
+	func _process(_d: float) -> void: queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed or e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT) and v.auto: v.look((e.position - Vector2(2, 2)) / (size - Vector2(4, 4)) * BattleSim.WORLD); accept_event()
+	func _draw() -> void:
+		var k := (size - Vector2(4, 4)) / BattleSim.WORLD
+		draw_rect(Rect2(Vector2.ZERO, size), UI.INK); draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("f3d9a4"))
+		draw_rect(Rect2(1, 1, size.x - 2, 7), Color("9a6a4a"))
+		for u in v.sim.units:
+			if u.alive(): var p := (u.pos * k + Vector2(1, 1)).round(); draw_rect(Rect2(p - Vector2.ONE, Vector2(5, 5) if u.captain else Vector2(4, 4)), UI.INK); draw_rect(Rect2(p, Vector2(3, 3) if u.captain else Vector2(2, 2)), Color("22b8a8") if u.team == 0 else Color("f04a3c"))
+		draw_rect(Rect2((v.off * k + Vector2(2, 2)).round() + Vector2(0.5, 0.5), (VIEW * k).round() - Vector2.ONE), Color.WHITE, false, 1.0)
 
 class Over extends Node2D:           # 체력 막대·피해 숫자·배너·필살 컷인 (UI 도트)
 	var v: BattleView; var ban := {}; var cut := {}
@@ -326,10 +394,12 @@ class Over extends Node2D:           # 체력 막대·피해 숫자·배너·필
 		if v.storm > 0.0:
 			draw_rect(Rect2(0, 0, 640, 360), Color(0.85, 0.55, 0.25, 0.16))
 			for i in 34: var x := fmod(i * 97.0 + v.clock * (420.0 + i * 13.0), 760.0) - 80.0; draw_rect(Rect2(roundf(x), (i * 53) % 320 + 20, 26 + i % 3 * 14, 2), Color(1.0, 0.86, 0.6, 0.5))
+		draw_set_transform(-v.off)
 		for w: UnitView in v.views.values(): _unit(w)
+		draw_set_transform(Vector2.ZERO)
 		for t in v.texts:
 			var k: float = t.t / t.life; var up := 20.0 * (1.0 - pow(1.0 - minf(k * 2.2, 1.0), 2.0)) + (5.0 if k < 0.1 else 0.0)
-			_txt(t.p + Vector2(t.vx * k, -up), t.s, t.k, t.c, 8 if t.k == "big" else 4)
+			var q: Vector2 = t.p - v.off + Vector2(t.vx * k, -up); q.y = maxf(q.y, 48.0); _txt(q, t.s, t.k, t.c, 8 if t.k == "big" else 4)
 		if not cut.is_empty(): _cutin()
 		if not ban.is_empty() and ban.t < ban.life: _banner()
 	func _unit(w: UnitView) -> void:

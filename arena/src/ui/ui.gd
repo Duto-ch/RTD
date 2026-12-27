@@ -68,7 +68,7 @@ static func face(par: Node, m: Dictionary, club: String, r: Rect2, sc := 2.0) ->
 	var top: float = Art.J.chars[m.cls].top; hero(c, m, club, Vector2(r.size.x * 0.5, 2.0 + minf(top, 30.0) * sc).round(), sc); return c
 
 static func bar(par: Node, r: Rect2, v: float, col: Color, back := Color("4a3a55")) -> Control:
-	var b := Bar.new(); b.position = r.position; b.size = r.size; b.value = clampf(v, 0.0, 1.0); b.col = col; b.back = back; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(b); return b
+	var b := Bar.new(); b.position = r.position; b.size = r.size; b.value = clampf(v, 0.0, 1.0); b.ghost = b.value; b.col = col; b.back = back; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(b); return b
 
 class Bar extends Control:
 	var value := 1.0: set = _set_v

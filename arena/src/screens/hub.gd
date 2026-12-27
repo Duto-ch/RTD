@@ -52,7 +52,7 @@ func _bars() -> void:
 	var go := UI.button(bars, "경기장으로" if ok else "편성 %d/%d명" % [c.lineup().size(), c.size()], Rect2(470, 326, 162, 32), func(): Game.save(); main.go(func(): return MatchScreen.new()), "orange", "", "h"); go.disabled = not ok
 
 func _coach() -> void:
-	c.d.tut[tab] = true; var p := UI.panel(bars, Rect2(60, 262, 366, 58)); p.z_index = 20; UI.face(p, {"cls": "bard", "look": {}}, "gold", Rect2(8, 8, 40, 40), 2.0)
+	c.d.tut[tab] = true; var p := UI.panel(bars, Rect2(60, 262, 366, 58)); p.z_index = 20; UI.face(p, {"cls": "bomber", "look": {}}, "gold", Rect2(8, 8, 40, 40), 2.0)
 	UI.para(p, COACH[tab], Rect2(54, 9, 262, 44), "s"); var b := UI.button(p, "좋아", Rect2(320, 28, 40, 24), func(): p.queue_free(), "teal", "", "s"); b.mouse_filter = MOUSE_FILTER_STOP
 
 # ---------------------------------------------------------------- 오른쪽 판

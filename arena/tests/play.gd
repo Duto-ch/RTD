@@ -28,7 +28,7 @@ func _ready() -> void:
 		if await press("레벨 업"): continue
 		await press("시장"); for i in c.d.market.size(): if c.value(c.d.market[i]) < c.d.money - 60: main.cur._pick(c.d.market[i], "buy"); await press("고용"); break
 		await press("편성"); await press("좋아"); await press("추천 배치")
-		var before := [c.d.season, c.d.round, c.d.boss]; assert(await press("경기장으로")); await wait(3.0); assert(await press("경기 시작")); var t := 0.0
+		var before := [c.d.season, c.d.round, c.d.boss]; assert(await press("경기장으로")); await wait(3.0); assert(await press("경기 시작")); await press("좋아"); var t := 0.0
 		while main.cur is MatchScreen and main.cur.sum.is_empty() and t < 200.0: await wait(0.5); t += 0.5
 		assert(t < 200.0, "경기가 끝나지 않음"); await wait(2.0); assert(await press("계속")); games += 1; log_.append("%s→%s" % [before, [c.d.season, c.d.round, c.d.boss]])
 	print("끝까지 해 봄: %d경기, " % games, " ".join(log_), " 돈 ", Game.c.d.money if Game.c != null else "-"); var d := var_to_str(Game.c.d); assert(Game.load_save() and Game.c.d.roster.size() > 0); print("저장 다시 읽기: ", "같음" if var_to_str(Game.c.d) == d else "다름"); Game.clear(); get_tree().quit()

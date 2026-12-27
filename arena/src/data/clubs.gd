@@ -7,7 +7,7 @@ const LEAGUES := [
 	{"name": "왕관 리그", "arena": "crown", "size": 5, "level": 4.4, "boss": "king", "boss_name": "사자왕", "prize": 330, "line": "단 하나의 왕관"},
 ]
 const LIST := [
-	[{"name": "건초더미단", "club": "gold", "pool": ["spear", "archer", "guard", "bard"], "stance": "even", "aim": "near", "motto": "농사 끝나고 모인 마을 청년들"},
+	[{"name": "건초더미단", "club": "gold", "pool": ["spear", "archer", "guard", "bard"], "stance": "even", "aim": "near", "motto": "농사 끝나고 모인 마을 친구들"},
 	 {"name": "초록 두건", "club": "leaf", "pool": ["archer", "trapper", "crossbow", "rogue"], "stance": "hold", "aim": "back", "motto": "멀리서 쏘고 뒤를 노린다"},
 	 {"name": "종탑 수도회", "club": "slate", "pool": ["monk", "priest", "guard", "hammer"], "stance": "hold", "aim": "near", "motto": "버티고 또 버틴다"},
 	 {"name": "붉은 이빨", "club": "coral", "pool": ["berserk", "sword", "duelist", "spear"], "stance": "charge", "aim": "near", "motto": "앞만 보고 달려온다"},
@@ -28,7 +28,8 @@ const LIST := [
 	 {"name": "푸른 사자단", "club": "royal", "pool": ["sword", "guard", "berserk", "priest", "crossbow", "bard"], "stance": "even", "aim": "captain", "motto": "사자왕의 직속 부대"},
 	 {"name": "태양 성가대", "club": "gold", "pool": ["priest", "bard", "monk", "hammer", "storm", "guard"], "stance": "even", "aim": "near", "motto": "쓰러지지 않는 노래"}],
 ]
-const NAMES := ["하루", "미나", "도치", "루카", "보리", "세나", "카이", "토토", "니코", "엘", "아토", "비비", "가온", "라임", "모모", "단비", "제롬", "소피", "휴고", "나래", "버들", "코코", "마루", "이든", "포포", "슈슈", "테오", "리브", "하늬", "두리", "솔", "유자", "체리", "오르카", "핀", "로로", "다온", "메이", "잭", "바론", "릴리", "우주", "호두", "타미", "제나", "콩이", "벤", "아라", "레오", "망고", "시루", "누리", "달래", "펠릭스", "올가", "지노", "캐시", "봄", "율", "키키"]
+const NAMES := ["하루", "미나", "보리", "세나", "토토", "니코", "엘", "아토", "비비", "가온", "라임", "모모", "단비", "소피", "나래", "버들", "코코", "포포", "슈슈", "리브", "하늬", "두리", "솔", "유자", "체리", "오르카", "로로", "다온", "메이", "릴리", "우주", "호두", "제나", "콩이", "아라", "망고", "시루", "누리", "달래", "올가", "캐시", "봄", "율", "키키", "리나", "소라", "유나", "노엘", "세라", "마리", "하나", "이슬", "로제", "아리아", "민트", "사샤", "유리", "벨라", "피오나", "모란"]
+const NAMES_M := ["제롬", "휴고", "테오", "잭", "바론", "벤", "레오", "펠릭스", "지노", "이든", "핀", "카이", "루카", "도치", "타미", "마루"]
 const COLORS := {"teal": "청록", "coral": "산호", "royal": "파랑", "gold": "금빛", "violet": "보라", "leaf": "초록", "rose": "분홍", "slate": "은빛"}
 const RELICS := {
 	"drum": {"name": "전장의 북", "desc": "모두 기력 25로 시작", "icon": "horn"}, "iron": {"name": "무쇠 부적", "desc": "모두 최대 체력 +10%", "icon": "shield"},

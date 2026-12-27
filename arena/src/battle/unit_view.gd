@@ -18,6 +18,7 @@ var wind_total := 0.3
 var z := 0.0; var vz := 0.0          # 튀어 오른 높이
 var flash := 0.0
 var hurt := 0.0
+var dodged := -9.0                   # 마지막으로 "회피" 글자를 띄운 때
 var hold := "swing"
 var alt := false
 var aim_ang := 0.0

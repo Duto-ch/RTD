@@ -20,7 +20,7 @@ func start(name_: String, club: String, cls: String, seed_: int) -> Career:
 
 # ---------------------------------------------------------------- 용병
 func make(cls: String, level: int, talent := 0.0) -> Dictionary:
-	var used: Array = d.roster.map(func(m): return m.name) + d.market.map(func(m): return m.name); var names := Clubs.NAMES.filter(func(n): return not n in used)
+	var used: Array = d.roster.map(func(m): return m.name) + d.market.map(func(m): return m.name); var names := (Clubs.NAMES_M if cls in Classes.MEN else Clubs.NAMES).filter(func(n): return not n in used)
 	var m := {"uid": d.uid, "cls": cls, "name": names[rng.randi() % names.size()], "level": level, "xp": XP[level], "perks": [], "talent": talent if talent > 0.0 else snappedf(rng.randf_range(0.92, 1.1), 0.01), "cond": 80, "slot": -1, "look": {}, "wins": 0, "kills": 0, "mvp": 0}
 	d.uid += 1
 	# 같은 직업도 머리·눈·피부 색을 달리해 저마다 다른 사람으로 보이게
@@ -107,10 +107,10 @@ func new_season() -> void:
 	d.trained = false; fill_lineup(); restock(); _next_event()
 
 func _rival(c: Dictionary, col: String, lv: float) -> Dictionary:
-	var us := []; var pool: Array = c.pool.duplicate(); var n := size(); var names: Array = Clubs.NAMES.duplicate()
+	var us := []; var pool: Array = c.pool.duplicate(); var n := size(); var names: Array = Clubs.NAMES.duplicate(); var men: Array = Clubs.NAMES_M.duplicate()
 	while pool.size() > n: pool.remove_at(1 + rng.randi() % (pool.size() - 1))
 	for i in n:
-		var l := clampi(int(floorf(lv + (0.75 if i == 0 else 0.0) + rng.randf())), 1, 5); var m := make(pool[i % pool.size()], l, snappedf(rng.randf_range(0.93, 1.03) + d.league * 0.012, 0.01)); m.captain = i == 0; m.name = names.pop_at(rng.randi() % names.size()); us.append(m)
+		var l := clampi(int(floorf(lv + (0.75 if i == 0 else 0.0) + rng.randf())), 1, 5); var m := make(pool[i % pool.size()], l, snappedf(rng.randf_range(0.93, 1.03) + d.league * 0.012, 0.01)); m.captain = i == 0; var pick_: Array = men if m.cls in Classes.MEN else names; m.name = pick_.pop_at(rng.randi() % pick_.size()); us.append(m)
 	return {"name": c.name, "club": col, "motto": c.motto, "stance": c.stance, "aim": c.aim, "units": Bots.formation(us)}
 
 func boss_team() -> Dictionary:
@@ -120,7 +120,7 @@ func boss_team() -> Dictionary:
 	for c in tune[2]: us.append({"cls": c, "name": Classes.LIST[c].name, "level": lv, "perks": [], "talent": 1.0, "slot": [0, 2, 9, 10][i] if L.boss != "queen" else [0, 1, 2, 3][i], "look": {}, "hp_mul": 0.8, "atk_mul": 0.8}); i += 1
 	return {"name": L.boss_name, "club": ["violet", "coral", "royal", "gold"][d.league], "motto": "승격을 가로막는 문지기", "stance": "even", "aim": "near", "units": us}
 ## 우두머리: [체력 배율, 공격 배율, 부하]
-const BOSS := [[1.5, 1.2, ["skeleton", "skeleton"]], [2.3, 1.6, ["skeleton", "skeleton", "necro"]], [4.2, 2.3, ["guard", "guard", "cryo"]], [2.0, 1.35, ["guard", "spear", "priest", "archer"]]]
+const BOSS := [[1.75, 1.35, ["skeleton", "skeleton"]], [2.9, 1.95, ["skeleton", "skeleton", "necro"]], [5.6, 2.9, ["guard", "guard", "cryo"]], [2.0, 1.35, ["guard", "spear", "priest", "archer"]]]
 
 func opponent() -> Dictionary: return boss_team() if d.boss else d.rivals[d.round]
 func arena() -> String: return Clubs.LEAGUES[d.league].arena

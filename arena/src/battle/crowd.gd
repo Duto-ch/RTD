@@ -1,12 +1,16 @@
 class_name Crowd
 extends Node2D
 ## 관중석. 캐릭터 그림의 머리 쪽만 잘라 앉힌다. 환호가 크면 뛰고 색종이를 던진다
-## 자리 = [바닥 y, 시작 x, 끝 x] (전장 도트), 빈칸 = 깃발·기둥이 가리는 x 구간
+## 전장 도트 좌표. rows = 앉는 바닥 y, stands = 칸마다 [시작 x, 끝 x], fire = 화로 불꽃 자리
 const SEATS := {
-	"sand": {"rows": [[23, 60, 264], [31, 60, 264], [39, 60, 264]], "gap": [[96, 112], [206, 224]]},
-	"harbor": {"rows": [[38, 58, 266], [46, 58, 266], [54, 58, 266]], "gap": [[96, 111], [211, 226]]},
-	"crown": {"rows": [[23, 60, 262], [31, 60, 262], [39, 60, 262]], "gap": [[95, 116], [204, 226]]},
-	"village": {"rows": [[34, 80, 240], [47, 66, 258]], "gap": [[62, 82], [106, 126], [196, 216], [240, 258]]},
+	"sand": {"rows": [34, 41, 49], "stands": [[68, 127], [153, 220], [246, 308], [332, 403], [427, 497], [522, 585]],
+		"fire": [[12, 73], [61, 65], [142, 61], [235, 60], [320, 60], [416, 60], [509, 61], [627, 73]]},
+	"harbor": {"rows": [57, 64, 71], "stands": [[55, 121], [146, 210], [237, 306], [333, 402], [429, 493], [519, 584]],
+		"fire": [[11, 87], [54, 81], [135, 79], [224, 78], [319, 78], [416, 78], [505, 79], [585, 82], [628, 88]]},
+	"crown": {"rows": [37, 45, 55], "stands": [[66, 122], [153, 216], [250, 301], [341, 390], [424, 487], [517, 573]],
+		"fire": [[56, 67], [145, 66], [237, 65], [403, 67], [497, 67], [584, 70]]},
+	"village": {"rows": [49, 59], "stands": [[98, 135], [165, 218], [253, 300], [334, 388], [418, 468], [498, 542]],
+		"fire": [[74, 72], [171, 69], [235, 69], [320, 69], [404, 68], [483, 68], [566, 72]]},
 }
 var fans: Array[Dictionary] = []
 var hype := 0.12
@@ -16,18 +20,17 @@ var bits: Array[Dictionary] = []
 func setup(arena: String, clubs: Array, fill: float) -> Crowd:
 	var rng := RandomNumberGenerator.new(); rng.seed = hash(arena)
 	var hair: Array = Art.J.hair.keys(); var skin: Array = Art.J.skin.keys(); var eye: Array = Art.J.eye.keys()
-	for row in SEATS[arena].rows:
-		var x: float = row[1] + 7
-		while x < row[2]:
-			var ok := true
-			for g in SEATS[arena].gap: if x > g[0] - 4 and x < g[1] + 4: ok = false
-			if ok and rng.randf() < fill:
-				var cls: String = Classes.HIRE[rng.randi() % Classes.HIRE.size()]; var top: int = mini(Art.J.chars[cls].top, 20); var side := 0 if x < 160 else 1
-				var s := Sprite2D.new(); s.texture = Art.tex("chars/" + cls); s.region_enabled = true; s.centered = false; s.flip_h = x > 160
-				s.material = Art.mat(cls, {"hair": hair[rng.randi() % hair.size()], "skin": skin[rng.randi() % skin.size()], "eye": eye[rng.randi() % eye.size()]}, clubs[side] if rng.randf() < 0.75 else ["gold", "leaf", "rose", "slate"][rng.randi() % 4])
-				s.modulate = Color(0.86, 0.8, 0.88); add_child(s)
-				fans.append({"s": s, "x": roundf(x), "y": float(row[0]), "top": top, "p": rng.randf() * 6.0, "sp": rng.randf_range(0.8, 1.25), "side": side})
-			x += rng.randf_range(10.5, 13.5)
+	for y in SEATS[arena].rows:
+		for st in SEATS[arena].stands:
+			var x: float = st[0] + rng.randf_range(5.0, 8.0)
+			while x < st[1] - 4:
+				if rng.randf() < fill:
+					var cls: String = Classes.HIRE[rng.randi() % Classes.HIRE.size()]; var top: int = mini(Art.J.chars[cls].top, 20); var side := 0 if x < 320 else 1
+					var s := Sprite2D.new(); s.texture = Art.tex("chars/" + cls); s.region_enabled = true; s.centered = false; s.flip_h = x > 320
+					s.material = Art.mat(cls, {"hair": hair[rng.randi() % hair.size()], "skin": skin[rng.randi() % skin.size()], "eye": eye[rng.randi() % eye.size()]}, clubs[side] if rng.randf() < 0.75 else ["gold", "leaf", "rose", "slate"][rng.randi() % 4])
+					s.modulate = Color(0.86, 0.8, 0.88); add_child(s)
+					fans.append({"s": s, "x": roundf(x), "y": float(y), "top": top, "p": rng.randf() * 6.0, "sp": rng.randf_range(0.8, 1.25), "side": side})
+				x += rng.randf_range(10.5, 13.5)
 	return self
 
 func cheer(n: float) -> void: hype = minf(1.0, hype + n)
