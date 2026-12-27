@@ -32,7 +32,7 @@ func _ready() -> void:
 		var tw := g.create_tween().set_loops(); tw.tween_property(g, "modulate:a", randf_range(0.2, 0.28), randf_range(0.2, 0.5)); tw.tween_property(g, "modulate:a", randf_range(0.34, 0.42), randf_range(0.2, 0.6))
 	add_child(Ambient.new("tavern"))
 	floor_ = Node2D.new(); floor_.y_sort_enabled = true; add_child(floor_)
-	baron = UnitView.new(DB.FOES.baron.spr); baron.position = Vector2(594, 340); baron.face = -1; floor_.add_child(baron)
+	baron = UnitView.new(DB.FOES.baron.spr, 2.0); baron.position = Vector2(594, 340); baron.face = -1; floor_.add_child(baron)
 	ui = Control.new(); add_child(ui)
 	tip_box = Control.new(); add_child(tip_box)
 	Sfx.music("lobby")
@@ -147,7 +147,7 @@ func _contracts() -> void:
 		var bg := Sprite2D.new(); bg.centered = false; bg.texture = load("res://assets/bg/field_%s.png" % Field.bg_key(run, c)); bg.position = Vector2(-map.x, -212); win.add_child(bg)
 		var yard := Node2D.new(); yard.y_sort_enabled = true; win.add_child(yard)
 		for f in c.foes:
-			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 0.8 if d.spr.begins_with("img:") else 0.85 * minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
+			var d: Dictionary = DB.FOES[f.k]; var v := UnitView.new(d.spr, 2.0 if d.spr.begins_with("img:") else 0.85 * minf(1.35, d.get("sc", 1.0))); v.face = -1; v.fly = 6.0 if d.has("fly") else 0.0
 			v.position = Vector2(134 - f.c * 45 + (f.r % 2) * 8, maxf(54 if d.has("boss") else 0, 44 + f.r * 10)); yard.add_child(v)
 		var strip := ColorRect.new(); strip.position = Vector2(0, 78); strip.size = Vector2(166, 14); strip.color = Color(0.08, 0.04, 0.09, 0.72); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE; win.add_child(strip)
 		strip.add_child(UI.label(map.n, 9, UI.PAPER, Vector2(4, 1)))

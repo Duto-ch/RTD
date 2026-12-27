@@ -48,7 +48,7 @@ func _init(spr: String, scale_ := 1.0) -> void:
 		at = randf() * 1000
 	elif kind == "img":
 		tex = load("res://assets/chars/%s.png" % n); d = {w = tex.get_width(), h = tex.get_height(), n = 1, cols = 1, fps = 1.0, ax = tex.get_width() / 2, ay = tex.get_height()}
-		breathe = 0.03; height = d.h - 4.0; face0 = -1
+		breathe = 0.03; height = tex.get_image().get_used_rect().size.y; face0 = -1
 	else:
 		d = DB.pfx[n]; tex = load("res://assets/pfx/%s.png" % n); body.material = Fx.premul(); at = randf() * 1000
 		height = minf(44, d.ay * 0.8)
@@ -73,7 +73,7 @@ func _process(dt: float) -> void:
 	body.scale = Vector2(sc, sc) * squash * Vector2(1 - br * 0.6, 1 + br)
 
 func _draw() -> void:
-	var w := (11.0 if human else (22.0 if breathe else 14.0)) * sc * (0.75 if small else 1.0)
+	var w := (11.0 if human or breathe else 14.0) * sc * (0.75 if small else 1.0)
 	if ring.a > 0:
 		draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.42)); draw_circle(Vector2.ZERO, w + 3, Color(ring, ring.a * 0.35)); draw_arc(Vector2.ZERO, w + 3, 0, TAU, 28, ring, 1.6)
 	draw_set_transform(Vector2(0, -1), 0, Vector2(1, 0.36)); draw_circle(Vector2.ZERO, w * (1.0 - minf(0.4, lift / 60.0)), Color(0.05, 0.02, 0.1, 0.34))

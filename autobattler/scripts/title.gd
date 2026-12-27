@@ -27,8 +27,8 @@ func _ready() -> void:
 	var ids := DB.UNITS.keys(); ids.shuffle()
 	for i in CAMP.size():
 		var v := UnitView.new("char:" + ids[i]); v.position = CAMP[i]; v.face = 1 if CAMP[i].x < 462 else -1; row.add_child(v); crew.append(v)
-	var g := UnitView.new(DB.FOES.baron.spr); g.position = Vector2(700, 322); row.add_child(g)
-	var bub := UI.panel("bubble", Rect2(-48, -84, 96, 20), 4); bub.add_child(UI.label("이보게, 이자는?", 9, UI.INK, Vector2(0, 4), 96, 1)); bub.modulate.a = 0; g.add_child(bub)
+	var g := UnitView.new(DB.FOES.baron.spr, 2.0); g.position = Vector2(700, 322); row.add_child(g)
+	var bub := UI.panel("bubble", Rect2(-48, -76, 96, 20), 4); bub.add_child(UI.label("이보게, 이자는?", 9, UI.INK, Vector2(0, 4), 96, 1)); bub.modulate.a = 0; g.add_child(bub)
 	var tw := create_tween().set_loops(); tw.tween_interval(5.0)
 	tw.tween_callback(func(): g.position.x = 700; goal[g] = [590.0, 44.0]); tw.tween_interval(2.6); tw.tween_property(bub, "modulate:a", 1.0, 0.1); tw.tween_interval(0.5)
 	tw.tween_callback(func(): for v in crew: _startle(v)); tw.tween_interval(0.6)

@@ -16,8 +16,8 @@ func _ready() -> void:
 	for i in team.size():
 		var v := UnitView.new("char:" + team[i].id); v.position = Vector2(270 + (i - (team.size() - 1) / 2.0) * minf(38, 480.0 / team.size()), 336); row.add_child(v)
 		if clear: var tw := v.create_tween().set_loops(); tw.tween_interval(0.1 * i); tw.tween_callback(v.hop.bind(12.0, 0.4)); tw.tween_interval(0.9)
-	var g := UnitView.new(DB.FOES.baron.spr); g.face = -1; g.position = Vector2(590, 300); add_child(g)
-	var b := UI.panel("bubble", Rect2(478, 208, 116, 20), 4); b.add_child(UI.label("내, 내 장부가...!" if clear else "짐은 두고 나가게.", 9, UI.INK, Vector2(0, 4), 116, 1)); add_child(b); UI.pop(b, 0.6, 0.6)
+	var g := UnitView.new(DB.FOES.baron.spr, 2.0); g.face = -1; g.position = Vector2(590, 300); add_child(g)
+	var b := UI.panel("bubble", Rect2(478, 220, 116, 20), 4); b.add_child(UI.label("내, 내 장부가...!" if clear else "짐은 두고 나가게.", 9, UI.INK, Vector2(0, 4), 116, 1)); add_child(b); UI.pop(b, 0.6, 0.6)
 	Sfx.music(""); Sfx.play("clear" if clear else "lose")
 	var p := UI.panel("paper", Rect2(200, 40, 240, 240), 6); add_child(p); UI.pop(p, 0.8, 0.35)
 	p.add_child(UI.label("완 제" if clear else "파 산", 28, Color("c8322a") if not clear else Color("a8671a"), Vector2(0, 12), 240, 1))

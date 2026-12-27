@@ -414,7 +414,7 @@ func _do_borrow() -> void:
 	var n := run.loan()
 	if not run.borrow(): Sfx.play("deny"); return
 	Sfx.play("debt"); _tip(null); refresh(); Game.save()
-	var g := UnitView.new(DB.FOES.baron.spr); g.position = Vector2(700, 272); add_child(g); move_child(g, bottom.get_index())
+	var g := UnitView.new(DB.FOES.baron.spr, 2.0); g.face = -1; g.position = Vector2(700, 258); add_child(g); move_child(g, bottom.get_index())
 	var words := ["좋은 선택이야.", "이자는 알지?", "언제든 환영이네."]; var bub: Panel = UI.panel("bubble", Rect2(430, 196, 100, 20), 4); bub.add_child(UI.label(words[randi() % 3], 9, UI.INK, Vector2(0, 4), 100, 1)); bub.hide(); add_child(bub)
 	var tw := g.create_tween(); tw.tween_property(g, "position:x", 570.0, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tw.tween_callback(func(): g.hop(10, 0.35); bub.show(); UI.pop(bub); coins_fly(Vector2(552, 236), n)); tw.tween_interval(1.5)

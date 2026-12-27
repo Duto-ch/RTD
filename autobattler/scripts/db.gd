@@ -147,7 +147,7 @@ const FOES := {
 	"warlord": {n = "산적왕 브록", spr = "char:molly", c = "w", p = 60, at = 2, sc = 1.7, boss = 1, m = {hp = 5.0, atk = 1.8}, sk = {n = "쇠공 휘두르기", t = "self", r = 60, d = 1.8, push = 40, stun = 0.6, fx = ["hammer", "s"]}, d = "주변을 쓸어버림"},
 	"queen": {n = "마녀 여왕", spr = "char:verona", c = "g", p = 60, at = 0, sc = 1.7, boss = 1, m = {hp = 4.6, atk = 1.6}, sk = {n = "유성우", t = "cluster", r = 60, d = 2.0, dot = 0.4, ddur = 3, fx = ["starfall", "c"]}, d = "모인 자리에 유성우"},
 	"lichking": {n = "해골 군주", spr = "pfx:m_skull", c = "h", p = 60, at = 1, sc = 1.7, boss = 1, fly = 1, m = {hp = 5.2, atk = 1.7}, sk = {n = "망자 소환", t = "summon", s = "skull", k = 2, fx = ["portal", "s"]}, d = "불타는 해골을 계속 소환"},
-	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 1.3, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["collect", "t"]}, d = "이자가 붙듯 모두에게 피해"},
+	"baron": {n = "빚쟁이 대공", spr = "img:baron", c = "g", p = 90, at = 0, sc = 3.0, boss = 1, m = {hp = 8.5, atk = 2.1}, sk = {n = "이자 폭탄", t = "all", d = 1.1, vuln = 12, vdur = 4, fx = ["collect", "t"]}, d = "이자가 붙듯 모두에게 피해"},
 }
 
 ## 의뢰 종류: 이름·적 후보(앞이 기본, 뒤로 갈수록 어려운 주에)·전장
