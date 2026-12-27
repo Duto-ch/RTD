@@ -63,7 +63,7 @@ func _tip(card, at := Vector2.ZERO, _r := false) -> void:
 func _say(k: String) -> void:
 	if bubble: bubble.queue_free()
 	var s: String = SAY[k][randi() % SAY[k].size()]
-	var w := 14 + s.length() * 8.4
+	var w := 16 + UI.width(s, 9)
 	bubble = Control.new(); add_child(bubble); bubble.position = Vector2(556 - w, 292)
 	bubble.add_child(UI.panel("bubble", Rect2(0, 0, w, 20), 4)); var l := UI.label("", 9, UI.INK, Vector2(8, 4)); bubble.add_child(l)
 	var tw := bubble.create_tween(); tw.tween_interval(0.35); tw.tween_method(func(n: float): l.text = s.substr(0, int(n)), 0.0, float(s.length()), s.length() * 0.028); tw.tween_interval(4.0); tw.tween_property(bubble, "modulate:a", 0.0, 0.4)

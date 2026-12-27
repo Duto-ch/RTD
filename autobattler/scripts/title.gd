@@ -5,8 +5,8 @@ extends Node2D
 const MOON := Vector2(442, 116)  # tools/title_art.py 의 MX, MY
 const CAMP := [Vector2(392, 312), Vector2(424, 298), Vector2(462, 293), Vector2(502, 300), Vector2(530, 316), Vector2(410, 334), Vector2(508, 338)]
 const SHINE := "shader_type canvas_item;
-uniform float every = 5.0; uniform float ofs = 0.0;
-void fragment() { COLOR = texture(TEXTURE, UV); float b = fract((TIME + ofs) / every) * 3.0 - 0.4; float d = floor((UV.x + UV.y * 0.35) * 150.0) / 150.0 - b; COLOR.rgb = min(COLOR.rgb * (1.0 + 1.3 * (step(abs(d), 0.012) + 0.45 * step(abs(d - 0.04), 0.014))), vec3(1.0)); }"
+uniform float every = 5.0; uniform float ofs = 0.0; uniform float k = 1.3;
+void fragment() { COLOR = texture(TEXTURE, UV); float b = fract((TIME + ofs) / every) * 3.0 - 0.4; float d = floor((UV.x + UV.y * 0.35) * 150.0) / 150.0 - b; COLOR.rgb = min(COLOR.rgb * (1.0 + k * (step(abs(d), 0.012) + 0.45 * step(abs(d - 0.04), 0.014))), vec3(1.0)); }"
 static var seen := false  # 달이 떠오르는 장면은 켤 때 한 번만
 var goal := {}  # 유닛 → [갈 x, 빠르기]
 var crew: Array[UnitView] = []
@@ -19,7 +19,7 @@ var rate_l: Label
 func _ready() -> void:
 	_pic("bg/title", Vector2.ZERO)
 	var glow := _glow(MOON, 4.6, Color(1, 0.72, 0.35, 0.34))
-	var moon := _pic("bg/title_moon", MOON, 5.0); clouds.append(_cloud(62)); clouds.append(_cloud(86)); _pic("bg/title_hill", Vector2.ZERO)
+	var moon := _pic("bg/title_moon", MOON, 5.0, 0.0, 0.22); clouds.append(_cloud(62)); clouds.append(_cloud(86)); _pic("bg/title_hill", Vector2.ZERO)
 	var fire := _glow(Vector2(462, 318), 2.6, Color(1, 0.55, 0.2, 0.5)); fire.scale.y = 1.2
 	var ft := fire.create_tween().set_loops(); ft.tween_property(fire, "modulate:a", 0.36, 0.13); ft.tween_property(fire, "modulate:a", 0.52, 0.17); ft.tween_property(fire, "modulate:a", 0.42, 0.11)
 	var row := Node2D.new(); row.y_sort_enabled = true; add_child(row)
@@ -62,9 +62,9 @@ func _ready() -> void:
 	Sfx.music("title")
 
 ## 그림 한 장. every 를 주면 그 초마다 빛줄기가 스친다 (가운데가 원점)
-func _pic(n: String, p: Vector2, every := 0.0, ofs := 0.0) -> Sprite2D:
+func _pic(n: String, p: Vector2, every := 0.0, ofs := 0.0, k := 1.3) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = load("res://assets/%s.png" % n); s.position = p; s.centered = every > 0; add_child(s)
-	if every > 0: var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = SHINE; m.set_shader_parameter("every", every); m.set_shader_parameter("ofs", ofs); s.material = m
+	if every > 0: var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = SHINE; m.set_shader_parameter("every", every); m.set_shader_parameter("ofs", ofs); m.set_shader_parameter("k", k); s.material = m
 	return s
 
 func _cloud(y: float) -> Sprite2D:
