@@ -14,7 +14,7 @@ const LIST := {
 	"spear": {"name": "창병", "role": "front", "hp": 955, "atk": 76, "int": 1.05, "range": 46, "spd": 57, "armor": 0.12, "price": 95,
 		"kind": "melee", "arc": 0.32, "wind": 0.26, "weapon": "spear", "hold": "thrust",
 		"skill": "돌격 창", "desc": "일직선으로 돌진해 모두 꿰뚫고 밀어냄", "pas": "긴 사거리, 앞뒤 두 줄을 찌름"},
-	"hammer": {"name": "망치꾼", "role": "front", "hp": 1110, "atk": 100, "int": 1.75, "range": 29, "spd": 46, "armor": 0.16, "price": 105,
+	"hammer": {"name": "망치전사", "role": "front", "hp": 1110, "atk": 100, "int": 1.75, "range": 29, "spd": 46, "armor": 0.16, "price": 105,
 		"kind": "melee", "arc": 1.1, "wind": 0.5, "weapon": "warhammer", "hold": "swing",
 		"skill": "대지 강타", "desc": "땅을 내리쳐 주변 적을 기절", "pas": "맞은 적이 밀려남"},
 	"monk": {"name": "불량수녀", "role": "front", "hp": 1180, "atk": 56, "int": 0.56, "range": 23, "spd": 66, "armor": 0.14, "price": 100,
