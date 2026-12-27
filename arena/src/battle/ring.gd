@@ -16,7 +16,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var k := clampf(t / dur, 0.0, 1.0); var e := 1.0 - pow(1.0 - floorf(k * 7.0) / 6.0, 2.0); var R := r if steady else r * lerpf(0.35, 1.0, minf(e, 1.0))
-	var w := (2.0 if steady else lerpf(8.0, 1.0, k))
+	var w := (2.0 if steady else lerpf(11.0, 1.0, k))
 	if steady: _band(R, 0.0, Color(col, 0.16 if int(t * 9.0) % 2 == 0 else 0.28)); _band(R * k, maxf(R * k - 2.0, 0.0), Color(col, 0.8))
 	else: _band(R, maxf(R - w - 2.0, 0.0), col.darkened(0.25))
 	_band(R, maxf(R - w, 0.0), Color.WHITE if not steady and k < 0.35 else col)

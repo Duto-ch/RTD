@@ -13,7 +13,7 @@ static func mood(c: int) -> String: return "good" if c >= 80 else ("mid" if c >=
 static func detail(par: Node, m: Dictionary, club: String, r: Rect2, btns: Array) -> Control:
 	var D: Dictionary = Classes.LIST[m.cls]; var p := UI.panel(par, r); var W := r.size.x
 	var stage := UI.panel(p, Rect2(8, 8, 76, 72), "panel_in")
-	var big: bool = D.get("boss", false); stage.add_child(Actor.make(m, club, Vector2(30, 62), 2.0 if big else 3.0))
+	var big: bool = D.get("boss", false); stage.add_child(Actor.make(m, club, Vector2(30, 62), 4.0 / 3.0 if big else 2.0))
 	UI.label(p, m.name if m.name != "" else D.name, Rect2(96, 9, W - 100, 18), "h"); var sub: String = D.name if m.name != "" else ""
 	UI.label(p, (sub + " · " if sub != "" else "") + ROLE[D.role], Rect2(96, 28, W - 100, 12), "s", UI.SUB); stars(p, m.level, Vector2(95, 42))
 	if not big and m.name != "": var t := talent(m.talent); UI.label(p, "재능", Rect2(96, 54, 30, 12), "s", UI.SUB); UI.label(p, t[0], Rect2(122, 53, 20, 14), "b", t[1])
@@ -46,7 +46,7 @@ static func foe(par: Node, t: Dictionary, r: Rect2, title: String, cb: Callable)
 	var y := 52.0
 	for m in t.units:
 		var b := Button.new(); b.flat = true; b.position = Vector2(7, y); b.size = Vector2(r.size.x - 14, 33); b.focus_mode = Control.FOCUS_NONE; UI.panel(p, Rect2(b.position, b.size), "panel_in")
-		UI.face(p, m, t.club, Rect2(10, y + 2, 32, 28), 1.0 if Classes.LIST[m.cls].get("boss", false) else 2.0); UI.label(p, m.name, Rect2(46, y + 3, 80, 13), "b"); UI.label(p, Classes.LIST[m.cls].name, Rect2(46, y + 17, 80, 11), "s", UI.SUB); stars(p, m.level, Vector2(r.size.x - 62, y + 6))
+		UI.face(p, m, t.club, Rect2(10, y + 2, 32, 28)); UI.label(p, m.name, Rect2(46, y + 3, 80, 13), "b"); UI.label(p, Classes.LIST[m.cls].name, Rect2(46, y + 17, 80, 11), "s", UI.SUB); stars(p, m.level, Vector2(r.size.x - 62, y + 6))
 		if m.get("captain", false): UI.image(p, Art.icon("s_crown"), Vector2(r.size.x - 28, y + 17))
 		b.pressed.connect(func(): Sfx.play("pick"); cb.call(m)); p.add_child(b); y += 35.0
 	if y < r.size.y - 26.0: UI.label(p, "태세 %s · %s 노림" % [STANCE[t.stance][0], AIM[t.aim][0]], Rect2(10, r.size.y - 20, 180, 12), "s", UI.SUB)

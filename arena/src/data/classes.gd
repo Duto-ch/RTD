@@ -18,7 +18,7 @@ const LIST := {
 		"kind": "melee", "arc": 1.1, "wind": 0.5, "weapon": "warhammer", "hold": "swing",
 		"skill": "대지 강타", "desc": "땅을 내리쳐 주변 적을 기절", "pas": "맞은 적이 밀려남"},
 	"monk": {"name": "불량수녀", "role": "front", "hp": 1180, "atk": 56, "int": 0.56, "range": 23, "spd": 66, "armor": 0.14, "price": 100,
-		"kind": "melee", "arc": 0.0, "wind": 0.13, "weapon": "gauntlet", "off": "gauntlet", "hold": "punch",
+		"kind": "melee", "arc": 0.0, "wind": 0.13, "weapon": "", "hold": "punch",
 		"skill": "백열권", "desc": "연속 주먹 후 날려 버림", "pas": "네 번째 주먹마다 밀쳐냄"},
 	"rogue": {"name": "도적", "role": "dive", "hp": 965, "atk": 74, "int": 0.72, "range": 23, "spd": 74, "armor": 0.04, "price": 100,
 		"kind": "melee", "arc": 0.0, "wind": 0.16, "weapon": "dagger", "off": "dagger", "hold": "swing",

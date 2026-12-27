@@ -8,7 +8,7 @@ var club := "teal"; var cls := "sword"; var name_e: LineEdit
 var left := Control.new(); var right := Control.new()
 
 func open() -> void:
-	UI.image(self, Art.tex("arenas/camp"), Vector2.ZERO, 2.0); var d := ColorRect.new(); d.color = Color(0.2, 0.1, 0.25, 0.35); d.size = size; add_child(d)
+	UI.scene(self, "camp"); var d := ColorRect.new(); d.color = Color(0.2, 0.1, 0.25, 0.35); d.size = size; add_child(d)
 	for c in [left, right]: add_child(c); c.mouse_filter = MOUSE_FILTER_IGNORE
 	var p := UI.panel(left, Rect2(14, 14, 400, 332)); UI.label(p, "새 용병단", Rect2(14, 8, 200, 20), "h")
 	UI.label(p, "이름", Rect2(14, 34, 40, 22), "b", UI.SUB)
@@ -33,7 +33,7 @@ func _draw_grid() -> void:
 	UI.label(g, "첫 대장", Rect2(28, 104, 80, 16), "b", UI.SUB); i = 0
 	for c in Classes.HIRE:
 		@warning_ignore("integer_division") var p := Vector2(24 + (i % 6) * 64, 121 + (i / 6) * 61); var b := Button.new(); b.flat = true; b.position = p; b.size = Vector2(60, 58); b.focus_mode = FOCUS_NONE
-		UI.panel(g, Rect2(p, b.size), "slot_on" if c == cls else "slot"); g.add_child(Actor.make({"cls": c}, club, p + Vector2(28, 45), 2.0)); UI.label(g, Classes.LIST[c].name, Rect2(p + Vector2(0, 46), Vector2(60, 10)), "xs", UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
+		UI.panel(g, Rect2(p, b.size), "slot_on" if c == cls else "slot"); g.add_child(Actor.make({"cls": c}, club, p + Vector2(28, 43))); UI.label(g, Classes.LIST[c].name, Rect2(p + Vector2(0, 46), Vector2(60, 10)), "xs", UI.INK, HORIZONTAL_ALIGNMENT_CENTER)
 		b.pressed.connect(func(): cls = c; Sfx.play("pick"); _draw_grid()); g.add_child(b); i += 1
 	Card.detail(right, {"cls": cls, "name": "", "level": 1, "xp": 0, "perks": [], "talent": 1.0, "cond": 100}, club, Rect2(424, 14, 202, 332), [])
 

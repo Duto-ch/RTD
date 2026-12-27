@@ -58,14 +58,17 @@ static func image(par: Node, t: Texture2D, p: Vector2, sc := 1.0) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = t; s.centered = false; s.position = p.round(); s.scale = Vector2(sc, sc); par.add_child(s); return s
 
 ## 캐릭터 한 명 (발 위치 기준)
-static func hero(par: Node, m: Dictionary, club: String, feet: Vector2, sc := 2.0, frame := "idle0") -> Sprite2D:
-	var s := Art.still(m.cls, m.get("look", {}), club, frame); s.centered = false; var z: int = Art.J.chars[m.cls].size
+static func hero(par: Node, m: Dictionary, club: String, feet: Vector2, sc := 1.0, frame := "idle0") -> Sprite2D:
+	var s := Art.still(m.cls, club, frame); s.centered = false; var z: int = Art.J.chars[m.cls].size
 	@warning_ignore("integer_division") s.offset = Vector2(-z / 2, 4 - z); s.position = feet; s.scale = Vector2(sc, sc); par.add_child(s); return s
 
 ## 얼굴 창: 머리만 보이게 자른 칸
-static func face(par: Node, m: Dictionary, club: String, r: Rect2, sc := 2.0) -> Control:
+static func face(par: Node, m: Dictionary, club: String, r: Rect2) -> Control:
 	var c := Control.new(); c.position = r.position; c.size = r.size; c.clip_contents = true; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(c)
-	var top: float = Art.J.chars[m.cls].top; hero(c, m, club, Vector2(r.size.x * 0.5, 2.0 + minf(top, 30.0) * sc).round(), sc); return c
+	var sc := 1.0 if Classes.LIST[m.cls].get("boss", false) else 4.0 / 3.0; hero(c, m, club, Vector2(r.size.x * 0.5, 2.0 + Art.J.chars[m.cls].top * sc).round(), sc); return c
+
+## 장면 배경 (전장 도트 그림을 화면에 꽉 차게)
+static func scene(par: Node, n: String, x := 0.0) -> void: Art.sharp(image(par, Art.tex("arenas/" + n), Vector2(x, 0), 4.0 / 3.0))
 
 static func bar(par: Node, r: Rect2, v: float, col: Color, back := Color("3a2a1f")) -> Control:
 	var b := Bar.new(); b.position = r.position; b.size = r.size; b.value = clampf(v, 0.0, 1.0); b.ghost = b.value; b.col = col; b.back = back; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; par.add_child(b); return b

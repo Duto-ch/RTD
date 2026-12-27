@@ -7,7 +7,7 @@ var area := Rect2()
 var goal := Vector2.ZERO
 var rest := 0.0
 
-static func make(m: Dictionary, club: String, feet: Vector2, sc := 2.0, face := 1.0) -> Actor:
+static func make(m: Dictionary, club: String, feet: Vector2, sc := 4.0 / 3.0, face := 1.0) -> Actor:
 	var a := Actor.new(); a.u.cls = m.cls; a.u.def = Classes.LIST[m.cls]; a.u.info = m; a.u.face = face; a.u.hp = 1.0
 	a.v = UnitView.new().setup(a.u, club); a.add_child(a.v); a.position = feet.round(); a.scale = Vector2(sc, sc); a.v.tick(0.0); return a
 

@@ -106,7 +106,7 @@ static func cast(s: BattleSim, u: BUnit) -> void:
 			if u.has("x_bard"): s.cheer(u.team, 60.0, null)
 		"necro":
 			for i in 3 if u.has("x_necro") else 2:
-				var sk := s.spawn({"cls": "skeleton", "level": u.level, "look": u.info.get("look", {}), "hp_mul": 1.5 if u.has("x_necro") else 1.0}, u.team,
+				var sk := s.spawn({"cls": "skeleton", "level": u.level, "hp_mul": 1.5 if u.has("x_necro") else 1.0}, u.team,
 					BattleSim.clamp_field(u.pos + Vector2(u.face * 26.0, (i - 0.5) * 30.0)))
 				sk.life = 15.0; s.ev("summon", {"u": sk})
 		"queen":

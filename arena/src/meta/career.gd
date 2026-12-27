@@ -21,12 +21,8 @@ func start(name_: String, club: String, cls: String, seed_: int) -> Career:
 # ---------------------------------------------------------------- 용병
 func make(cls: String, level: int, talent := 0.0) -> Dictionary:
 	var used: Array = d.roster.map(func(m): return m.name) + d.market.map(func(m): return m.name); var names := (Clubs.NAMES_M if cls in Classes.MEN else Clubs.NAMES).filter(func(n): return not n in used)
-	var m := {"uid": d.uid, "cls": cls, "name": names[rng.randi() % names.size()], "level": level, "xp": XP[level], "perks": [], "talent": talent if talent > 0.0 else snappedf(rng.randf_range(0.92, 1.1), 0.01), "cond": 80, "slot": -1, "look": {}, "wins": 0, "kills": 0, "mvp": 0}
+	var m := {"uid": d.uid, "cls": cls, "name": names[rng.randi() % names.size()], "level": level, "xp": XP[level], "perks": [], "talent": talent if talent > 0.0 else snappedf(rng.randf_range(0.92, 1.1), 0.01), "cond": 80, "slot": -1, "wins": 0, "kills": 0, "mvp": 0}
 	d.uid += 1
-	# 같은 직업도 머리·눈·피부 색을 달리해 저마다 다른 사람으로 보이게
-	if rng.randf() < 0.65: var h: Array = Art.J.hair.keys(); m.look.hair = h[rng.randi() % h.size()]
-	if rng.randf() < 0.5: var e: Array = Art.J.eye.keys(); m.look.eye = e[rng.randi() % e.size()]
-	if rng.randf() < 0.35: m.look.skin = ["light", "tan", "dark", "light"][rng.randi() % 4]
 	for l in range(2, level + 1): m.perks.append(pick(Perks.draw(rng, cls, m.perks, l)))
 	return m
 
@@ -115,9 +111,9 @@ func _rival(c: Dictionary, col: String, lv: float) -> Dictionary:
 
 func boss_team() -> Dictionary:
 	var L: Dictionary = Clubs.LEAGUES[d.league]; var lv: int = [1, 2, 3, 4][d.league]; var tune: Array = BOSS[d.league]
-	var us := [{"cls": L.boss, "name": L.boss_name, "level": lv, "perks": [], "talent": 1.0, "slot": 1 if L.boss != "queen" else 5, "look": {}, "hp_mul": tune[0], "atk_mul": tune[1], "captain": true}]
+	var us := [{"cls": L.boss, "name": L.boss_name, "level": lv, "perks": [], "talent": 1.0, "slot": 1 if L.boss != "queen" else 5, "hp_mul": tune[0], "atk_mul": tune[1], "captain": true}]
 	var i := 0
-	for c in tune[2]: us.append({"cls": c, "name": Classes.LIST[c].name, "level": lv, "perks": [], "talent": 1.0, "slot": [0, 2, 9, 10][i] if L.boss != "queen" else [0, 1, 2, 3][i], "look": {}, "hp_mul": 0.8, "atk_mul": 0.8}); i += 1
+	for c in tune[2]: us.append({"cls": c, "name": Classes.LIST[c].name, "level": lv, "perks": [], "talent": 1.0, "slot": [0, 2, 9, 10][i] if L.boss != "queen" else [0, 1, 2, 3][i], "hp_mul": 0.8, "atk_mul": 0.8}); i += 1
 	return {"name": L.boss_name, "club": ["violet", "coral", "royal", "gold"][d.league], "motto": "승격을 가로막는 문지기", "stance": "even", "aim": "near", "units": us}
 ## 우두머리: [체력 배율, 공격 배율, 부하]
 const BOSS := [[1.75, 1.35, ["skeleton", "skeleton"]], [2.9, 1.95, ["skeleton", "skeleton", "necro"]], [5.6, 2.9, ["guard", "guard", "cryo"]], [2.0, 1.35, ["guard", "spear", "priest", "archer"]]]

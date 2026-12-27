@@ -6,11 +6,11 @@ var clock := 0.0
 var logo: Node2D
 
 func open() -> void:
-	UI.image(self, Art.tex("arenas/title"), Vector2.ZERO, 2.0); Sfx.music("title")
-	for b in [[118, 134], [185, 134]]: var f := Fx.make("brazier", Vector2(b[0], b[1])); f.scale = Vector2(2, 2); f.position *= 2.0; add_child(f)
+	UI.scene(self, "title"); Sfx.music("title")
+	for b in [[118, 134], [185, 134]]: var f := Fx.make("brazier", Vector2(b[0], b[1])); f.scale *= 4.0 / 3.0; f.position *= 2.0; Art.sharp(f); add_child(f)
 	var team := ["bard", "guard", "sword", "priest", "archer", "pyro", "rogue", "hammer"]
 	for i in team.size():
-		var a := Actor.make({"cls": team[i]}, ["teal", "coral", "royal", "gold"][i % 4], Vector2(-30 - i * 52, 322 + (i % 2) * 14), 3.0); road.append(a); add_child(a)
+		var a := Actor.make({"cls": team[i]}, ["teal", "coral", "royal", "gold"][i % 4], Vector2(-30 - i * 52, 322 + (i % 2) * 14), 2.0); road.append(a); add_child(a)
 	logo = Logo.new(); logo.position = Vector2(320, 83); add_child(logo)
 	var y := 132.0
 	if Game.has_save(): UI.button(self, "이어하기", Rect2(250, y, 140, 30), _continue, "orange"); y += 34.0

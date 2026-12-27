@@ -14,11 +14,11 @@ var sum := {}
 var mvp := {}
 
 func open() -> void:
-	c = Game.c; foe = c.opponent(); Sfx.music("ready"); UI.image(self, Art.tex("arenas/" + c.arena()), MID, 2.0)
-	var crowd := Crowd.new().setup(c.arena(), [c.d.club, _foe_col()], 0.95); crowd.scale = Vector2(2, 2); crowd.position = MID; add_child(crowd); _crowd = crowd
+	c = Game.c; foe = c.opponent(); Sfx.music("ready"); UI.scene(self, c.arena(), MID.x)
+	var crowd := Crowd.new().setup(c.arena(), [c.d.club, _foe_col()], 0.95); crowd.scale *= 4.0 / 3.0; crowd.position = MID; add_child(crowd); _crowd = crowd
 	for k in 2:
 		var us: Array = (c.lineup() if k == 0 else foe.units).duplicate(); us.sort_custom(func(a, b): return _lead(a) > _lead(b))
-		for i in us.size(): var s: Vector2 = SPOT[i]; var boss: bool = Classes.LIST[us[i].cls].get("boss", false); add_child(Actor.make(us[i], c.d.club if k == 0 else _foe_col(), s if k == 0 else Vector2(640 - s.x, s.y), 3.0, 1.0 if k == 0 else -1.0)) if not boss else add_child(Actor.make(us[i], _foe_col(), Vector2(400, 250), 4.0, -1.0))
+		for i in us.size(): var s: Vector2 = SPOT[i]; var boss: bool = Classes.LIST[us[i].cls].get("boss", false); add_child(Actor.make(us[i], c.d.club if k == 0 else _foe_col(), s if k == 0 else Vector2(640 - s.x, s.y), 2.0, 1.0 if k == 0 else -1.0)) if not boss else add_child(Actor.make(us[i], _foe_col(), Vector2(400, 250), 2.0, -1.0))
 	UI.panel(self, Rect2(-4, 60, 300, 40), "dark"); UI.panel(self, Rect2(344, 60, 300, 40), "dark")
 	UI.label(self, c.d.name, Rect2(12, 62, 270, 34), "big", Art.club_color(c.d.club, 0), HORIZONTAL_ALIGNMENT_RIGHT, UI.INK); UI.label(self, foe.name, Rect2(358, 62, 270, 34), "big", Art.club_color(_foe_col(), 0), HORIZONTAL_ALIGNMENT_LEFT, UI.INK); UI.label(self, "VS", Rect2(280, 58, 80, 44), "huge", Color("ffd84d"), HORIZONTAL_ALIGNMENT_CENTER, UI.INK)
 	var p := UI.panel(self, Rect2(70, 286, 500, 66)); bet_box.position = p.position; bet_box.mouse_filter = MOUSE_FILTER_IGNORE; add_child(bet_box); _bets()
@@ -55,14 +55,14 @@ func _result() -> void:
 	main.wipe.run(func(): view.queue_free(); s.close(); _table())
 
 func _table() -> void:
-	Sfx.music("camp"); UI.image(self, Art.tex("arenas/" + Clubs.LEAGUES[sum.league].arena), MID, 2.0); var d := ColorRect.new(); d.color = Color(0.16, 0.08, 0.2, 0.5); d.size = size; add_child(d)
+	Sfx.music("camp"); UI.scene(self, Clubs.LEAGUES[sum.league].arena, MID.x); var d := ColorRect.new(); d.color = Color(0.16, 0.08, 0.2, 0.5); d.size = size; add_child(d)
 	UI.label(self, "승리!" if sum.win else "패배…", Rect2(0, 6, 640, 44), "huge", Color("ffd84d") if sum.win else Color("c4c0dc"), HORIZONTAL_ALIGNMENT_CENTER, UI.INK)
 	var p := UI.panel(self, Rect2(14, 54, 400, 258)); UI.label(p, "활약", Rect2(12, 7, 60, 16), "h"); UI.label(p, "준 피해", Rect2(158, 10, 60, 12), "s", UI.SUB); UI.label(p, "맞은 피해·회복", Rect2(232, 10, 90, 12), "s", UI.SUB); UI.label(p, "경험치", Rect2(318, 10, 60, 12), "s", UI.SUB)
 	var top := 1.0; for u in sum.units: top = maxf(top, maxf(u.dealt, u.taken + u.healed))
 	var y := 26.0; var i := 0
 	for u in sum.units:
 		var m := c.by_id(u.uid); if m.is_empty(): continue
-		var r := UI.panel(p, Rect2(8, y, 384, 44), "slot_on" if u.mvp else "panel_in"); r.add_child(Actor.make(m, c.d.club, Vector2(22, 37), 2.0)); UI.label(r, m.name, Rect2(60, 5, 60, 14), "b"); UI.label(r, "%d처치" % u.kills + ("" if u.alive else " · 쓰러짐"), Rect2(60, 21, 80, 12), "s", UI.SUB if u.alive else UI.BAD)
+		var r := UI.panel(p, Rect2(8, y, 384, 44), "slot_on" if u.mvp else "panel_in"); r.add_child(Actor.make(m, c.d.club, Vector2(22, 37))); UI.label(r, m.name, Rect2(60, 5, 60, 14), "b"); UI.label(r, "%d처치" % u.kills + ("" if u.alive else " · 쓰러짐"), Rect2(60, 21, 80, 12), "s", UI.SUB if u.alive else UI.BAD)
 		if u.mvp: UI.label(r, "최고 활약", Rect2(98, 6, 60, 12), "s", UI.ORANGE)
 		var a := UI.bar(r, Rect2(150, 9, 66, 9), 0.0, Color("ff8a5c")); UI.label(r, str(u.dealt), Rect2(150, 21, 66, 12), "s"); var b := UI.bar(r, Rect2(224, 9, 72, 9), 0.0, Color("6fb4f0")); UI.label(r, str(u.taken) + (" · +%d" % u.healed if u.healed > 0 else ""), Rect2(224, 21, 84, 12), "s")
 		var lv: int = u.was[1]; var need := float(Career.XP[mini(5, lv + 1)] - Career.XP[lv]); var x := UI.bar(r, Rect2(310, 9, 62, 9), clampf((u.was[0] - Career.XP[lv]) / maxf(need, 1.0), 0.0, 1.0), Color("ffd84d")); UI.label(r, "레벨 업 가능!" if c.can_level(m) else "+%d" % (m.xp - u.was[0]), Rect2(306, 21, 70, 12), "s", UI.ORANGE if c.can_level(m) else UI.SUB)

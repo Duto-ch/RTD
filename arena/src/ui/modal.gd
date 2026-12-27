@@ -27,7 +27,7 @@ static func settings(extra := []) -> Modal:
 static func choose(title: String, sub: String, items: Array, who: Dictionary, club: String, cb: Callable) -> Modal:
 	var m := make(); var top := 24.0
 	if not who.is_empty():
-		var a := Actor.make(who, club, Vector2(320, 118), 4.0); a.v.won = true; m.add_child(a); var f := Fx.make("parry", Vector2(320, 90)); f.scale = Vector2(4, 4); m.add_child(f); top = 134.0
+		var a := Actor.make(who, club, Vector2(320, 116), 2.0); a.v.won = true; m.add_child(a); var f := Fx.make("parry", Vector2(320, 90)); f.scale = Vector2(4, 4); m.add_child(f); top = 134.0
 	else: top = 70.0
 	UI.label(m, title, Rect2(0, top, 640, 26), "big", Color("ffd84d"), HORIZONTAL_ALIGNMENT_CENTER, UI.INK); UI.label(m, sub, Rect2(0, top + 27, 640, 14), "t", UI.CREAM, HORIZONTAL_ALIGNMENT_CENTER, UI.INK)
 	for i in items.size():

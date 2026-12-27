@@ -1,4 +1,4 @@
-"""art-src/*.webp -> assets/arenas(전장 도트: 경기장 640x272, 막사·타이틀 320x180)·assets/icons(UI 도트). 실행: python3 tools/art/bake_bg.py"""
+"""art-src/*.webp -> assets/arenas(전장 도트: 경기장 960x408, 막사·타이틀 480x270)·assets/icons(UI 도트). 실행: python3 tools/art/bake_bg.py"""
 import os, numpy as np
 from multiprocessing import Pool
 from PIL import Image
@@ -31,7 +31,9 @@ def quant(a, n):
     return col[g][inv.ravel()].reshape(a.shape)
 
 def arena(n):
-    im = Image.open(SRC+f'arena_{n}.webp').convert('RGB'); k = 8 if im.width == 2560 else 6; w, h = im.width//k, im.height//k
+    im = Image.open(SRC+f'arena_{n}.webp').convert('RGB'); k = 4
+    if im.width == 2560: im = im.resize((1920, 1080), Image.BOX)
+    w, h = im.width//k, im.height//k
     a = np.array(im).reshape(h, k, w, k, 3).transpose(0, 2, 1, 3, 4).reshape(h, w, k*k, 3)
     Image.fromarray(quant(np.median(a, 2).astype(np.uint8), 64)).save(DST+f'arenas/{n}.png', optimize=True)
 

@@ -19,8 +19,8 @@ var from := "own"                      # own · buy · foe
 var offer: Modal = null
 
 func open() -> void:
-	c = Game.c; UI.image(self, Art.tex("arenas/camp"), Vector2.ZERO, 2.0)
-	for b in [[60, 67], [258, 67]]: var f := Fx.make("brazier", Vector2.ZERO); f.scale = Vector2(2, 2); f.position = Vector2(b[0], b[1]) * 2.0; add_child(f)
+	c = Game.c; UI.scene(self, "camp")
+	for b in [[60, 67], [258, 67]]: var f := Fx.make("brazier", Vector2.ZERO); f.scale *= 4.0 / 3.0; f.position = Vector2(b[0], b[1]) * 2.0; Art.sharp(f); add_child(f)
 	stage.y_sort_enabled = true; add_child(stage)
 	for n in [left, right, bars]: n.mouse_filter = MOUSE_FILTER_IGNORE; add_child(n)
 	Sfx.music("camp"); refresh(); Game.save()
@@ -52,7 +52,7 @@ func _bars() -> void:
 	var go := UI.button(bars, "경기장으로" if ok else "편성 %d/%d명" % [c.lineup().size(), c.size()], Rect2(470, 326, 162, 32), func(): Game.save(); main.go(func(): return MatchScreen.new()), "orange", "", "h"); go.disabled = not ok
 
 func _coach() -> void:
-	c.d.tut[tab] = true; var p := UI.panel(bars, Rect2(60, 262, 366, 58)); p.z_index = 20; UI.face(p, {"cls": "bomber", "look": {}}, "gold", Rect2(8, 8, 40, 40), 2.0)
+	c.d.tut[tab] = true; var p := UI.panel(bars, Rect2(60, 262, 366, 58)); p.z_index = 20; UI.face(p, {"cls": "bomber"}, "gold", Rect2(8, 8, 40, 40))
 	UI.para(p, COACH[tab], Rect2(54, 9, 262, 44), "s"); var b := UI.button(p, "좋아", Rect2(320, 28, 40, 24), func(): p.queue_free(), "teal", "", "s"); b.mouse_filter = MOUSE_FILTER_STOP
 
 # ---------------------------------------------------------------- 오른쪽 판
@@ -92,14 +92,14 @@ func _camp() -> void:
 		if a.u.info in c.d.roster: have[a.u.info.uid] = a
 		else: a.queue_free()
 	for m in c.d.roster:
-		if not have.has(m.uid): var a := Actor.make(m, c.d.club, Vector2(randf_range(40, 400), randf_range(180, 300)), 3.0, [-1.0, 1.0].pick_random()).roam(Rect2(36, 178, 370, 128)); stage.add_child(a); have[m.uid] = a
+		if not have.has(m.uid): var a := Actor.make(m, c.d.club, Vector2(randf_range(40, 400), randf_range(180, 300)), 2.0, [-1.0, 1.0].pick_random()).roam(Rect2(36, 178, 370, 128)); stage.add_child(a); have[m.uid] = a
 	var hit := CampHit.new(); hit.size = Vector2(426, 180); hit.position = Vector2(0, 140); hit.hub = self; hit.mouse_filter = MOUSE_FILTER_PASS; left.add_child(hit)
 
 class CampHit extends Control:         # 머리 위 이름표와 고르기
 	var hub: HubScreen; var over: Actor = null
 	func _find(p: Vector2) -> Actor:
 		var best: Actor = null
-		for a: Actor in hub.stage.get_children(): if Rect2(a.position + Vector2(-24, -62), Vector2(48, 64)).has_point(p + position) and (best == null or a.position.y > best.position.y): best = a
+		for a: Actor in hub.stage.get_children(): if Rect2(a.position + Vector2(-24, -60), Vector2(48, 62)).has_point(p + position) and (best == null or a.position.y > best.position.y): best = a
 		return best
 	func _process(_d: float) -> void: over = _find(get_local_mouse_position()); queue_redraw()
 	func _gui_input(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: var a := _find(e.position); if a != null: hub._pick(a.u.info)
@@ -107,7 +107,7 @@ class CampHit extends Control:         # 머리 위 이름표와 고르기
 		var f := UI.font("s")
 		for a: Actor in hub.stage.get_children():
 			if a.is_queued_for_deletion(): continue
-			var m: Dictionary = a.u.info; var p := a.position - position + Vector2(0, -float(Art.J.chars[m.cls].top) * 3.0 - 8.0); var on: bool = a == over or hub.sel == m; var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			var m: Dictionary = a.u.info; var p := a.position - position + Vector2(0, -float(Art.J.chars[m.cls].top) * a.scale.y - 8.0); var on: bool = a == over or hub.sel == m; var w := f.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 			if on: draw_rect(Rect2((p - Vector2(w * 0.5 + 4, 11)).round(), Vector2(w + 8, 14)), Color("a2331f"))
 			draw_string_outline(f, (p - Vector2(w * 0.5, 0)).round(), m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, UI.INK); draw_string(f, (p - Vector2(w * 0.5, 0)).round(), m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UI.CREAM)
 			if hub.c.can_level(m): draw_texture(Art.icon("s_up"), (p + Vector2(-5, -25 + sin(Time.get_ticks_msec() * 0.006) * 2.0)).round())
@@ -119,7 +119,7 @@ func _market() -> void:
 	UI.button(left, "새 얼굴 보기 30", Rect2(300, 38, 118, 24), func(): if c.restock(30): Sfx.play("coin"); sel = {}; Game.save(); refresh(), "teal", "", "s").disabled = c.d.money < 30
 	for i in c.d.market.size():
 		var m: Dictionary = c.d.market[i]; @warning_ignore("integer_division") var q := Vector2(16 + (i % 4) * 101, 66 + (i / 4) * 102); var r := Rect2(q, Vector2(99, 100)); var D: Dictionary = Classes.LIST[m.cls]
-		var b := UI.button(left, "", r, func(): _pick(m, "buy"), "gold" if sel == m else "white"); b.add_child(Actor.make(m, "slate", Vector2(66, 60), 2.0))
+		var b := UI.button(left, "", r, func(): _pick(m, "buy"), "gold" if sel == m else "white"); b.add_child(Actor.make(m, "slate", Vector2(66, 60)))
 		UI.label(b, m.name, Rect2(8, 8, 46, 14), "b"); UI.label(b, D.name, Rect2(8, 22, 46, 12), "s", UI.SUB); Card.stars(b, m.level, Vector2(6, 35)); var t := Card.talent(m.talent); UI.label(b, "재능 " + t[0], Rect2(8, 47, 46, 12), "s", t[1])
 		UI.label(b, "%s · %s" % [Card.ROLE[D.role], D.skill], Rect2(4, 64, 91, 11), "xs", UI.SUB, HORIZONTAL_ALIGNMENT_CENTER); var pr := c.value(m); UI.image(b, Art.icon("s_coin"), Vector2(24, 78)); UI.label(b, str(pr), Rect2(37, 77, 34, 14), "b", UI.INK if pr <= c.d.money else UI.BAD)
 		var dm: float = c.d.demand[m.cls]
@@ -129,7 +129,7 @@ func _market() -> void:
 func _strip(p: Control, at: Vector2, title: String) -> void:
 	UI.label(p, title, Rect2(at.x, at.y + 4, 46, 12), "xs", UI.SUB); UI.label(p, "%d/%d" % [c.d.roster.size(), Career.MAX_ROSTER], Rect2(at.x, at.y + 16, 40, 14), "b", UI.SUB)
 	for i in c.d.roster.size():
-		var m: Dictionary = c.d.roster[i]; var b := UI.button(p, "", Rect2(at.x + 50 + i * 39, at.y, 38, 36), func(): _pick(m), "gold" if sel == m else "white"); UI.face(b, m, c.d.club, Rect2(3, 3, 32, 28), 2.0); b.tooltip_text = "%s %s %d레벨" % [m.name, Classes.LIST[m.cls].name, m.level]
+		var m: Dictionary = c.d.roster[i]; var b := UI.button(p, "", Rect2(at.x + 50 + i * 39, at.y, 38, 36), func(): _pick(m), "gold" if sel == m else "white"); UI.face(b, m, c.d.club, Rect2(3, 3, 32, 28)); b.tooltip_text = "%s %s %d레벨" % [m.name, Classes.LIST[m.cls].name, m.level]
 		if c.can_level(m): UI.image(b, Art.icon("s_up"), Vector2(28, -3))
 
 # ---------------------------------------------------------------- 편성
@@ -145,14 +145,14 @@ func _lineup() -> void:
 				if side == 0: B.spots.append({"r": r, "slot": slot, "uid": _who(slot)})
 	UI.label(p, "VS", Rect2(186, 9, 46, 24), "big", UI.ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
 	for m in o.units:
-		@warning_ignore("integer_division") var f := Vector2(232 + (m.slot / 4) * cw + cw * 0.5 - 1, 37 + (m.slot % 4) * chh + 31); p.add_child(Actor.make(m, o.club, f, 1.0 if Classes.LIST[m.cls].get("boss", false) else 2.0, -1.0))
+		@warning_ignore("integer_division") var f := Vector2(232 + (m.slot / 4) * cw + cw * 0.5 - 1, 37 + (m.slot % 4) * chh + 31); p.add_child(Actor.make(m, o.club, f, 1.0 if Classes.LIST[m.cls].get("boss", false) else 4.0 / 3.0, -1.0))
 	# 대기 줄
 	var i := 0
 	for m in c.d.roster.filter(func(q): return q.slot < 0): B.spots.append({"r": Rect2(66 + i * 38, 246, 37, 34), "slot": -1, "uid": m.uid}); i += 1
 	UI.panel(p, Rect2(8, 244, 402, 37), "panel_in"); UI.label(p, "대기", Rect2(16, 244, 40, 35), "b", UI.SUB); B.spots.append({"r": Rect2(8, 244, 402, 37), "slot": -1, "uid": 0})
 	for s in B.spots:
 		if s.uid == 0: continue
-		var m := c.by_id(s.uid); var a := Actor.make(m, c.d.club, Vector2(s.r.get_center().x, s.r.end.y - 5), 2.0); B.actors[s.uid] = a; B.add_child(a)
+		var m := c.by_id(s.uid); var a := Actor.make(m, c.d.club, Vector2(s.r.get_center().x, s.r.end.y - 5)); B.actors[s.uid] = a; B.add_child(a)
 		if m.uid == c.d.captain: UI.image(B, Art.icon("s_crown"), s.r.position + Vector2(1, 1))
 		elif m.cond < 45 and s.slot >= 0: UI.image(B, Art.icon("s_bad"), s.r.position + Vector2(1, 1))
 		if sel == m: var q := UI.panel(p, s.r.grow(1), "slot_on"); q.z_index = 0
@@ -198,7 +198,7 @@ func _league() -> void:
 func _event() -> void:
 	var e := c.event(); if e.is_empty(): return
 	var who := c.by_id(c.d.get("event_who", 0)); if who.is_empty(): who = c.d.roster[0]; c.d.event_who = who.uid
-	var m := Modal.make(); add_child(m); var p := m.panel(Vector2(360, 196)); var st := UI.panel(p, Rect2(12, 12, 96, 92), "panel_in"); st.add_child(Actor.make(who, c.d.club, Vector2(38, 74), 3.0)); UI.label(p, e.title, Rect2(114, 12, 230, 22), "h", UI.ORANGE); Sfx.play("event")
+	var m := Modal.make(); add_child(m); var p := m.panel(Vector2(360, 196)); var st := UI.panel(p, Rect2(12, 12, 96, 92), "panel_in"); st.add_child(Actor.make(who, c.d.club, Vector2(38, 74), 2.0)); UI.label(p, e.title, Rect2(114, 12, 230, 22), "h", UI.ORANGE); Sfx.play("event")
 	UI.para(p, _story(e.text, who.name), Rect2(114, 38, 232, 70), "t"); var y := 116.0
 	for k in ["a", "b"]:
 		var o: Array = e[k]; var b := UI.button(p, o[0], Rect2(12, y, 336, 32), func(): _event_done(m, p, c.apply(o[1])), "orange" if k == "a" else "white"); b.disabled = o[1].get("money", 0) < 0 and c.d.money + o[1].get("money", 0) < 0; y += 36.0

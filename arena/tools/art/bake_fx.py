@@ -8,9 +8,10 @@ FIRE, ICE, HOLY, SOUL, DUST, STEEL, BLOOD, SONG, LEAF = (C(s) for s in (
     "ffffff fff08a ffb03a ee4e30 8f2438", "ffffff c4f4ff 6fc4ff 3c74e6 2b3a8e", "ffffff fff6b0 ffd84d f0a92e a86a2a", "ffffff e6c4ff b46cff 6a3fc0 34205e",
     "fff8e8 f2dcb8 d0ab82 a07a5c 6a4a3e", "ffffff e4f4ff 9fd0f4 5c8fd0 34508e", "ffffff ffd0b0 ff7a58 d93a48 7a1f3a", "ffffff ffe0f0 ff9cc8 e0559c 7a2f6e", "ffffff e8ffb0 9fe04c 4fae44 236a4c"))
 
+K = 1.5                                                     # 아래 좌표 1 = 전장 도트 1.5
 class Cv:
     def __init__(s, w, h, ox, oy, t=0.):                   # t = 돌린 각도. 좌표를 돌려서 찍으므로 어느 방향이든 도트가 깨지지 않는다
-        s.a = np.zeros((h, w, 4), np.uint8); Y, X = np.mgrid[0:h, 0:w]+.5; X = X-ox; Y = Y-oy; s.X, s.Y = X*cos(t)+Y*sin(t), -X*sin(t)+Y*cos(t)
+        s.a = np.zeros((h, w, 4), np.uint8); Y, X = (np.mgrid[0:round(h*K), 0:round(w*K)]+.5)/K; X = X-ox; Y = Y-oy; s.X, s.Y = X*cos(t)+Y*sin(t), -X*sin(t)+Y*cos(t)
     def m(s, mask, c): s.a[mask] = (*c, 255); return s
     def cut(s, mask): s.a[mask] = 0; return s
     def disc(s, x, y, r, c, ky=1.): return s.m(((s.X-x)**2+((s.Y-y)/ky)**2) <= r*r, c) if r > .4 else s
@@ -41,7 +42,7 @@ def fx(name, w, h, ox, oy, n, fps, loop=False, dirs=1):
             rng = np.random.default_rng(len(name)*7+n); st = {}; fr = []
             for i in range(n): c = Cv(w, h, ox, oy, d*2*pi/dirs); f(c, i, rng, st); fr.append(c.a)
             rows.append(np.concatenate(fr, 1))
-        FX[name] = (rows, dict(w=w, h=h, ox=ox, oy=oy, n=n, fps=fps, loop=loop, dirs=dirs)); return f
+        FX[name] = (rows, dict(w=round(w*K), h=round(h*K), ox=round(ox*K), oy=round(oy*K), n=n, fps=fps, loop=loop, dirs=dirs)); return f
     return deco
 
 # ---- 베기 · 찌르기 · 맞는 순간
@@ -227,9 +228,9 @@ def main():
     json.dump(J, open(out+"/fx.json", "w"))
     pv = os.environ.get("PREVIEW")
     if pv:
-        K = 3; c = Image.new("RGB", (1890, 4200), (236, 198, 138)); x = y = hh = 0
+        c = Image.new("RGB", (1890, 4200), (236, 198, 138)); x = y = hh = 0
         for k, (fr, m) in FX.items():
-            im = Image.fromarray(fr[0]); im = im.resize((im.width*K, im.height*K), 0)
+            im = Image.fromarray(fr[0]); im = im.resize((im.width*2, im.height*2), 0)
             if im.width > 1890: im = im.crop((0, 0, 1890, im.height))
             if x+im.width > 1890: x = 0; y += hh+4; hh = 0
             c.paste(im, (x, y), im); x += im.width+14; hh = max(hh, im.height)

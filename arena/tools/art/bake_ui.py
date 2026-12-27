@@ -169,8 +169,8 @@ BBBBBCCC
 ...CC...
 """}
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bake_chars import FIX, CLUB, SKIN
-P = {k: H(v) for k, v in FIX.items()}; P.update(zip("xyz", CLUB["teal"])); P.update(zip("som", SKIN["light"])); P.update(M=H("4fc46a"), D=H("ee4e50"), C=H("5c8fd0"))
+from bake_chars import FIX, CLUB
+P = {k: H(v) for k, v in FIX.items() if isinstance(v, str)}; P.update(zip("xyz", map(H, CLUB["teal"].split()))); P.update(zip("som", map(H, ("ffe3c6", "f4a878", "b0553c")))); P.update(M=H("4fc46a"), D=H("ee4e50"), C=H("5c8fd0"))
 for n, a in SMALL.items():
     L = a.strip("\n").split("\n"); w = max(map(len, L)); o = np.zeros((len(L)+2, w+2, 4), np.uint8)
     for y, l in enumerate(L):
