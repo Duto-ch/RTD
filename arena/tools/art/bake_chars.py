@@ -20,6 +20,7 @@ CLUB = dict(teal=HEX("6fe3cf 21a39f 14697c"), coral=HEX("ffa07c ec5450 a92c50"),
 FIX = dict(g="ffd84d", G="c98526", l="b9743f", L="7a4630", q="f1f5ff", r="b2bed6", t="6f7b9c", u="fffaf0", v="cfc4d0", n="8a4d35", N="5b2f2b", R="ea4343",
            P="a8455a", f="a5683f", F="6f412f", k="000000", B="8fe0ff", Y="fff08a", O="f0843a", V="b46cff", w="ffffff")
 OUT = "0c0810"
+FACE = 5                    # 왼쪽 눈이 놓이는 칸. 발이 5~9칸이라 턱이 몸통 바로 위에 온다
 LOOK = dict(guard="gold light blue", sword="pink light green", berserk="orange light blue", spear="gold light blue", hammer="dark light brown", monk="dark light brown", rogue="silver light red",
             duelist="red light green", archer="brown light green", crossbow="brown light gold", bomber="orange light blue", trapper="dark dark gold", pyro="flame light red", cryo="silver pale blue",
             storm="white light blue", priest="brown light violet", bard="dark dark green", necro="violet pale violet", skeleton="white light red",
@@ -67,17 +68,20 @@ def frames(cid):
     if cid == "queen": fw, fh, bx, fx = 2, 1, 8, 14
     a, b = "uu" if cid == "skeleton" else d.get("legs", "nN"); cx = bx+(fx+fw-bx)/2; ox = int(S/2-cx); base = S-4      # base = 발바닥 아래 줄
     H = {k: raw(face(head, shut=k == "shut", wow=k == "wow")) for k in ("open", "shut", "wow")}
+    x1 = next((l.index("1") for l in head if "1" in l), FACE); back = FACE-x1      # 얼굴이 몸보다 앞에 있으면 거북목처럼 보인다 → 모두 같은 칸으로 당긴다
+    col = np.arange(T.shape[1]); hair = np.isin(T, [IDX[c] for c in "abcd"]) | (T >= 0) & (col < d.get("veil", 0))      # 등 뒤로 내려온 머리카락·두건(veil 칸까지)은 머리를 따라간다
+    tail = np.where(hair, T, -1); nape = np.where(hair & (col < 7), IDX["d"], -1); T = np.where(hair, -1, T)               # nape = 옮긴 자리에 비치는 그늘진 뒷머리
     def pose(hx=0, hy=0, tx=0, ty=0, B=(0, 0), F=(0, 0), eye="open"):
         c = np.full((S, S), -1, np.int8); ty0 = base-fh-th+ty
         for (dx, dy), x in ((B, bx), (F, fx)):            # 발: 몸통 밑에서 발바닥까지 채운다
             bot = base+dy
             for y in range(ty0+th-1, bot):
                 for k in range(fw): c[y, ox+x+dx+k] = IDX[b if y == bot-1 else a]
-        put(c, T, ox+tx, ty0); put(c, H[eye], ox+hx, ty0-hh+hy); return c
+        put(c, nape, ox+tx, ty0); put(c, tail, ox+tx+back, ty0); put(c, T, ox+tx, ty0); put(c, H[eye], ox+hx+back, ty0-hh+hy); return c
     L = 2 if boss else 1
     P = [pose(), pose(hy=1), pose(eye="shut"),
          pose(ty=0, B=(-L, 0), F=(L, -1)), pose(ty=-1), pose(ty=0, B=(-L, -1), F=(L, 0)), pose(ty=-1, hy=1),
-         pose(hx=-L, hy=1, tx=0, ty=0, B=(-L, 0), F=(0, 0)), pose(hx=2*L, hy=1, tx=L, B=(-L, 0), F=(2*L, 0)),
+         pose(hx=-L, hy=1, tx=0, ty=0, B=(-L, 0), F=(0, 0)), pose(hx=L, hy=1, tx=L, B=(-L, 0), F=(2*L, 0)),
          pose(hx=-2*L, hy=0, tx=-L, F=(1, -1), eye="shut"), pose(hy=-1 if th > 3 else 0, eye="shut"), pose(ty=-3, B=(0, -3), F=(1, -4), eye="wow")]
     lay = np.rot90(pose(eye="shut"), 1); ys, xs = np.nonzero(lay >= 0); l2 = np.full((S, S), -1, np.int8)
     put(l2, lay[ys.min():ys.max()+1, xs.min():xs.max()+1], (S-(xs.max()-xs.min()+1))//2, base-(ys.max()-ys.min()+1)); P.append(l2)
