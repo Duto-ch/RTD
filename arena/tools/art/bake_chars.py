@@ -21,7 +21,7 @@ PART = {0xff4040: "head", 0xffd040: "hair", 0xa040ff: "cape", 0x40a0ff: "far", 0
 # eyes = 감으면 살색(skin)으로 덮고 맨 아랫줄에 속눈썹을 그을 눈 상자들 · mouth = 외칠 때 벌릴 입(x0, x1, y) · sh = 어깨 · rest = 앞손 · arm = 소매 밝음·어두움·소맷부리 · glove = 손 밝음·중간·어두움 · hold = 무기 쥐는 법
 # turn = 굵은 팔은 새로 그리지 않고 팔 조각을 어깨에서 돌린다
 C = {
-"guard":    dict(hold="swing", eyes=[(14, 12, 16, 14), (20, 12, 21, 14)], skin="f3c5ab", mouth=(17, 18, 16), sh=(20, 19), rest=(21, 22), arm="767b7c 4e5760 424243", glove="8e979f 767b7c 4e5760", cloth="1c5259 173a44"),
+"guard":    dict(hold="swing", eyes=[(14, 12, 16, 14), (20, 12, 21, 14)], skin="f3c5ab", mouth=(17, 18, 16), sh=(20, 19), rest=(21, 22), off=(12, 24), arm="767b7c 4e5760 424243", glove="8e979f 767b7c 4e5760", cloth="1c5259 173a44"),
 "sword":    dict(hold="swing", eyes=[(15, 9, 17, 11), (20, 9, 21, 11)], skin="f5d8b0", mouth=(18, 19, 13), sh=(20, 17), rest=(22, 21), arm="245562 193c45 54392c", glove="f5d8b0 f3c198 c98f6c", cloth="245562 193c45"),
 "berserk":  dict(hold="swing", eyes=[(13, 13, 16, 15), (19, 13, 20, 15)], skin="e8b4a0", mouth=(16, 18, 16), sh=(20, 19), rest=(21, 24), arm="c8b09a 5e4038 5e4038", glove="f0b8a4 e59c90 b0685e", cloth="1d5758 162b31"),
 "spear":    dict(hold="thrust", eyes=[(15, 13, 16, 14), (19, 12, 20, 14)], skin="f6cfb4", mouth=(17, 18, 16), sh=(20, 20), rest=(21, 24), arm="b9a98c 8f8068 5c3428", glove="f6cfb4 eebc9c b8806a", cloth="1f6266 1b3e3f 122f34"),
@@ -121,7 +121,7 @@ def hero(cid):
         put(hang(P["near"], root(P["near"])+near[0], near[1]-up))
         gap, _ = nd.label(f[..., 3] == 0); small = np.bincount(gap.ravel()) <= 6*k*k; small[0] = False; f[small[gap]] = dark                          # 조각 사이에 갇힌 작은 틈은 외곽선으로 막는다
         put(hang(head, lean+nod[0], nod[1]-up))
-        return f, hand
+        ox, oy2 = d.get("off", (0, 0)); return f, hand, np.array((ox+bend(oy2), oy2-up))
     if d.get("turn"):
         q = P["far"]; x0, y0 = min(sh[0], *(x for x, _ in q))-1, min(sh[1], *(y for _, y in q))-1; a = np.zeros((n-y0, n-x0+8, 4), int)
         for (x, y), c in q.items(): a[y-y0, x-x0] = c
@@ -143,10 +143,10 @@ def hero(cid):
         for x, y in list(back):
             if (x+1, y) not in torso: del back[x, y]
     q = np.rot90(frame(head=shut, sway=-1)[0], 1); m = q[..., 3] > 0; ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]                        # 쓰러짐: 눈 감은 그림을 눕힌다
-    o["down"] = np.roll(q, (S-1-ys.max(), S//2-(xs.min()+xs.max())//2), (0, 1)), rest
+    o["down"] = np.roll(q, (S-1-ys.max(), S//2-(xs.min()+xs.max())//2), (0, 1)), rest, rest
     y, x = np.nonzero(src[..., 3]); assert (o["idle0"][0][y+oy, x+8] == src[y, x]).all(), f"{cid}: 조각을 다시 맞춘 대기 장면이 고른 그림과 다름"
     g = [np.array(c) for c in rgb(d["glove"])]; P20 = [fist(g[0], g[1], np.array(dark), S, big) if f == "hand" else o[f][0] for f in FRAMES]
-    return [cloth(f.astype(int), d["cloth"]) for f in P20], {f: o[f][1]+(8-S//2, oy-BASE) for f in o}
+    return [cloth(f.astype(int), d["cloth"]) for f in P20], [{f: o[f][i]+(8-S//2, oy-BASE) for f in o} for i in (1, 2)]
 
 def fist(light, mid, dark, S, big):
     o = np.zeros((S, S, 4), int); c = S//2
@@ -154,12 +154,15 @@ def fist(light, mid, dark, S, big):
         for i, k in enumerate(l): o[c-(3 if big else 2)+j, c-(len(l)//2)+i] = (*{"#": dark, "l": light, "m": mid}[k][:3], 255)
     return o
 
+# 방패는 줄이면 십자가 뭉개져서 게임 크기로 직접 찍는다 (외곽선은 turn 이 두른다)
+STEEL = {k: (*RGB(c), 255) for k, c in dict(s="b9bcc6", m="7f8490", d="4a4f5a", t="1f5a60", u="2a6f76", T="173f44", c="e6d2ac", C="b59f7c").items()} | {" ": (0, 0, 0, 0)}
+SHIELD = [" sssmmmd ", "suuucttTd", "suuucttTd", "scccccCCd", "suuucttTd", "sutucttTd", "mutucttTd", " mutcttd ", "  mucTd  ", "   mmd   "]
 # ── 무기 ── art-src/weapons.png (boss = weapons_boss.png) 안의 자리(x0, y0, x1, y1)와 쥐는 점 g(그림 좌표). k = 배율, cut = 뺄 줄, dup = 되풀이해 길게 할 줄, flip = 좌우 뒤집기
 W = {
 "shortsword": dict(box=(33, 4, 45, 33), g=(38.5, 27.5), cut=(10, 16)), "greatsword": dict(box=(83, 0, 97, 48), g=(89.5, 38), cut=(8, 17)), "axe": dict(box=(131, 0, 145, 32), g=(141.5, 21), flip=1),
 "spear": dict(box=(162, 0, 171, 32), g=(166.5, 24), dup=(20, 30)), "warhammer": dict(box=(4, 37, 21, 64), g=(12.5, 57), dup=(55, 61)), "dagger": dict(box=(111, 50, 119, 74), g=(115.5, 69), cut=(55, 60)),
 "rapier": dict(box=(134, 37, 147, 75), g=(140.5, 69), cut=(44, 50)), "hook": dict(box=(132, 77, 150, 102), g=(140.5, 92), k=.85), "bow": dict(box=(240, 32, 250, 75), g=(246.5, 53.5), k=.74),
-"crossbow": dict(box=(0, 70, 26, 96), g=(12.5, 88), k=.76), "bomb": dict(box=(56, 77, 73, 96), g=(64, 89), k=.8), "lute": dict(box=(32, 128, 46, 158), g=(38.5, 145), k=.8), "shield": dict(box=(53, 128, 76, 158), g=(64, 142), k=.66),
+"crossbow": dict(box=(0, 70, 26, 96), g=(12.5, 88), k=.76), "bomb": dict(box=(56, 77, 73, 96), g=(64, 89), k=.8), "lute": dict(box=(32, 128, 46, 158), g=(38.5, 145), k=.8), "shield": dict(px=SHIELD),
 "firestaff": dict(box=(186, 82, 200, 96), g=(192, 98), dup=(88, 96)), "icestaff": dict(box=(7, 102, 19, 128), g=(12, 128), dup=(116, 126)), "stormrod": dict(box=(83, 101, 96, 128), g=(89, 128), dup=(118, 128)),
 "sunscepter": dict(box=(134, 102, 148, 128), g=(140, 129), dup=(118, 128)), "bonestaff": dict(box=(185, 103, 199, 128), g=(192, 128), dup=(116, 126)), "bossblade": dict(boss=1, box=(37, 4, 60, 125), g=(48, 104), k=.6, cut=(13, 30)), "bossaxe": dict(boss=1, box=(195, 3, 254, 125), g=(224, 103), k=.55, cut=(52, 78)),
 "frostscepter": dict(boss=1, box=(5, 130, 28, 254), g=(16, 230), k=.6, cut=(185, 217)), "lionhammer": dict(boss=1, box=(192, 133, 224, 255), g=(208, 232), k=.7, cut=(182, 218)),
@@ -167,6 +170,7 @@ W = {
 }
 def weapon(w):
     """32방향으로 돌린 그림들"""
+    if "px" in w: a = np.array([[STEEL[c] for c in r] for r in w["px"]]); return turn(a, a.shape[1]//2, len(a)//2, np.arange(32)*np.pi/16)
     x0, y0, x1, y1 = w["box"]; a = load(f"{SRC}/weapons{'_boss' if w.get('boss') else ''}.png").astype(int)[y0:y1, x0:x1]; gx, gy = int(w["g"][0])-x0, int(w["g"][1])-y0; rows = list(range(y1-y0))
     if "cut" in w: p, q = w["cut"]; rows = [r for r in rows if not p <= r+y0 < q]; gy -= q-p
     if "dup" in w: p, q = w["dup"]; i = q-y0; rows[i:i] = range(p-y0, q-y0)
@@ -215,7 +219,7 @@ def main():
     os.makedirs(OUTDIR, exist_ok=True); pv = os.environ.get("PREVIEW"); J = dict(frames=FRAMES, club={k: v.split() for k, v in CLUB.items()}, cloth=DYE, chars={})
     for cid in C:
         P, hands = hero(cid); z = P[0].shape[0]; sh = sheet(P, len(P)); Image.fromarray(sh).save(f"{OUTDIR}/{cid}.png"); ys = np.nonzero(P[0][..., 3].any(1))[0]
-        J["chars"][cid] = dict(size=z, top=int(z-4-ys.min()), hand=[[int(v) for v in hands[f]] for f in FRAMES[:-1]])
+        J["chars"][cid] = dict(size=z, top=int(z-4-ys.min()), **{k: [[int(v) for v in h[f]] for f in FRAMES[:-1]] for k, h in zip(("hand", "off") if "off" in C[cid] else ("hand",), hands)})
         if pv: im = show(sh); bg = Image.new("RGB", im.size, "#b08a5e"); bg.paste(im, (0, 0), im); bg.resize((im.width*3, im.height*3), 0).save(f"{pv}/{cid}.png")
     for wid, w in W.items():
         P = weapon(w)

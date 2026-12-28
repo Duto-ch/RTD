@@ -41,7 +41,7 @@ func setup(unit: BUnit, club_: String) -> UnitView:
 	rig.add_child(body); wpn = _weapon(u.def.weapon); rig.add_child(wpn)
 	if u.def.weapon == "firestaff": fire = Fx.make("torch", Vector2.ZERO); wpn.add_child(fire)
 	rig.add_child(hand)
-	if u.def.get("off", "") == "shield": off = _weapon("shield"); rig.add_child(off)
+	if u.def.get("off", "") == "shield": off = _weapon("shield"); rig.add_child(off); rig.add_child(hand2)      # 남는 손이 방패 가장자리를 쥔다
 	for h in [hand, hand2]: h.texture = body.texture; h.hframes = body.hframes; h.frame = FR.hand
 	if hold == "punch": for h in [wpn, hand]: h.visible = false      # 너클은 몸 그림에 있다
 	for c in [body, wpn, off, hand, hand2, fire]: if c != null: c.material = mat
@@ -133,11 +133,11 @@ func _pose(f: int) -> int:
 	body.position = push.round()                                       # 내지를 때는 손만 뻗지 않고 몸째 내딛는다: 팔 길이가 늘 같다
 	if hold == "punch": return f
 	# 치켜들거나 휘두르는 무기는 몸 뒤로: 날도 자루 끝도 얼굴을 가리지 않는다
-	if (f in [FR.cast, FR.win, FR.cheer] or (f == FR.wind and hold in ["swing", "throw", "staff"]) or (f == FR.strike and hold == "swing")) != (wpn.get_index() < body.get_index()): rig.move_child(wpn, body.get_index())
+	if (f in [FR.cast, FR.win, FR.cheer] or (f == FR.wind and hold in ["swing", "throw", "staff"]) or (f == FR.strike and hold == "swing") or (u.stun > 0.0 and u.def.get("off", "") == "shield")) != (wpn.get_index() < body.get_index()): rig.move_child(wpn, body.get_index())
 	var g := Vector2(grip[f][0], grip[f][1]) + body.position; _place(wpn, a, g); hand.position = wpn.position; hand.visible = wpn.visible and hold != "throw"
 	if fire != null: fire.position = Vector2(0, -15).rotated(wpn.frame * TAU / 32.0).round()      # 지팡이가 기울어도 불은 위로 탄다
 	if off != null:
-		if u.def.off == "shield": _place(off, 0.0, Vector2(-6 if u.state == BUnit.WIND or won else 8, -8) + body.position)
+		if u.def.off == "shield": var p: Array = Art.J.chars[u.cls].off[f]; hand2.position = Vector2(p[0], p[1]) + body.position; _place(off, 0.0, hand2.position - Vector2(4, 0))
 		else:
 			var q := Vector2(-6, -9) + body.position
 			if second and wind >= 0.0: _place(off, -1.3, q)
