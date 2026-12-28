@@ -28,7 +28,7 @@ C = {
 "hammer":   dict(hold="swing", eyes=[(15, 9, 17, 10), (22, 9, 22, 10)], skin="ebb296", sh=(24, 15), rest=(25, 23), turn=1, glove="767b84 5a5e68 3c3f4a", cloth="28666d 17565c"),
 "monk":     dict(hold="punch", eyes=[(14, 11, 16, 13), (19, 11, 20, 13)], skin="f6c896", mouth=(17, 18, 15), sh=(21, 18), rest=(24, 18), arm="3a3d42 2b2d30 1c1e22", glove="9a9c9e 6c6e70 505254", cloth="1b5352"),
 "rogue":    dict(hold="swing", eyes=[(14, 11, 16, 13), (19, 11, 20, 13)], skin="f2cbb0", mouth=(17, 18, 14), sh=(20, 18), rest=(21, 22), arm="5a4e4c 3c3634 a88478", glove="f2cbb0 dca890 a87868", cloth="1a555a 18474d 0f3941 07252e"),
-"duelist":  dict(hold="thrust", eyes=[(14, 12, 15, 14)], skin="f3cfa0", mouth=(17, 18, 16), sh=(20, 19), rest=(22, 23), arm="5a3a3c 33242a 175f61", glove="fffaf0 dccdb8 a89a84", cloth="175f61 13454a 123137"),
+"duelist":  dict(hold="thrust", eyes=[(14, 12, 15, 14)], skin="f3cfa0", mouth=(17, 18, 15), sh=(20, 19), rest=(22, 23), arm="5a3a3c 33242a 175f61", glove="fffaf0 dccdb8 a89a84", cloth="175f61 13454a 123137"),
 "archer":   dict(hold="bow", eyes=[(14, 12, 16, 14), (19, 12, 20, 14)], skin="f3d0a8", mouth=(17, 18, 16), sh=(20, 19), rest=(21, 23), arm="6d6040 4a4228 5c3428", glove="f3d0a8 e0a888 b08060", cloth="47736d 326665 255455 184141"),
 "crossbow": dict(hold="aim", eyes=[(15, 12, 16, 12), (19, 12, 20, 13)], skin="f0b494", sh=(20, 19), rest=(21, 23), arm="2e575c 23494f 122c34", glove="f6c2a4 e0a48c b07860", cloth="2e575c 23494f 122c34"),
 "bomber":   dict(hold="throw", eyes=[(14, 12, 16, 14), (19, 11, 20, 13)], skin="f2bca0", mouth=(16, 18, 15), sh=(19, 19), rest=(21, 23), arm="2e7a71 245f56 1c1f22", glove="6b6466 4c4142 352c33", cloth="2e7a71 245f56 2a493c"),
