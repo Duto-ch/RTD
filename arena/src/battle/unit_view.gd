@@ -7,7 +7,7 @@ var u: BUnit
 var club := "teal"
 var body := Sprite2D.new()
 var rig := Node2D.new()              # 몸 + 무기 (공중에 뜨면 통째로 올라간다)
-var wpn: Sprite2D; var off: Sprite2D
+var wpn: Sprite2D; var off: Sprite2D; var fire: Fx      # fire = 불 지팡이에서 타는 불
 var hand := Sprite2D.new(); var hand2 := Sprite2D.new()
 var mat: ShaderMaterial
 var clock := 0.0
@@ -39,11 +39,12 @@ func setup(unit: BUnit, club_: String) -> UnitView:
 	# 뒤쪽 손 무기는 몸 뒤에
 	if u.def.has("off") and u.def.off != "shield": off = _weapon(u.def.off); rig.add_child(off); rig.add_child(hand2)
 	rig.add_child(body); wpn = _weapon(u.def.weapon); rig.add_child(wpn)
+	if u.def.weapon == "firestaff": fire = Fx.make("torch", Vector2.ZERO); wpn.add_child(fire)
 	rig.add_child(hand)
 	if u.def.get("off", "") == "shield": off = _weapon("shield"); rig.add_child(off)
 	for h in [hand, hand2]: h.texture = body.texture; h.hframes = body.hframes; h.frame = FR.hand
 	if hold == "punch": for h in [wpn, hand]: h.visible = false      # 너클은 몸 그림에 있다
-	for c in [body, wpn, off, hand, hand2]: if c != null: c.material = mat
+	for c in [body, wpn, off, hand, hand2, fire]: if c != null: c.material = mat
 	return self
 
 func _weapon(n: String) -> Sprite2D:
@@ -86,7 +87,7 @@ func _dead(dt: float) -> void:
 	if z <= 0.0: fade -= dt * 0.55
 	visible = fade > 0.0 and (fade > 0.35 or int(clock * 16.0) % 2 == 0)
 
-## 손·무기 자세. 무기는 그 장면의 앞손에 붙고, 여기서는 각도와 내지르는 거리만 정한다. 돌려주는 값 = 몸 프레임
+## 손·무기 자세. 무기는 그 장면의 앞손에 붙고, 여기서는 각도와 몸이 내딛는 거리만 정한다. 돌려주는 값 = 몸 프레임
 func _pose(f: int) -> int:
 	var a := 0.0; var push := Vector2.ZERO; var wind := -1.0
 	if u.state == BUnit.WIND: wind = clampf(1.0 - u.t / maxf(wind_total, 0.01), 0.0, 1.0)
@@ -95,7 +96,7 @@ func _pose(f: int) -> int:
 	var hit := since < 0.09; var after := since < 0.24; var second := alt and off != null and u.cls == "rogue"
 	if wind >= 0.0: f = FR.wind
 	if after: f = FR.strike
-	if hit and hold in ["swing", "thrust", "punch"]: body.position.x = 2.0
+	if hit and hold in ["swing", "punch"]: push.x = 2.0
 	wpn.visible = hold != "punch"
 	match hold:
 		"swing":
@@ -106,15 +107,15 @@ func _pose(f: int) -> int:
 			if second and after: a = 1.3
 		"thrust":
 			a = 0.95
-			if wind >= 0.0: a = 1.57 + aim_ang; push.x = -5.0 if wind > 0.4 else -1.0
+			if wind >= 0.0: a = 1.57 + aim_ang; push.x = -2.0 if wind > 0.4 else -1.0
 			elif after: a = 1.57 + aim_ang; push = Vector2.from_angle(aim_ang) * (6.0 if hit else 2.0)
 		"bow":
 			a = 0.9
-			if wind >= 0.0 or after: a = aim_ang; push.x = 2.0; pull = wind
+			if wind >= 0.0 or after: a = aim_ang; pull = wind
 		"aim":
 			a = 1.45
-			if wind >= 0.0: a = 1.57 + aim_ang; push.x = 1.0
-			elif hit: a = 1.3 + aim_ang; push = Vector2(-3, -1)
+			if wind >= 0.0: a = 1.57 + aim_ang
+			elif hit: a = 1.3 + aim_ang; push.x = -2.0
 		"throw": wpn.visible = wind >= 0.0 or since >= 0.5
 		"staff":
 			a = 0.15
@@ -129,16 +130,18 @@ func _pose(f: int) -> int:
 	elif u.riposte > 0.0: a = 0.6; f = FR.wind; push = Vector2.ZERO
 	if u.stun > 0.0: a = 2.4; push = Vector2.ZERO
 	if won: a = -0.2 if f == FR.win else 0.2
+	body.position = push.round()                                       # 내지를 때는 손만 뻗지 않고 몸째 내딛는다: 팔 길이가 늘 같다
 	if hold == "punch": return f
-	# 치켜든 무기는 몸 뒤로: 얼굴을 가리지 않는다
-	if (f in [FR.cast, FR.win, FR.cheer] or (f == FR.wind and hold in ["swing", "throw", "staff"])) != (wpn.get_index() < body.get_index()): rig.move_child(wpn, body.get_index())
-	var g := Vector2(grip[f][0], grip[f][1]) + body.position; _place(wpn, a, g + push); hand.position = wpn.position; hand.visible = wpn.visible and hold != "throw"
+	# 치켜들거나 휘두르는 무기는 몸 뒤로: 날도 자루 끝도 얼굴을 가리지 않는다
+	if (f in [FR.cast, FR.win, FR.cheer] or (f == FR.wind and hold in ["swing", "throw", "staff"]) or (f == FR.strike and hold == "swing")) != (wpn.get_index() < body.get_index()): rig.move_child(wpn, body.get_index())
+	var g := Vector2(grip[f][0], grip[f][1]) + body.position; _place(wpn, a, g); hand.position = wpn.position; hand.visible = wpn.visible and hold != "throw"
+	if fire != null: fire.position = Vector2(0, -15).rotated(wpn.frame * TAU / 32.0).round()      # 지팡이가 기울어도 불은 위로 탄다
 	if off != null:
 		if u.def.off == "shield": _place(off, 0.0, Vector2(-6 if u.state == BUnit.WIND or won else 8, -8) + body.position)
 		else:
 			var q := Vector2(-6, -9) + body.position
 			if second and wind >= 0.0: _place(off, -1.3, q)
-			elif second and after: _place(off, 2.1, g + push)
+			elif second and after: _place(off, 2.1, g)
 			else: _place(off, -2.3, q)
 			hand2.position = off.position
 	return f
@@ -154,7 +157,7 @@ func _channel(f: int, c: Dictionary) -> int:
 			_ca = 2.3; return FR.strike
 		"dash": _ca = 1.57; _cp.x = 3.0; return FR.strike
 		"flurry":
-			var on := int(clock * 20.0) % 2 == 0; _ca = 1.57; _cp.x = 7.0 if on else -2.0
+			var on := int(clock * 20.0) % 2 == 0; _ca = 1.57; _cp.x = 4.0 if on else -1.0
 			return FR.strike if on else FR.wind
 		"bombs": wpn.visible = int(clock * 14.0) % 2 == 0; _ca = 0.0; return FR.cast
 		"bolts": _ca = -0.1; return FR.cast
@@ -164,8 +167,8 @@ func _draw() -> void:
 	var w := (17.0 if big else 10.0) - minf(z * 0.12, 4.0)      # 그림자
 	for r in [[0, 1.0], [1, 0.95], [-1, 0.95], [2, 0.75], [-2, 0.75], [3, 0.4]]: draw_rect(Rect2(-roundf(w * r[1]), r[0], roundf(w * r[1]) * 2.0, 1), Color(0.3, 0.12, 0.2, 0.3))
 	if pull >= 0.0:                    # 활시위와 메긴 화살
-		var c := wpn.position; var back := c + Vector2.from_angle(aim_ang) * (-3.0 - pull * 8.0); var n := Vector2.from_angle(aim_ang + PI * 0.5)
-		for s in [-13.0, 13.0]: _dots(c + n * s - Vector2.from_angle(aim_ang) * 3.0, back, Color("fffaf0"))
+		var c := wpn.position; var back := c + Vector2.from_angle(aim_ang) * (-3.0 - pull * 2.0); var n := Vector2.from_angle(aim_ang + PI * 0.5)      # 더 당기면 시위가 몸 뒤로 숨는다
+		for s in [-11.0, 11.0]: _dots(c + n * s - Vector2.from_angle(aim_ang) * 3.0, back, Color("fffaf0"))
 		_dots(back, c + Vector2.from_angle(aim_ang) * 9.0, Color("7a4630"))
 
 func _dots(a: Vector2, b: Vector2, col: Color) -> void:

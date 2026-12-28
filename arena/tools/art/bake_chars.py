@@ -88,8 +88,8 @@ def hero(cid):
         if not bare: o.update({(int(b[0])+i, int(b[1])+j): g[0 if i+j < 0 else 1 if i+j < 1 else 2] for i in (-1, 0, 1) for j in (-1, 0, 1)})
         return {**{(x+i, y+j): dark for x, y in o for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))}, **o}
 
-    def frame(up=0, lean=0, sway=0, legs=((0, 0), (0, 0)), arm=None, reach=0, near=(0, 0), head=face, nod=(0, 0)):
-        """up = 몸통을 올린 칸(-면 내려앉음) · lean = 어깨가 앞으로 나간 칸(엉덩이는 절반) · arm = 앞팔 각도"""
+    def frame(up=0, lean=0, sway=0, legs=((0, 0), (0, 0)), arm=None, near=(0, 0), head=face, nod=(0, 0)):
+        """up = 몸통을 올린 칸(-면 내려앉음) · lean = 어깨가 앞으로 나간 칸(엉덩이는 절반) · arm = 앞팔 각도 (팔 길이는 어느 장면이나 같다)"""
         f = np.zeros((S, S, 4), int); top = min(y for _, y in P["torso"]); hip = int(lean/2)
         def put(o):
             for (x, y), c in o.items():
@@ -109,7 +109,7 @@ def hero(cid):
             a = sh+lift
             if arm == "tuck": hand = a+(0, 4*k)
             else:
-                v = rest-sh; r = np.hypot(*v) if d.get("turn") else 6.5+4*big; t = -np.radians(arm); hand = a+np.round((r+reach)*np.array((np.cos(t), np.sin(t)))).astype(int)
+                v = rest-sh; r = max(np.hypot(*v), n*5/32); t = -np.radians(arm); hand = a+np.round(r*np.array((np.cos(t), np.sin(t)))).astype(int)
                 if d.get("turn"): put(limb(a, a+np.round((hand-a)*.6).astype(int), 4+big, rgb(d["glove"])[1:]*2)); put(swing(t-np.arctan2(v[1], v[0]), a))
                 elif d["hold"] != "punch": put(limb(a, hand, 2+big))
                 else: put({q: c for q, c in limb(a, hand, 3).items() if q[0] < hand[0]})
@@ -132,10 +132,10 @@ def hero(cid):
     o["idle0"] = frame(); o["idle1"] = frame(up=-1, sway=-1); o["blink"] = frame(head=shut)
     for i, (u, l, r, j) in enumerate(((0, (t, 0), (-t, 0), 1), (1, (t-1, 0), (-t, -1), 1), (0, (0, 0), (0, -1), 0), (-1, (-1, 0), (1, -1), -1), (0, (-t, 0), (t, 0), -1), (1, (-t, -1), (t-1, 0), -1), (0, (0, -1), (0, 0), 0), (-1, (1, -1), (-1, 0), 1))):
         o[f"walk{i}"] = frame(up=u, legs=(l, r), sway=-1-(i % 4 == 0)+(i % 4 == 2), near=(-j, 0))
-    o["wind"] = frame(lean=-s, sway=2, legs=((-t, 0), (0, 0)), arm=w, reach=1, near=(0, 0))
-    o["strike"] = frame(up=-1, lean=s, sway=-3, legs=((-t, 0), (t+1, 0)), arm=st, reach=1+2*(d["hold"] == "punch"), near=(-1, -1))
+    o["wind"] = frame(lean=-s, sway=2, legs=((-t, 0), (0, 0)), arm=w, near=(0, 0))
+    o["strike"] = frame(up=-1, lean=s, sway=-3, legs=((-t, 0), (t+1, 0)), arm=st, near=(-1, -1))
     o["hurt"] = frame(lean=-s, sway=2, legs=((-1, 0), (0, 0)), near=(0, -2), head=shut, nod=(0, 1))
-    o["cast"] = frame(sway=-1, legs=((-1, 0), (1, 0)), arm=50, reach=1, near=(-1, -1), head=yell); o["win"] = o["cast"]
+    o["cast"] = frame(sway=-1, legs=((-1, 0), (1, 0)), arm=50, near=(-1, -1), head=yell); o["win"] = o["cast"]
     o["cheer"] = frame(up=-1, sway=1, legs=((-1, 0), (1, 0)), arm=35, near=(-1, -2), head=shut)
     o["fall"] = frame(lean=-s, sway=2, legs=((-1, -1), (0, 0)), near=(0, -2), head=shut, nod=(0, 1))
     if not L[0]:                                                               # 바닥까지 끌리는 자락은 접어야 누웠을 때 떠 보이지 않는다
@@ -160,7 +160,7 @@ W = {
 "spear": dict(box=(162, 0, 171, 32), g=(166.5, 24), dup=(20, 30)), "warhammer": dict(box=(4, 37, 21, 64), g=(12.5, 57), dup=(55, 61)), "dagger": dict(box=(111, 50, 119, 74), g=(115.5, 69), cut=(55, 60)),
 "rapier": dict(box=(134, 37, 147, 75), g=(140.5, 69), cut=(44, 50)), "hook": dict(box=(132, 77, 150, 102), g=(140.5, 92), k=.85), "bow": dict(box=(240, 32, 250, 75), g=(246.5, 53.5), k=.74),
 "crossbow": dict(box=(0, 70, 26, 96), g=(12.5, 88), k=.76), "bomb": dict(box=(56, 77, 73, 96), g=(64, 89), k=.8), "lute": dict(box=(32, 128, 46, 158), g=(38.5, 145), k=.8), "shield": dict(box=(53, 128, 76, 158), g=(64, 142), k=.66),
-"firestaff": dict(box=(186, 74, 200, 96), g=(192, 98), dup=(88, 96)), "icestaff": dict(box=(7, 102, 19, 128), g=(12, 128), dup=(116, 126)), "stormrod": dict(box=(83, 101, 96, 128), g=(89, 128), dup=(118, 128)),
+"firestaff": dict(box=(186, 82, 200, 96), g=(192, 98), dup=(88, 96)), "icestaff": dict(box=(7, 102, 19, 128), g=(12, 128), dup=(116, 126)), "stormrod": dict(box=(83, 101, 96, 128), g=(89, 128), dup=(118, 128)),
 "sunscepter": dict(box=(134, 102, 148, 128), g=(140, 129), dup=(118, 128)), "bonestaff": dict(box=(185, 103, 199, 128), g=(192, 128), dup=(116, 126)), "bossblade": dict(boss=1, box=(37, 4, 60, 125), g=(48, 104), k=.6, cut=(13, 30)), "bossaxe": dict(boss=1, box=(195, 3, 254, 125), g=(224, 103), k=.55, cut=(52, 78)),
 "frostscepter": dict(boss=1, box=(5, 130, 28, 254), g=(16, 230), k=.6, cut=(185, 217)), "lionhammer": dict(boss=1, box=(192, 133, 224, 255), g=(208, 232), k=.7, cut=(182, 218)),
 "arrow": dict(box=(162, 129, 171, 157), g=(166.5, 143), k=.7), "bolt": dict(box=(214, 129, 223, 157), g=(218.5, 143), k=.55),
@@ -170,7 +170,7 @@ def weapon(w):
     x0, y0, x1, y1 = w["box"]; a = load(f"{SRC}/weapons{'_boss' if w.get('boss') else ''}.png").astype(int)[y0:y1, x0:x1]; gx, gy = int(w["g"][0])-x0, int(w["g"][1])-y0; rows = list(range(y1-y0))
     if "cut" in w: p, q = w["cut"]; rows = [r for r in rows if not p <= r+y0 < q]; gy -= q-p
     if "dup" in w: p, q = w["dup"]; i = q-y0; rows[i:i] = range(p-y0, q-y0)
-    a = a[rows].copy(); gr = a[..., 1] > a[..., 0]*1.2; gr &= a[..., 1] > a[..., 2]*1.6; a[gr] = (255, 214, 92, 255)      # 불꽃에 섞인 초록은 노랑으로
+    a = a[rows].copy(); gr = a[..., 1] > a[..., 0]*1.2; gr &= a[..., 1] > a[..., 2]*1.6; a[gr] = (255, 214, 92, 255)      # 불씨에 섞인 초록은 노랑으로
     if w.get("flip"): a = a[:, ::-1]; gx = a.shape[1]-1-gx
     return turn(a, gx, gy, np.arange(32)*np.pi/16, w.get("k", 1.))
 
