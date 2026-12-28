@@ -41,7 +41,7 @@ func setup(unit: BUnit, club_: String) -> UnitView:
 	rig.add_child(body); wpn = _weapon(u.def.weapon); rig.add_child(wpn)
 	if u.def.weapon == "firestaff": fire = Fx.make("torch", Vector2.ZERO); wpn.add_child(fire)
 	rig.add_child(hand)
-	if u.def.get("off", "") == "shield": off = _weapon("shield"); rig.add_child(off); rig.add_child(hand2)      # 남는 손이 방패 가장자리를 쥔다
+	if u.def.get("off", "") == "shield": off = _weapon("shield"); rig.add_child(off)      # 남는 손은 방패 뒤에 가려진다
 	for h in [hand, hand2]: h.texture = body.texture; h.hframes = body.hframes; h.frame = FR.hand
 	if hold == "punch": for h in [wpn, hand]: h.visible = false      # 너클은 몸 그림에 있다
 	for c in [body, wpn, off, hand, hand2, fire]: if c != null: c.material = mat
@@ -137,7 +137,7 @@ func _pose(f: int) -> int:
 	var g := Vector2(grip[f][0], grip[f][1]) + body.position; _place(wpn, a, g); hand.position = wpn.position; hand.visible = wpn.visible and hold != "throw"
 	if fire != null: fire.position = Vector2(0, -15).rotated(wpn.frame * TAU / 32.0).round()      # 지팡이가 기울어도 불은 위로 탄다
 	if off != null:
-		if u.def.off == "shield": var p: Array = Art.J.chars[u.cls].off[f]; hand2.position = Vector2(p[0], p[1]) + body.position; _place(off, 0.0, hand2.position - Vector2(4, 0))
+		if u.def.off == "shield": var p: Array = Art.J.chars[u.cls].off[f]; _place(off, 0.0, Vector2(p[0] - 3, p[1] - 1) + body.position)
 		else:
 			var q := Vector2(-6, -9) + body.position
 			if second and wind >= 0.0: _place(off, -1.3, q)
