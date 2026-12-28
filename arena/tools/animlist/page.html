@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>애니메이션 목록</title>
+<meta name="claude:search" content="모래왕관 게임의 캐릭터 23명과 이펙트 44종의 움직임을 모아 보는 검수 페이지. 동작을 누르면 크게 보면서 한 장면씩 넘기고, 바뀐 동작은 이전과 지금을 나란히 견주고, 그 자리에서 수정 요청을 남기고 처리 상태를 확인한다. 도트 그림, 모래색 바탕.">
+<style>
+@font-face{font-family:Pix;src:url(data:font/woff2;base64,@@FONT@@) format("woff2")}
+:root{color-scheme:light;--paper:#ecdcb6;--paper2:#dfcb9d;--line:#a98a57;--ink:#2b1c12;--sub:#5f4a2e;--oak:#3a2719;--gold:#e0b04c;--sand:#b08a5e;--red:#8e2a22}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:116px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+main,header{max-width:1320px;margin:auto;padding:0 16px}
+header{padding-top:24px;padding-bottom:14px}
+h1,h2,h3{font-family:Pix,"Malgun Gothic",sans-serif;font-weight:400;line-height:1.3;margin:0}
+h1{font-size:33px}
+h2{font-size:22px;margin:44px 0 6px}
+h3{font-size:22px}
+p{margin:6px 0 0;max-width:64ch;color:var(--sub)}
+button{font:inherit;color:inherit;cursor:pointer}
+.bar{position:sticky;top:0;z-index:2;background:var(--oak);color:#f7ebcb;padding:8px 16px}
+.bar>div{max-width:1288px;margin:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.bar>div+div{margin-top:6px}
+.bar button,.bar a{flex:none;min-height:40px;padding:0 12px;display:grid;place-items:center;background:none;border:2px solid #6a4b30;border-radius:4px;color:#e6d2a6;text-decoration:none;white-space:nowrap;font-size:15px}
+.bar [aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2b1c12}
+.bar i{flex:none;width:2px;background:#6a4b30;margin:4px 4px}
+button:focus-visible,a:focus-visible{outline:3px solid #7fd0c6;outline-offset:1px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;min-width:640px;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:600}
+td:first-child{white-space:nowrap;font-weight:700;width:150px}
+td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+.who{padding:18px 0 22px;border-bottom:2px solid var(--line)}
+.who p{margin:2px 0 10px;max-width:none}
+.cells{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fx .cells{align-items:flex-start}
+.k-skill figcaption{height:78px}
+figure{margin:0}
+canvas{display:block;image-rendering:pixelated;max-width:100%;height:auto}
+.cel{position:relative;display:flex;gap:2px;padding:0;border:2px solid var(--oak);background:var(--sand);max-width:100%}
+.cel:hover{border-color:var(--red)}
+.cel span{position:absolute;top:0;left:0;padding:1px 6px;font-size:13px;line-height:1.4;background:var(--oak);color:#f7ebcb}
+.cel .st{left:auto;right:0}
+.st{background:var(--red);color:#fff;padding:1px 8px;border-radius:3px;font-size:13px;white-space:nowrap}
+.cel .st{border-radius:0}
+.s-working,.cel .s-working{background:var(--gold);color:var(--ink)}
+.s-done,.cel .s-done{background:#1c665d;color:#fff}
+.s-ok{background:var(--line);color:var(--ink)}
+.go{min-height:44px;padding:0 14px;border:2px solid var(--oak);border-radius:4px;background:none}
+.go:hover:not(:disabled){background:var(--paper2)}
+.go[aria-pressed=true],.go.main{background:var(--gold)}
+.go.main:hover:not(:disabled){background:#eec266}
+.go:disabled{opacity:.5;cursor:default}
+.rq{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line);align-items:flex-start}
+.rq>div{flex:1}
+.rq .cel{flex:none}
+.rq p{max-width:70ch;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.rq p b{color:var(--sub);font-weight:600;margin-right:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rq .row+.row,.rq p+.row{margin-top:10px}
+.say:empty{display:none}
+.say{font-weight:600;color:var(--ink);margin:10px 0}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--sub)}
+dialog{width:min(1040px,100vw - 16px);max-width:none;max-height:calc(100dvh - 16px);margin:auto;padding:16px;border:3px solid var(--oak);border-radius:6px;background:var(--paper);color:var(--ink);overflow-y:auto}
+dialog::backdrop{background:#1d120ac0}
+dialog h2{margin:0;flex:1 1 200px}
+#vc{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:12px 0}
+#vc canvas{background:var(--sand);border:2px solid var(--oak)}
+input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0}
+label{display:block;font-weight:600;margin-top:16px}
+textarea{display:block;width:100%;min-height:84px;margin:6px 0 10px;padding:10px;font:inherit;color:inherit;background:#f8eed4;border:2px solid var(--oak);border-radius:4px;resize:vertical}
+input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #1c665d;outline-offset:1px}
+figcaption{font-size:14px;line-height:1.35;padding-top:4px}
+figcaption small{display:block;font-size:13px;color:var(--sub)}
+.fx figure{width:148px}
+.fx figure .cel{width:148px;height:120px;overflow:hidden;align-items:center;justify-content:center}
+.fx canvas{max-width:none;flex:none}
+.grp{margin-top:22px}
+.grp h3{font-size:22px;margin-bottom:2px}
+.grp .cells{margin-top:10px}
+.gap{padding:0;margin:14px 0 0;list-style:none;display:grid;gap:14px;max-width:76ch}
+.gap b{display:block}
+.gap span{color:var(--sub)}
+footer{height:64px}
+@media(max-width:520px){h1{font-size:22px}.fx figure,.fx figure .cel{width:calc(50vw - 23px)}dialog h2{flex-basis:100%}.rq{flex-wrap:wrap}.rq>div{flex-basis:200px}}
+</style>
+</head>
+<body>
+<header>
+<h1>애니메이션 목록</h1>
+<p>게임이 실제로 그리는 화면을 그대로 떠 온 것이라 무기를 쥔 모습까지 게임과 같습니다. 움직이는 그림을 누르면 크게 보면서 한 장면씩 넘길 수 있고, 그 자리에서 수정 요청을 남길 수 있습니다.</p>
+</header>
+<nav class="bar" aria-label="보기 고르기">
+<div id="acts"><a href="#req" id="cnt">수정 요청</a><i></i></div>
+<div><button id="play" aria-pressed="false">멈춤</button><button id="step">한 장 넘기기</button><i></i><button data-sp="1" aria-pressed="true">원래 속도</button><button data-sp="0.5" aria-pressed="false">절반</button><button data-sp="0.2" aria-pressed="false">아주 느리게</button><i></i><a href="#fx">이펙트</a><a href="#screen">화면 연출</a><a href="#gaps">비어 있는 곳</a></div>
+</nav>
+<main>
+<section id="req"><h2>수정 요청</h2>
+<p id="note">요청을 불러오는 중입니다.</p>
+<div class="row" id="callrow" hidden><button class="go main" id="call">Claude에게 보내기</button></div>
+<p class="say" role="status"></p>
+<div id="list"></div>
+<details id="old" hidden><summary></summary><div></div></details></section>
+<section id="chars"></section>
+<section class="fx" id="fx"><h2>이펙트 44종</h2><p>실제로 쓰는 것은 38종입니다. 이름 아래는 쓰이는 곳입니다.</p><div id="fxs"></div></section>
+<section><h2>동작 표</h2>
+<div class="scroll"><table><thead><tr><th>동작</th><th>몸 그림</th><th>어떻게 움직이나</th></tr></thead><tbody>
+<tr><td>대기</td><td>3장</td><td>0.4초마다 숨쉬기, 2.8초마다 눈 깜빡임</td></tr>
+<tr><td>걷기</td><td>8장</td><td>이동 속도에 맞춰 빨라짐 (1초에 9~22장)</td></tr>
+<tr><td>공격</td><td>2장</td><td>준비 0.13~0.5초, 타격 0.24초. 무기는 32방향으로 따로 돌아감</td></tr>
+<tr><td>스킬</td><td>1~2장</td><td>10명은 전용 움직임, 12명은 공격 자세 그대로. 해골 병사는 스킬 없음</td></tr>
+<tr><td>맞음</td><td>1장</td><td>0.12초 움찔, 하얗게 번쩍</td></tr>
+<tr><td>기절</td><td>맞음과 같음</td><td>무기가 아래로 처지고 머리 위에 별이 돎</td></tr>
+<tr><td>쓰러짐</td><td>3장</td><td>맞고 떠오름, 떨어짐, 누움. 한 번 튕긴 뒤 깜빡이며 사라짐</td></tr>
+<tr><td>승리</td><td>2장</td><td>0.25초씩 번갈아 바뀌며 폴짝폴짝 뜀</td></tr>
+<tr><td>컷인</td><td>1장</td><td>우리 대장과 우두머리가 스킬을 쓸 때 화면 가득 0.6초</td></tr>
+</tbody></table></div></section>
+<section id="screen"><h2>화면 연출</h2><p>그림 장수가 아니라 코드로 움직이는 것들입니다.</p>
+<div class="scroll"><table><thead><tr><th>전투</th><th></th></tr></thead><tbody>
+<tr><td>스킬 컷인</td><td>색 띠가 열리고 캐릭터가 옆에서 미끄러져 들어옴</td></tr>
+<tr><td>타격감</td><td>맞는 순간 잠깐 멈춤, 화면 흔들림, 맞은 쪽 하얗게 번쩍</td></tr>
+<tr><td>숫자와 글자</td><td>피해, 회복, 회피, 첫 처치, 스킬 이름이 떠오름</td></tr>
+<tr><td>배너</td><td>돌격·버텨·집중 외침, 대장 쓰러짐, 모래폭풍, 승리와 패배</td></tr>
+<tr><td>줄기와 바닥</td><td>번개 줄기, 갈고리 사슬, 쏟아지는 화살비, 스킬 범위 고리</td></tr>
+<tr><td>관중석</td><td>환호하면 뛰어오르고 색종이를 던짐</td></tr>
+<tr><td>카메라</td><td>싸움을 따라 움직임, 끝나는 순간 느린 화면</td></tr>
+</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>메뉴</th><th></th></tr></thead><tbody>
+<tr><td>화면 바꾸기</td><td>마름모 조각이 대각선으로 차올랐다가 빠짐</td></tr>
+<tr><td>본부</td><td>용병들이 마당을 어슬렁거림</td></tr>
+<tr><td>창과 카드</td><td>창이 튀어나오고 고르기 카드가 차례로 떠오름</td></tr>
+<tr><td>경기 결과</td><td>활약 막대가 차오르고 수입 줄이 하나씩 나타남</td></tr>
+<tr><td>제목과 엔딩</td><td>로고가 위아래로 떠다님, 우승하면 색종이</td></tr>
+</tbody></table></div></section>
+<section id="gaps"><h2>비어 있거나 겹치는 곳</h2>
+<ul class="gap">
+<li><b>스킬을 써도 몸은 평범한 공격 자세인 12명</b><span>방패병, 광전사, 궁수, 석궁병, 갈고리꾼, 화염술사, 서리술사, 사제, 음유시인, 강령술사, 서리여왕, 사자왕. 이펙트와 글자로만 스킬이 구분됩니다.</span></li>
+<li><b>기절 전용 그림 없음</b><span>23명 모두 맞는 그림을 그대로 씁니다.</span></li>
+<li><b>불이 붙어도 티가 안 남</b><span>화상으로 체력은 깎이는데 불꽃도 숫자도 나오지 않습니다. 불꽃 그림은 이미 있습니다.</span></li>
+<li><b>만들어 두고 안 쓰는 이펙트 6종</b><span>불붙음, 혼·노래·빛 명중, 혼 폭발, 얼음 덩이. 지금은 강령술사, 음유시인, 사제의 공격도 기본 명중 이펙트로 나옵니다.</span></li>
+</ul></section>
+</main>
+<footer></footer>
+<dialog id="v" aria-labelledby="vn">
+<div class="row"><h2 id="vn"></h2><button class="go" id="pv">앞 동작</button><button class="go" id="nx">다음 동작</button><button class="go" id="x">닫기</button></div>
+<div id="vc"></div>
+<input type="range" id="sc" min="0" step="1" aria-label="장면 고르기">
+<div class="row"><button class="go" id="vp">멈춤</button><button class="go" id="bk">한 장 뒤로</button><button class="go" id="fw">한 장 앞으로</button><button class="go" data-sp="1" aria-pressed="true">원래 속도</button><button class="go" data-sp="0.5" aria-pressed="false">절반</button><button class="go" data-sp="0.2" aria-pressed="false">아주 느리게</button><span id="fn"></span></div>
+<form id="fm"><label for="msg" id="ml"></label><textarea id="msg" maxlength="1000" placeholder="예: 팔이 너무 길다, 무기가 얼굴을 가린다"></textarea>
+<div class="row"><button class="go main" id="ok">요청 남기기</button><button class="go" type="button" id="nore" hidden>새 요청으로 쓰기</button></div></form>
+<p class="say" role="status"></p>
+<div id="vr"></div>
+</dialog>
+<script>
+const D=@@DATA@@;
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const N=Object.fromEntries(D.acts), clips={}, live=new Set(), V=$('#v'), still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t=0, sp=1, play=!still, shown='', keys=[];              // 목록
+let cur='', vt=0, vplay=true, re='', drafts={};             // 크게 보기: 지금 동작, 시각, 다시 고칠 요청
+let db=null, talk=null, thread='', reqs=[];                 // 수정 요청
+
+/* 그림: 동작 하나 = clip. 이름은 "캐릭터/동작" 또는 "fx/이펙트" 이고, 요청이 이 이름으로 저장되므로 바꾸면 안 된다 */
+const img=o=>o.im||(o.im=Object.assign(new Image,{src:o.src,onload(){live.forEach(c=>c.draw());if(V.open)vdraw()}}));
+D.chars.forEach(c=>D.acts.forEach(([a,n])=>{const s=c.seq[a],q=c.old[a];if(s)clips[c.id+'/'+a]={name:c.name+' '+n,w:c.w,h:c.h,fps:s[0],n:s[1].length,old:!!q,
+ paint(g,f,was){if(!img(c).complete)return;const i=(was?q:s)[1][f];g.drawImage(c.im,i%c.cols*c.w,Math.floor(i/c.cols)*c.h,c.w,c.h,0,0,c.w,c.h);return 1}}}));
+D.fx.forEach(G=>G.list.forEach(x=>{const w=Math.max(x.w,x.old?.w||0),h=Math.max(x.h,x.old?.h||0);clips['fx/'+x.id]={name:x.name+' 이펙트',w,h,fps:x.fps,n:x.loop?x.n:x.n+2,old:!!x.old,fresh:x.fresh,
+ paint(g,f,was){const v=was?x.old:x,i=was?Math.floor(f/x.fps*v.fps):f;if(!img(v).complete)return;if(i<v.n)g.drawImage(v.im,i*v.w,0,v.w,v.h,(w-v.w)>>1,(h-v.h)>>1,v.w,v.h);return 1}}}));
+function view(key,k,was){const p=clips[key],c=el('canvas');c.width=p.w;c.height=p.h;c.style.width=p.w*k+'px';const g=c.getContext('2d');let last=-1;
+ c.draw=(f=Math.floor(t*p.fps+1e-6)%p.n)=>{if(f===last)return;g.clearRect(0,0,p.w,p.h);last=p.paint(g,f,was)?f:-1};return c}
+const seen=new IntersectionObserver(L=>L.forEach(e=>{e.isIntersecting?(live.add(e.target),e.target.draw()):live.delete(e.target)}),{rootMargin:'200px'});
+function cell(key,k,both){const p=clips[key],f=el('figure'),b=el('button','cel');b.setAttribute('aria-label',p.name+' 크게 보기');b.onclick=()=>look(key);
+ (both&&p.old?[true,false]:[false]).forEach(w=>{const c=view(key,k,w);b.append(c);seen.observe(c)});
+ if(p.old||p.fresh)b.append(el('span','',p.fresh?'새로 생김':both?'이전, 지금':'바뀜'));
+ f.append(b);f.dataset.key=key;mark(f);return f}
+
+/* 목록 */
+$('header p').append(' '+new Date(D.at).toLocaleDateString('ko',{month:'long',day:'numeric'})+'에 찍은 모습입니다.');
+function show(a){const R=$('#chars'),W=el('div','cells k-'+a);shown=a;W.style.marginTop='12px';
+ keys=Object.keys(clips).filter(k=>a==='new'?clips[k].old||clips[k].fresh:!a||k.endsWith('/'+a)||k.startsWith('fx/'));
+ if(a==='new'){R.replaceChildren(el('h2','','바뀐 것 '+keys.length+'개'),el('p','',keys.length?'바로 앞 차례와 달라진 동작입니다. 왼쪽이 이전, 오른쪽이 지금입니다.':'바로 앞 차례와 달라진 동작이 없습니다.'),W);
+  keys.forEach(k=>{const f=cell(k,2,true);f.append(el('figcaption','',clips[k].name));W.append(f)})}
+ else if(a){R.replaceChildren(el('h2','',N[a]+' 모아 보기'),W);D.chars.filter(c=>c.seq[a]).forEach(c=>{const f=cell(c.id+'/'+a,2),p=el('figcaption','',c.name);f.style.width=c.w*2+4+'px';if(a==='skill')p.append(el('small','',c.skill+(c.own?', '+c.own:', 공격 자세 그대로')));f.append(p);W.append(f)})}
+ else{R.replaceChildren(el('h2','','캐릭터 23명'));D.chars.forEach(c=>{const s=el('article','who'),w=el('div','cells');s.append(el('h3','',c.name),el('p','',[c.weapon,c.skill&&'스킬 '+c.skill+(c.own?' ('+c.own+')':'')].filter(Boolean).join(' · ')),w);
+  D.acts.forEach(([k,n])=>{if(!c.seq[k])return;const f=cell(c.id+'/'+k,2);f.append(el('figcaption','',n));w.append(f)});R.append(s)})}
+ $$('#acts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a))}
+[['','전체'],['new','바뀐 것 '+Object.values(clips).filter(p=>p.old||p.fresh).length],...D.acts].forEach(([k,n])=>{const b=el('button','',n);b.dataset.a=k;b.onclick=()=>{show(k);$('#chars').scrollIntoView()};$('#acts').append(b)});
+D.fx.forEach(G=>{const d=el('div','grp'),w=el('div','cells');d.append(el('h3','',G.name));if(G.note)d.append(el('p','',G.note));
+ G.list.forEach(x=>{const f=cell('fx/'+x.id,Math.max(1,Math.min(3,Math.floor(Math.min(144/x.w,116/x.h))))),p=el('figcaption','',x.name);p.append(el('small','',(x.use?x.use+' · ':'')+x.n+'장'));f.append(p);w.append(f)});d.append(w);$('#fxs').append(d)});
+const setPlay=v=>{play=v;$('#play').textContent=v?'멈춤':'재생';$('#play').setAttribute('aria-pressed',!v)};
+$('#play').onclick=()=>setPlay(!play);
+$('#step').onclick=()=>{setPlay(false);t+=.05;live.forEach(c=>c.draw())};
+$$('[data-sp]').forEach(b=>b.onclick=()=>{sp=+b.dataset.sp;V.open?vplay=true:setPlay(true);$$('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sp===b.dataset.sp))});
+
+/* 크게 보기 */
+const vf=()=>Math.floor(vt*clips[cur].fps+1e-6)%clips[cur].n;
+function vdraw(){const p=clips[cur],f=vf();$$('#vc canvas').forEach(c=>c.draw(f));$('#sc').value=f;$('#fn').textContent='장면 '+(f+1)+' / '+p.n;$('#vp').textContent=vplay?'멈춤':'재생';
+ $('#ml').textContent=(re?'다시 고칠 점, ':'수정 요청, ')+(vplay?'동작 전체 (멈추면 그 장면을 찍어 요청할 수 있습니다)':'장면 '+(f+1))}
+function look(key,frame=0,again=''){const p=clips[key];say('');cur=key;re=again;vplay=!frame&&!still;vt=frame?(frame-1)/p.fps:0;
+ const room=Math.min(innerWidth-16,1040)-46,two=p.old&&room>=p.w*4+12?2:1,k=Math.max(1,Math.floor(Math.min(6,(room-12*(two-1))/two/p.w,innerHeight*.42/p.h/(p.old&&two<2?2:1))));
+ $('#vn').textContent=p.name;$('#sc').max=p.n-1;$('#msg').value=drafts[re||key]||'';$('#nore').hidden=!re;
+ $('#vc').replaceChildren(...(p.old?[true,false]:[false]).map(w=>{const f=el('figure');f.append(view(key,k,w));if(p.old)f.append(el('figcaption','',w?'이전':'지금'));return f}));
+ around();if(!V.open)V.showModal();V.scrollTop=0;vdraw();if(re)$('#msg').focus()}
+const hop=d=>look(keys[(keys.indexOf(cur)+d+keys.length)%keys.length]), at=f=>{const p=clips[cur];vplay=false;vt=((f+p.n)%p.n)/p.fps;vdraw()};
+$('#pv').onclick=()=>hop(-1);$('#nx').onclick=()=>hop(1);$('#x').onclick=()=>V.close();V.onclick=e=>{if(e.target===V)V.close()};
+$('#bk').onclick=()=>at(vf()-1);$('#fw').onclick=()=>at(vf()+1);$('#sc').oninput=e=>at(+e.target.value);$('#vp').onclick=()=>{vplay=!vplay;vdraw()};
+$('#msg').oninput=e=>{drafts[re||cur]=e.target.value};$('#nore').onclick=()=>look(cur,vplay?0:vf()+1);
+
+/* 수정 요청: db requests/{id} = {item, name, state, sent, at, log:[{who, text, at, frame}]}
+   state new(남김) -> working(고치는 중) -> done(고침, 확인 기다림) -> ok(끝남). working·done 은 Claude 가, 나머지는 이 페이지가 적는다 */
+const ST={new:'보내기 전',sent:'보냄',working:'고치는 중',done:'확인해 주세요',ok:'끝남'}, stOf=r=>r.state==='new'&&r.sent?'sent':ST[r.state]?r.state:'new', RANK={done:0,new:1,sent:2,working:3,ok:4};
+const HOW='지금 이 화면에서는 Claude를 바로 부를 수 없습니다. 요청은 저장되어 있으니 채팅창에 "요청 확인해 줘"라고 적어 주세요.';
+const say=x=>$$('.say').forEach(e=>e.textContent=x);
+const save=async(f,ok)=>{try{await f();say(ok);return true}catch(e){say('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}};
+const put=(r,o,ok)=>save(()=>db.doc('requests/'+r.id).update(o),ok);
+function mark(f){f.querySelector('.st')?.remove();const r=reqs.find(r=>r.item===f.dataset.key&&r.state!=='ok');if(r)f.firstChild.append(el('span','st s-'+stOf(r),r.state==='done'?'확인':r.state==='working'?'고치는 중':'요청'))}
+function card(r,small){const a=el('article','rq'),d=el('div'),h=el('div','row'),b=el('div','row'),fr=r.log.findLast(m=>m.who==='user')?.frame||0,s=stOf(r),p=clips[r.item];
+ const btn=(x,f,c)=>{const e=el('button','go '+(c||''),x);e.onclick=()=>f(e);b.append(e)};
+ if(p&&!small){const c=el('button','cel'),v=view(r.item,Math.max(1,Math.min(2,Math.floor(150/p.w))));c.setAttribute('aria-label',p.name+' 크게 보기');c.onclick=()=>look(r.item,fr);if(fr)v.draw=v.draw.bind(null,(fr-1)%p.n);c.append(v);seen.observe(v);a.append(c)}
+ h.append(el('b','',r.name),el('span','st s-'+s,ST[s]));d.append(h);
+ r.log.forEach(m=>{const q=el('p');q.append(el('b','',(m.who==='claude'?'Claude':'나')+(m.frame?', 장면 '+m.frame:'')),String(m.text));d.append(q)});
+ if(s==='done')btn('확인했음',()=>put(r,{state:'ok'},'끝난 요청으로 옮겼습니다.'),'main');
+ if((s==='done'||s==='ok')&&p)btn('다시 고쳐 줘',()=>look(r.item,fr,r.id));
+ if(s!=='done'&&s!=='working')btn('지우기',e=>{if(e.dataset.sure)save(()=>db.doc('requests/'+r.id).delete(),'요청을 지웠습니다.');else{e.dataset.sure=1;e.textContent='정말 지우기'}});
+ if(b.childNodes.length)d.append(b);a.append(d);return a}
+const around=()=>$('#vr').replaceChildren(...reqs.filter(r=>r.item===cur).map(r=>card(r,true)));
+async function draw(){const on=reqs.filter(r=>r.state!=='ok'),ok=reqs.filter(r=>r.state==='ok'),wait=on.filter(r=>stOf(r)==='new'),chk=on.filter(r=>r.state==='done').length;
+ $('#cnt').textContent='수정 요청 '+on.length+(chk?', 확인할 것 '+chk:'')+(wait.length?', 보낼 것 '+wait.length:'');$('#note').textContent=on.length?'고친 것이 맨 위에 옵니다. 그림을 누르면 그 장면이 크게 열립니다.':'남은 요청이 없습니다. 아래에서 마음에 안 드는 동작을 눌러 요청을 남겨 주세요.';
+ $('#list').replaceChildren(...on.map(r=>card(r)));$('#old').hidden=!ok.length;$('#old summary').textContent='끝난 요청 '+ok.length+'건';$('#old div').replaceChildren(...ok.map(r=>card(r)));
+ $$('figure[data-key]').forEach(mark);if(V.open)around();
+ $('#call').textContent='Claude에게 보내기 ('+wait.length+'건)';
+ const can=wait.length&&talk?await talk.canSendToClaude().catch(()=>'off'):'off',left=reqs.some(r=>stOf(r)==='new');   // 기다리는 사이 보냈을 수 있어 다시 센다
+ $('#callrow').hidden=!left||can!=='available';if(left&&ready)$('#note').textContent=can==='available'?'보낼 요청이 있습니다. 다 남긴 뒤 아래 단추를 눌러 주세요.':HOW}
+$('#fm').onsubmit=async e=>{e.preventDefault();const x=$('#msg').value.trim(),m={who:'user',text:x,at:Date.now(),frame:vplay?0:vf()+1},r=reqs.find(r=>r.id===re),k=re||cur;if(!x)return $('#msg').focus();$('#ok').disabled=true;
+ if(await save(()=>r?db.doc('requests/'+r.id).update({state:'new',sent:0,log:[...r.log,m]}):db.collection('requests').add({item:cur,name:clips[cur].name,state:'new',sent:0,at:m.at,log:[m]}),'요청을 저장했습니다. 다 남긴 뒤 이 창을 닫고 맨 위에서 Claude에게 알려 주세요.')){delete drafts[k];if((re||cur)===k){$('#msg').value='';re='';$('#nore').hidden=true;vdraw()}}
+ $('#ok').disabled=false};
+$('#call').onclick=async()=>{const L=reqs.filter(r=>stOf(r)==='new'),b=$('#call');b.disabled=true;
+ const text='애니메이션 목록에 수정 요청 '+L.length+'건을 남겼습니다. 저장된 요청(requests)을 읽고 처리해 주세요.\n'+L.slice(0,10).map(r=>{const m=r.log.at(-1);return'- '+r.name+(m.frame?' 장면 '+m.frame:'')+': '+m.text.slice(0,80)}).join('\n');
+ try{const r=await talk.sendToClaude({...(thread?{threadId:thread}:{anchor:await talk.anchorFor($('#req h2'))}),text});thread=r.threadId;const now=Date.now();await Promise.all(L.map(r=>put(r,{sent:now},'')));say('Claude에게 보냈습니다. 고치면 여기 상태가 바뀝니다.')}
+ catch(e){say(e?.code==='consent_required'?'허용하지 않아 보내지 않았습니다. 요청은 저장되어 있습니다.':HOW)}
+ b.disabled=false};
+
+/* 저장소 연결: 그림은 먼저 다 보이고, 요청 기능은 준비되면 켜진다 */
+let ready=false;$('#ok').disabled=true;
+(async()=>{const c=window.claude,off=x=>{if(!db||!ready)$('#note').textContent=x},late=setTimeout(()=>off('요청을 불러오는 데 오래 걸리고 있습니다. 그림은 그대로 볼 수 있습니다.'),10000);
+ db=await c?.use('db').catch(()=>null)||null;
+ if(!db){clearTimeout(late);return off('이 화면에서는 요청을 남길 수 없습니다. claude.ai에 로그인한 채로 열어 주세요.')}
+ $('#ok').disabled=false;
+ db.collection('requests').onSnapshot(q=>{clearTimeout(late);reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(r=>Array.isArray(r.log)&&r.log.length).sort((a,b)=>RANK[stOf(a)]-RANK[stOf(b)]||b.at-a.at);draw()},()=>{clearTimeout(late);off('요청을 불러오지 못했습니다. 페이지를 다시 열어 주세요.')});
+ talk=await c.use('comments').catch(()=>null);ready=true;draw()})();
+
+let was=performance.now();(function tick(now){const dt=Math.min(.1,(now-was)/1000);was=now;if(V.open){if(vplay&&dt>0){vt+=dt*sp;vdraw()}}else if(play&&dt>0){t+=dt*sp;live.forEach(c=>c.draw())}requestAnimationFrame(tick)})(was);
+show('');setPlay(play);
+/* 새 버전으로 바뀌어도 쓰던 글과 보던 자리를 되살린다 */
+const hot=window.claude?.hot,back=s=>{drafts=s.drafts||{};if(s.shown)show(s.shown);if(clips[s.cur])look(s.cur,s.frame,s.re)};
+hot?.snapshot?.(()=>({drafts,shown,cur:V.open?cur:'',re,frame:vplay?0:vf()+1}));hot?.ready?hot.ready(back):back(hot?.data??{});
+</script>
+</body>
+</html>
