@@ -130,7 +130,7 @@ func _process(dt: float) -> void:
 		_drive(); acc = minf(acc + g, 0.2)
 		while acc >= BattleSim.DT and phase == "fight" and freeze <= 0.0: acc -= BattleSim.DT; sim.step(); _events()
 	for id in views.keys():
-		var v: UnitView = views[id]; v.tick(g if phase != "intro" else dt)
+		var v: UnitView = views[id]; v.tick(g if phase != "intro" else dt); _status(v)
 		if v.fade <= 0.0 and v.u.life >= 0.0: v.queue_free(); views.erase(id)
 	for s in shots.values(): _shot_tick(s, g)
 	crowd.tick(g if g > 0.0 else dt * 0.2); shake = maxf(0.0, shake - dt * 14.0); _camera(dt)
@@ -143,6 +143,14 @@ func _process(dt: float) -> void:
 		if out_t > 0.5: slow = minf(1.0, slow + dt)
 		if randf() < dt * 5.0: crowd.confetti(Vector2(off.x * Art.DOT + randf_range(60, 420), 39), 8); crowd.cheer(0.2)
 		if out_t > 3.4: phase = "over"; done.emit(sim.winner)
+
+## 불붙음 · 얼어붙음은 걸려 있는 동안 몸에 붙어 있는다 (0.35 이상 느려지는 것은 얼음 기술뿐)
+func _status(v: UnitView) -> void:
+	var on := {"burn": v.u.burn > 0.0, "frozen": v.u.slow > 0.0 and v.u.slow_amt >= 0.35}
+	for k in on:
+		if v.has_meta(k) == (on[k] and v.u.alive()): continue
+		if v.has_meta(k): v.get_meta(k).queue_free(); v.remove_meta(k)
+		else: v.set_meta(k, fx(k, v.u.pos, {"follow": v, "rise": 1.0 if k == "burn" else -1.0}, mid))  # 불은 몸 뒤, 얼음은 발 앞
 
 ## 싸움이 벌어지는 곳을 따라간다. 직접 조종이면 대장, 방향키·끌기·작은 지도로 옮기면 잠시 그 자리
 func _camera(dt: float) -> void:
@@ -203,7 +211,7 @@ func _on(e: Dictionary) -> void:
 		"strike": _strike(u, v, e.target)
 		"hit": _hit(e, u, v)
 		"miss": if clock - v.dodged > 0.7: v.dodged = clock; text(chest(u) - Vector2(0, 8), "회피", Color("c4f4ff"), "s"); Sfx.play("whoosh", -8.0)
-		"block": fx("hit", chest(u) + Vector2(u.face * 14, 0)); Sfx.play("block", -8.0)
+		"block": fx("block", chest(u) + Vector2(u.face * 14, 0), {"flip": u.face < 0.0}); Sfx.play("block", -8.0)
 		"parry": fx("parry", chest(u) + Vector2(u.face * 14, 0)); Sfx.play("parry", -4.0)
 		"counter": v.since = 0.0; fx("thrust", chest(u), {"dir": e.target.pos - u.pos}); freeze = maxf(freeze, 0.04)
 		"shoot": _shot(e.p)
@@ -216,8 +224,8 @@ func _on(e: Dictionary) -> void:
 		"heal":
 			if not e.quiet: fx("heal", u.pos, {"follow": v}); text(chest(u) - Vector2(0, 14), "+%d" % int(e.n), Color("9fe04c"), "s"); Sfx.play("heal", -9.0)
 		"stun": fx("stun", u.pos, {"follow": v, "rise": v.top() + 4.0, "life": e.dur}); if e.dur > 0.5: Sfx.play("stun", -8.0)
-		"shield": fx("shield", u.pos, {"follow": v}); Sfx.play("shield", -5.0)
-		"rage": fx("rage", u.pos, {"follow": v, "rise": v.top() + 7.0, "life": 5.0}); fx("hit", chest(u)); Sfx.play("roar", -4.0); shake = 2.0
+		"shield": fx("shield", u.pos, {"follow": v, "life": 1.2}); Sfx.play("shield", -5.0)
+		"rage": fx("aura", u.pos, {"follow": v, "rise": 1.0, "life": 5.0}, mid); Sfx.play("roar", -4.0); shake = 2.0
 		"stance": fx("parry", chest(u)); Sfx.play("parry", -6.0)
 		"cast": _cast(u, v)
 		"dash": fx("dust_big", u.pos, {}, ground); Sfx.play("dash", -4.0)
@@ -230,10 +238,10 @@ func _on(e: Dictionary) -> void:
 			var col := Color({"taunt": "ff7a58", "holy": "ffd84d", "song": "ff9cc8", "roar": "ffb03a"}[e.kind]); ground.add_child(Ring.make(u.pos * Art.DOT, e.r * Art.DOT, col, 0.45))
 			if e.kind == "song": for i in 5: fx("note", u.pos + Vector2(randf_range(-60, 60), randf_range(-40, 10)), {"life": 0.8, "delay": i * 0.09})
 			if e.kind in ["taunt", "roar"]: shake = 4.0; Sfx.play("roar", -2.0)
-			if e.kind == "holy": Sfx.play("holy", -3.0)
-		"summon": fx("poof_dark", u.pos - Vector2(0, 12)); v.pop(70.0); Sfx.play("summon", -5.0)
+			if e.kind == "holy": fx("bless", u.pos, {"life": 1.5}, ground); Sfx.play("holy", -3.0)
+		"summon": fx("grave", u.pos, {}, ground); v.pop(70.0); Sfx.play("summon", -5.0)
 		"revive": v.fade = 1.0; for s in [v.wpn, v.off, v.hand, v.hand2]: if s != null: s.visible = true
-		"undying": text(chest(u) - Vector2(0, 20), "불굴!", Color("ffe066"), "b", 1.0); fx("parry", chest(u)); fx("shield", u.pos, {"follow": v}); Sfx.play("shield"); freeze = 0.1
+		"undying": text(chest(u) - Vector2(0, 20), "불굴!", Color("ffe066"), "b", 1.0); fx("parry", chest(u)); fx("shield", u.pos, {"follow": v, "life": 1.2}); Sfx.play("shield"); freeze = 0.1
 		"death": _death(e, u, v)
 		"captain_down": banner("%s 대장 쓰러짐!" % ("우리" if u.team == 0 else "상대"), UI.BAD if u.team == 0 else Color("ffd84d"), 1.3, "사기가 꺾여 6초 동안 느려짐"); shake = 6.0; Sfx.play("gong", -4.0)
 		"shout": _shout_fx(e)
@@ -257,7 +265,7 @@ func _hit(e: Dictionary, u: BUnit, v: UnitView) -> void:
 	if e.kind in ["burn", "storm"]: return
 	v.flash = 0.07; v.hurt = 0.12 if e.kind != "proj" else 0.08; var at := chest(u) + Vector2(randf_range(-5, 5), randf_range(-6, 6))
 	var heavy: bool = e.dmg > u.maxhp * 0.12 or e.crit
-	fx("crit" if e.crit else ("hit" if e.src == null or e.src.cls != "cryo" else "hit_ice"), at)
+	if e.kind != "blast": fx("crit" if e.crit else {"ice": "hit_ice", "soul": "hit_soul", "holy": "hit_holy", "note": "hit_song"}.get(e.src.def.get("shot", "") if e.src != null else "", "hit"), at, {"flip": e.src != null and e.src.pos.x > u.pos.x})
 	# 같은 사람이 연달아 맞으면 숫자 하나에 더한다 — 겹치면 아무것도 못 읽는다
 	var n: Dictionary = nums.get(u.id, {})
 	if not n.is_empty() and n.t < 0.3 and clock - n.born < 0.8: n.sum += e.dmg; n.crit = n.crit or e.crit; n.t = 0.0
@@ -273,7 +281,7 @@ func _cast(u: BUnit, v: UnitView) -> void:
 
 func _death(e: Dictionary, u: BUnit, v: UnitView) -> void:
 	v.pop(105.0); fx("dust", u.pos, {}, ground)
-	if u.life >= 0.0: fx("poof_dark", u.pos - Vector2(0, 12)); return
+	if u.life >= 0.0: fx("poof_dark", u.pos); return
 	fx("crit", chest(u)); fx("poof", u.pos - Vector2(0, 12), {"delay": 0.12}); shake = maxf(shake, 4.5); freeze = maxf(freeze, 0.11); Sfx.play("ko", -2.0)
 	if e.src != null: text(chest(u) - Vector2(0, 34), "쓰러짐!", Color("ff7a58"), "b", 1.0)
 
@@ -283,16 +291,16 @@ func _shout_fx(e: Dictionary) -> void:
 	if e.kind == "focus":
 		if e.u != null: air.add_child(Ring.make(e.u.pos * Art.DOT, 24.0, Color("ff5a4a"), 0.5)); fx("crit", chest(e.u))
 		return
-	for u in sim.living(e.team): if views.has(u.id): fx("up" if e.kind == "charge" else "shield", u.pos, {"follow": views[u.id]})
+	for u in sim.living(e.team): if views.has(u.id): fx("up" if e.kind == "charge" else "shield", u.pos, {"follow": views[u.id], "life": 1.2})
 
 func _blast(e: Dictionary) -> void:
 	match e.shot:
 		"bomb": fx("boom", e.pos); shake = maxf(shake, 2.5); Sfx.play("boom", -7.0)
-		"fire": fx("boom", e.pos - Vector2(0, 14)); Sfx.play("fire", -10.0)
+		"fire": fx("boom_fire", e.pos - Vector2(0, 14)); Sfx.play("fire", -10.0)
 		"meteor": fx("boom_big", e.pos); fx("quake", e.pos, {}, ground); shake = 8.0; freeze = 0.09; Sfx.play("boom_big")
 		"spike": fx("spike", e.pos, {}, mid); shake = maxf(shake, 2.0); Sfx.play("ice", -6.0)
 		"ice": fx("boom_ice", e.pos - Vector2(0, 14)); Sfx.play("ice", -8.0)
-		"quake": fx("quake", e.pos, {}, ground); fx("dust_big", e.pos, {}, ground); shake = 7.0; freeze = 0.08; Sfx.play("quake")
+		"quake": fx("quake", e.pos, {}, ground); shake = 7.0; freeze = 0.08; Sfx.play("quake")
 
 func _zone(z: Dictionary) -> void:
 	var enemy: bool = z.team == 1; var col := Color("ff5a4a") if enemy else Color("ffd84d")
@@ -304,7 +312,7 @@ func _zone(z: Dictionary) -> void:
 			ground.add_child(Ring.make(z.pos * Art.DOT, z.r * Art.DOT, col, 0.8, true)); var m := fx("meteor", z.pos, {"life": 0.8}); m.position += Vector2(-90, -195)
 			m.create_tween().tween_property(m, "position", (z.pos * Art.DOT).round(), 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD); Sfx.play("fall", -4.0)
 		"lava": zone_fx[z.id] = fx("lava", z.pos, {"life": 99.0}, ground)
-		"blizzard": zone_fx[z.id] = fx("snow", z.pos, {"life": 99.0}, ground); fx("boom_ice", z.pos); shake = 3.0; Sfx.play("ice")
+		"blizzard": zone_fx[z.id] = fx("snow", z.pos, {"life": 99.0}, ground); fx("nova_ice", z.pos, {}, mid); shake = 3.0; Sfx.play("ice")
 		"spike": ground.add_child(Ring.make(z.pos * Art.DOT, z.r * Art.DOT, col, z.next, true))
 
 func _shot(p: Dictionary) -> void:

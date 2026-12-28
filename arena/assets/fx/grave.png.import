@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqmh4hi3o5itt"
-path="res://.godot/imported/rage.png-4761d9a225098ac6de6db4817776890c.ctex"
+uid="uid://bdlq1ckfyo6hv"
+path="res://.godot/imported/grave.png-e2cce4d892cd9699cf0b23cb83bffdc1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/rage.png"
-dest_files=["res://.godot/imported/rage.png-4761d9a225098ac6de6db4817776890c.ctex"]
+source_file="res://assets/fx/grave.png"
+dest_files=["res://.godot/imported/grave.png-e2cce4d892cd9699cf0b23cb83bffdc1.ctex"]
 
 [params]
 

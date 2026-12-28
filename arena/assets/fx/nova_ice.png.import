@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcutv13ygobbi"
-path="res://.godot/imported/boom_soul.png-337304f6502df8eb23ac4a9192952667.ctex"
+uid="uid://cedd8rjpb6wne"
+path="res://.godot/imported/nova_ice.png-f8e90c3de7fae01fc022faf3e49d4c3d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/fx/boom_soul.png"
-dest_files=["res://.godot/imported/boom_soul.png-337304f6502df8eb23ac4a9192952667.ctex"]
+source_file="res://assets/fx/nova_ice.png"
+dest_files=["res://.godot/imported/nova_ice.png-f8e90c3de7fae01fc022faf3e49d4c3d.ctex"]
 
 [params]
 
