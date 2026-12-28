@@ -100,7 +100,7 @@ func _pose(f: int) -> int:
 	match hold:
 		"swing":
 			a = 0.55 if u.cls != "rogue" else 1.3
-			if wind >= 0.0: a = [0.1, -0.7, -1.35, -1.5][mini(3, int(wind * 5.0))]
+			if wind >= 0.0: a = [0.1, -0.4, -0.75, -0.85][mini(3, int(wind * 5.0))]
 			elif hit: a = 2.0 + aim_ang * 0.6
 			elif after: a = 2.55 + aim_ang * 0.6
 			if second and after: a = 1.3
@@ -126,10 +126,12 @@ func _pose(f: int) -> int:
 			if wind >= 0.0: a = 0.8 + (0.2 if int(clock * 14.0) % 2 == 0 else 0.0)
 			elif after: a = 1.25
 	if not u.ch.is_empty(): f = _channel(f, u.ch); a = _ca; push = _cp
-	elif u.riposte > 0.0: a = 0.0; f = FR.wind; push = Vector2.ZERO
+	elif u.riposte > 0.0: a = 0.6; f = FR.wind; push = Vector2.ZERO
 	if u.stun > 0.0: a = 2.4; push = Vector2.ZERO
 	if won: a = -0.2 if f == FR.win else 0.2
 	if hold == "punch": return f
+	# 치켜든 무기는 몸 뒤로: 얼굴을 가리지 않는다
+	if (f in [FR.cast, FR.win, FR.cheer] or (f == FR.wind and hold in ["swing", "throw", "staff"])) != (wpn.get_index() < body.get_index()): rig.move_child(wpn, body.get_index())
 	var g := Vector2(grip[f][0], grip[f][1]) + body.position; _place(wpn, a, g + push); hand.position = wpn.position; hand.visible = wpn.visible and hold != "throw"
 	if off != null:
 		if u.def.off == "shield": _place(off, 0.0, Vector2(-6 if u.state == BUnit.WIND or won else 8, -8) + body.position)
